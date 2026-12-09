@@ -1,0 +1,132 @@
+import { useStore } from '../../state/store';
+import { products, fuelRods, stack, aiWorkflow, stats, dataScience, about, person, experience } from '../../content';
+import { Typed, CountUp, Toggle } from './Crt';
+
+export function MenuContent() {
+  const selected = useStore((s) => s.selectedPizza);
+  const viewed = useStore((s) => s.viewedPizzas);
+  const viewPizza = useStore((s) => s.viewPizza);
+  const p = products.find((x) => x.id === selected);
+  const regular = products.filter((x) => !x.secret);
+  const unlocked = regular.every((x) => viewed.includes(x.id));
+  if (!p) {
+    return (
+      <>
+        <Typed as="h2" text="TODAY'S ATOMIC SPECIALS" cps={40} />
+        <p className="dim">Tap a pizza under its glass cloche, or pick one here:</p>
+        <ul className="menu-list">
+          {products.map((x) => {
+            const locked = x.secret && !unlocked;
+            return (
+              <li key={x.id}>
+                <Toggle label={locked ? 'CLASSIFIED' : x.name} on={viewed.includes(x.id)} onClick={() => !locked && viewPizza(x.id)} />
+                <span className="dim">{locked ? 'view all pizzas to declassify' : x.kind}</span>
+              </li>
+            );
+          })}
+        </ul>
+        <p className="dim">{viewed.length}/{regular.length} tasted</p>
+      </>
+    );
+  }
+  return (
+    <>
+      <Typed as="h2" text={`${p.name.toUpperCase()}  ·  ${p.status.toUpperCase()}`} cps={40} />
+      <p className="dim">{p.kind}</p>
+      <Typed text={p.blurb} cps={90} delay={300} />
+      <p><b>My role:</b> {p.role}</p>
+      <p><b>Proud of:</b> {p.proud}</p>
+      <p className="tags">{p.stack.map((s) => <span key={s}>{s}</span>)}</p>
+      <p className="row">
+        {p.url && <a className="btn" href={p.url} target="_blank" rel="noreferrer">OPEN ↗</a>}
+        <button className="btn ghost" onClick={() => viewPizza(null)}>ALL PIZZAS</button>
+      </p>
+    </>
+  );
+}
+
+export function ReactorContent() {
+  return (
+    <>
+      <Typed as="h2" text="FUEL RODS LOADED" cps={40} />
+      <ul className="rods">
+        {fuelRods.map((r, i) => (
+          <li key={r.name} style={{ animationDelay: `${0.3 + i * 0.28}s` }}><b>{r.name}</b><span className="dim">{r.note}</span></li>
+        ))}
+      </ul>
+      <p className="dim">Earlier fuel: {stack.earlier.join(' · ')}</p>
+      <p className="dim">Design: {stack.design.join(' · ')}</p>
+    </>
+  );
+}
+
+export function ChefContent() {
+  return (
+    <>
+      <Typed as="h2" text={aiWorkflow.headline.toUpperCase()} cps={40} />
+      <div className="stats">
+        {stats.filter((s) => s.id !== 'weeks').map((s) => (
+          <div key={s.id} className="stat"><b><CountUp value={s.value} suffix={s.suffix} /></b><span>{s.label}</span></div>
+        ))}
+      </div>
+      <ol className="steps">
+        {aiWorkflow.steps.map((s, i) => <li key={s.name} style={{ animationDelay: `${0.2 + i * 0.25}s` }}><b>{s.name}</b> {s.text}</li>)}
+      </ol>
+    </>
+  );
+}
+
+export function DataContent() {
+  return (
+    <>
+      <Typed as="h2" text="DATA LAB · ONLINE" cps={40} />
+      <Typed text={dataScience.intro} cps={80} delay={200} />
+      {dataScience.projects.map((p) => (
+        <p key={p.name}><b>{p.name}</b> — {p.text} <a href={p.url} target="_blank" rel="noreferrer">repo ↗</a></p>
+      ))}
+      <p className="tags">{dataScience.tools.map((t) => <span key={t}>{t}</span>)}</p>
+      <div className="stats">
+        <div className="stat"><b><CountUp value={dataScience.series.reduce((a, b) => a + b, 0)} /></b><span>rain events in the sample</span></div>
+        <div className="stat"><b><CountUp value={100} suffix="%" /></b><span>uptime on fallback data</span></div>
+      </div>
+    </>
+  );
+}
+
+export function AboutContent() {
+  return (
+    <>
+      <Typed as="h2" text={about.headline.toUpperCase()} cps={40} />
+      <p className="path">{person.path.map((p, i) => <span key={p}>{i > 0 && ' → '}<b>{p}</b></span>)}</p>
+      {about.paragraphs.map((p, i) => <Typed key={i} text={p} cps={110} delay={300 + i * 900} />)}
+      <p className="dim">{person.current}</p>
+      <details><summary>Engineering stories</summary>
+        {about.stories.map((s) => <p key={s.title}><b>{s.title}</b> {s.text}</p>)}
+      </details>
+      <details><summary>Experience</summary>
+        {experience.map((j) => <p key={j.company}><b>{j.role}</b> · {j.company} · <span className="dim">{j.period}</span></p>)}
+      </details>
+    </>
+  );
+}
+
+export function DeliveryContent() {
+  const todo = (v: string) => v.startsWith('TODO');
+  return (
+    <>
+      <Typed as="h2" text="DELIVERY · ANYWHERE IN THE WASTELAND" cps={40} />
+      <p><b>{person.name}</b> · {person.title}<br /><span className="dim">{person.location} · {person.languages.join(', ')}</span></p>
+      <p className="row">
+        <a className="btn" href={person.links.cvPdf} download>DOWNLOAD CV (PDF)</a>
+        <a className="btn ghost" href="/cv">PLAIN CV</a>
+      </p>
+      <ul className="links">
+        <li><a href={person.links.github} target="_blank" rel="noreferrer">GitHub ↗</a></li>
+        <li>{todo(person.links.linkedin) ? <span className="dim">LinkedIn: {person.links.linkedin}</span> : <a href={person.links.linkedin} target="_blank" rel="noreferrer">LinkedIn ↗</a>}</li>
+        <li>{todo(person.email) ? <span className="dim">Email: {person.email}</span> : <a href={`mailto:${person.email}`}>{person.email}</a>}</li>
+        <li><a href={person.links.x} target="_blank" rel="noreferrer">X ↗</a></li>
+        <li><a href={person.links.oldSite} target="_blank" rel="noreferrer">zhandani.work ↗</a></li>
+      </ul>
+    </>
+  );
+}

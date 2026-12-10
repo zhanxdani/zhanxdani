@@ -281,6 +281,9 @@ branch this folder lives on.
 root directory `site`, build command `npm run build`, output directory `dist`.
 `public/_redirects` already rewrites every path to `index.html` so `/cv` works on reload.
 
-**Vercel**: import the repository, set the root directory to `site`, framework "Vite".
-Add a `vercel.json` with `{ "rewrites": [{ "source": "/(.*)", "destination": "/index.html" }] }`
-if deep links to `/cv` return 404.
+**Vercel**: import the repository and set the root directory to `site`. `vercel.json` in this
+folder carries the rest (Vite preset, `npm ci`, `npm run build`, output `dist`, the rewrite of
+every path to `index.html` so `/cv` works on reload, long caching for the hashed files in
+`/assets`). While this folder is not on the default branch, the import cannot see it: import
+first, then in Settings set Root Directory to `site` and, under Environments → Production, the
+branch to track, and deploy that branch.

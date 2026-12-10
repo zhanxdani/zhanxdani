@@ -113,6 +113,10 @@ src/
     walk/                  walk mode: walk.ts (courier state, colliders, zone reach), Walker.tsx (the courier, its walk cycle, the follow camera)
     game/DeliveryGame.tsx  the game in the scene: pickup spot, customers under a beam, the carried box, tumbleweeds
     game/Figures.tsx       the customers: sheriff, lady, scientist, trucker, prospector, out-of-town visitor
+    game/Memes.tsx         ten more off the internet: shiba, capybara, rubber duck, cat loaf, hooded hacker,
+                           404 ghost, skeleton, banana for scale, tin robot, raccoon (all our own drawings)
+    game/parts.tsx         what every customer is built from: coat, eyes, legs, waving and resting arms
+    game/looks.ts          coat and skin palettes, and the look a customer is handed
     zones/                 MenuKiosk, ReactorOven, RobotChef, DataLab, TvAbout, DeliveryCar (DeliveryScooter.tsx holds the scooter model)
     ambient/               HoloPizza, FlyingScooter, Tumbleweed, Steam, PizzaRain
   ui/
@@ -146,7 +150,7 @@ GSAP (camera flights) · Howler.js (sound) · lil-gui (`#debug`) · zustand · r
   and once more leaves walk mode. On touch screens a thumb stick and a jump button appear.
 - "Play delivery", or `E` on the glowing spot in front of the diner while walking: **Half-Life
   Delivery**. Take a pizza from the spot, run it to the customer under the beam, come back for the
-  next. There are six kinds of customer, never the same kind twice running. The shift clock starts at 35 s; every delivery pays some back, a smaller share each round,
+  next. There are sixteen kinds of customer (six desert regulars and ten walk-ins off the internet), never the same kind twice running. The shift clock starts at 35 s; every delivery pays some back, a smaller share each round,
   and customers stand further out each round. The bar under the score is the pizza's warmth: the
   warmer it arrives the more it scores, hot deliveries in a row build a streak multiplier (up to ×9),
   a cold one resets it and pays half the time. Tumbleweeds roll across the run: hop them (`Space`) or

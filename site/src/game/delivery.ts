@@ -45,6 +45,17 @@ export const REGULARS: string[][] = [
   ['Trucker Neutron', 'Cousin Muon'],
   ['Old Man Quark', 'Grandpa Boson'],
   ['Tourist Zorp', 'Visitor Blip'],
+  // the ones who walked in off the internet (scene/game/Memes.tsx)
+  ['Such Wow', 'Much Hungry'],
+  ['Chill Capy', 'Mr. Unbothered'],
+  ['Debug Duck', 'Quack Overflow'],
+  ['Sir Loaf', 'Chonk'],
+  ['Stock Photo Hacker', 'h4x0r Dave'],
+  ['404 Ghost', 'Boo Lean'],
+  ['Still Waiting', 'Sir Bones'],
+  ['Banana For Scale', 'Sir Peel'],
+  ['Beep Boop', 'Robo Bob'],
+  ['Trash Panda', 'Dumpster Dan'],
 ];
 
 const real = (s: string) => s.trim().length > 0 && !/TODO/i.test(s);

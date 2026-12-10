@@ -1,54 +1,15 @@
-import type { ReactNode, RefObject } from 'react';
-import * as THREE from 'three';
+import type { RefObject } from 'react';
+import type * as THREE from 'three';
 import { P } from '../../lib/palette';
+import { COATS, GOLD, LOUD, SKINS, type Look } from './looks';
+import { Coat, Eyes, Legs, Mat, Rest, Wave } from './parts';
+import { Banana, Capybara, Duck, Ghost, Hacker, Loaf, Raccoon, Shiba, Skeleton, TinRobot } from './Memes';
 
 /**
- * The delivery game's customers: six desert regulars built from primitives, each about a head
- * shorter or taller than the courier, all facing +z with the right arm free to wave. The order
- * here matches REGULARS in game/delivery.ts.
+ * The delivery game's customers. First the six desert regulars, then ten that walked in off the
+ * internet (Memes.tsx). All are built from primitives, face +z and keep one limb free to wave.
+ * The order of KINDS matches REGULARS in game/delivery.ts.
  */
-
-type Arm = RefObject<THREE.Group | null>;
-type Look = { coat: string; skin: string; glow: boolean; arm: Arm };
-
-const COATS = ['#3f8f86', '#c9762c', '#6a4c93', '#2f6f9f', '#8a9a3a'];
-const SKINS = ['#e2b48c', '#c98f62', '#f0c9a4', '#8d5a3b', '#d9a67c'];
-/** The visitor from out of town dresses louder than the locals. */
-const LOUD = ['#e0527a', '#e8a13a', '#3a8fd0', '#b05fd0', '#e06a3a'];
-const GOLD = '#ffcf4a';
-
-const Mat = ({ c, r = 0.8 }: { c: string; r?: number }) => <meshStandardMaterial color={c} roughness={r} />;
-/** The piece of clothing that takes the customer's colour, and turns to gold on a golden order. */
-const Coat = ({ look }: { look: Look }) => <meshStandardMaterial color={look.coat} roughness={0.85} emissive={look.glow ? '#6a4a00' : '#000000'} />;
-
-/** Two dots for eyes on a head of radius r centred at height y. */
-const Eyes = ({ y, r, z = 0 }: { y: number; r: number; z?: number }) => (
-  <>
-    {[-1, 1].map((s) => (
-      <mesh key={s} position={[s * r * 0.36, y + r * 0.12, z + r * 0.9]}><sphereGeometry args={[0.022, 8, 6]} /><Mat c="#1b1512" r={0.3} /></mesh>
-    ))}
-  </>
-);
-
-/** The waving arm: hangs from the shoulder, pointing up, and is swung by the scene every frame. */
-function Wave({ arm, at, sleeve, hand, r = 0.055, len = 0.4 }: { arm: Arm; at: [number, number, number]; sleeve: ReactNode; hand: string; r?: number; len?: number }) {
-  return (
-    <group ref={arm} position={at}>
-      <mesh position={[0, len / 2 + r, 0]}><capsuleGeometry args={[r, len, 4, 8]} />{sleeve}</mesh>
-      <mesh position={[0, len + r * 2 + 0.03, 0]}><sphereGeometry args={[r * 1.35, 10, 8]} /><Mat c={hand} r={0.7} /></mesh>
-    </group>
-  );
-}
-/** The other arm, hanging at the side. */
-const Rest = ({ at, sleeve, r = 0.055, len = 0.4, tilt = 0.08 }: { at: [number, number, number]; sleeve: ReactNode; r?: number; len?: number; tilt?: number }) => (
-  <mesh position={at} rotation={[0, 0, -tilt]}><capsuleGeometry args={[r, len, 4, 8]} />{sleeve}</mesh>
-);
-const Legs = ({ c, gap = 0.11, w = 0.16, h = 0.7 }: { c: string; gap?: number; w?: number; h?: number }) => (
-  <>
-    <mesh position={[gap, h / 2, 0]}><boxGeometry args={[w, h, w + 0.03]} /><Mat c={c} /></mesh>
-    <mesh position={[-gap, h / 2, 0]}><boxGeometry args={[w, h, w + 0.03]} /><Mat c={c} /></mesh>
-  </>
-);
 
 /** Sheriff, deputy, ranger: a wide hat, a moustache and a star on the chest. */
 function Lawman(l: Look) {
@@ -180,10 +141,10 @@ function Visitor(l: Look) {
   );
 }
 
-const KINDS = [Lawman, Lady, Scientist, Trucker, Prospector, Visitor];
+const KINDS = [Lawman, Lady, Scientist, Trucker, Prospector, Visitor, Shiba, Capybara, Duck, Loaf, Hacker, Ghost, Skeleton, Banana, TinRobot, Raccoon];
 
-/** One customer: `kind` picks the figure, `hue` its clothes and skin, `gold` gilds it. */
-export function Figure({ kind, hue, gold, arm }: { kind: number; hue: number; gold: boolean; arm: Arm }) {
+/** One customer: `kind` picks the figure, `hue` its colours, `gold` gilds whatever it wears. */
+export function Figure({ kind, hue, gold, arm }: { kind: number; hue: number; gold: boolean; arm: RefObject<THREE.Group | null> }) {
   const Kind = KINDS[kind % KINDS.length];
   const coats = Kind === Visitor ? LOUD : COATS;
   return <Kind coat={gold ? GOLD : coats[hue % coats.length]} skin={SKINS[(hue + kind) % SKINS.length]} glow={gold} arm={arm} />;

@@ -3,6 +3,7 @@ import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useStore } from '../state/store';
 import { SUN } from './layout';
+import { walker } from './walk/walk';
 
 const SUN_DIR = new THREE.Vector3(...SUN).normalize();
 
@@ -32,6 +33,7 @@ const BAKES = [0.2, 1, 2.5, 5, 9];
 /**
  * The sun and its shadow. The diorama is all but static, so the shadow map is drawn a handful
  * of times while the scene settles and then kept: long shadows for the price of none per frame.
+ * The exception is walk mode, where it is redrawn on the frames the courier moves.
  */
 export function Sun({ intensity = 15, color = '#ffb070' }: { intensity?: number; color?: string }) {
   const light = useRef<THREE.DirectionalLight>(null);
@@ -55,10 +57,17 @@ export function Sun({ intensity = 15, color = '#ffb070' }: { intensity?: number;
     const now = (clock.current += Math.min(dt, 0.1));
     // a zone opening moves a lid or a door: draw the shadows once more when the camera has landed
     if (lastZone.current !== zone) { lastZone.current = zone; due.current.push(now + 1.6); }
-    if (due.current.some((t) => now >= t)) {
+    if (walker.remark || due.current.some((t) => now >= t)) {
+      walker.remark = false;
       due.current = due.current.filter((t) => now < t);
       mark(scene, false);
       l.shadow.needsUpdate = true;
+    }
+    // the one thing that moves and still casts: the courier in walk mode. On phones it gets a
+    // painted shadow instead, so nothing is redrawn there.
+    if (walker.dirty) {
+      walker.dirty = false;
+      if (!mobile) l.shadow.needsUpdate = true;
     }
   });
 

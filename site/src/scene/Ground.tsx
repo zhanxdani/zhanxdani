@@ -6,7 +6,7 @@ import { rust, textPlate, tireTracks, TRACKS_SPAN } from '../lib/textures';
 import { sceneText } from '../content';
 import { Sky } from './Sky';
 import { Desert } from './Desert';
-import { LOT_R, groundY } from './terrain';
+import { CACTI, LOT_R, groundY } from './terrain';
 import { Lamp, LightPool, StringLights } from './common';
 import { LightCones } from './Atmosphere';
 
@@ -39,13 +39,6 @@ function saguaro() {
     part(new THREE.SphereGeometry(0.135, 12, 8), 2, 0.5, [-0.55, 0.9, 0]),
   ])!;
 }
-
-/** [x, z, scale, turn]: the five on the lot, then a scatter out in the sand. */
-const CACTI: [number, number, number, number][] = [
-  [-11.5, -4, 1.2, 0.4], [-9, -9, 0.9, 2.1], [12, 2, 1.05, 1.2], [6, -11, 1.3, 2.8], [-12.5, 6, 0.8, 0.9],
-  [17.5, -6, 1.5, 0.3], [21, 7, 1.1, 1.9], [14, -17, 1.7, 2.4], [-3, -19, 1.4, 0.7], [-14.5, -17, 1.25, 1.5],
-  [24, -15, 1.9, 2.2], [3, -27, 1.6, 0.2], [-17.5, 16, 1.0, 2.9],
-];
 
 /** Every saguaro in one draw call. */
 function Cacti() {

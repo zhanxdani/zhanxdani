@@ -4,6 +4,7 @@ import { person, zones } from '../content';
 import { toggleMute } from '../audio/sound';
 import { Crt } from './panels/Crt';
 import { CONTENT } from './panels/ZonePanels';
+import { WalkUi } from './WalkUi';
 
 /** Everything on top of the canvas: name card, nav, back, sound, toast, the landing glitch, the phone panel. */
 export function Hud() {
@@ -15,6 +16,7 @@ export function Hud() {
   const mobile = useStore((s) => s.mobile);
   const glitchAt = useStore((s) => s.glitchAt);
   const reduced = useStore((s) => s.reducedMotion);
+  const walk = useStore((s) => s.walk);
   const [glitch, setGlitch] = useState(false);
 
   useEffect(() => {
@@ -25,7 +27,10 @@ export function Hud() {
   }, [glitchAt, reduced]);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key.toLowerCase() === 'm' && !e.metaKey && !e.ctrlKey) toggleMute(); };
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.key.toLowerCase() === 'm' && !e.metaKey && !e.ctrlKey && !(t && /^(INPUT|TEXTAREA)$/.test(t.tagName))) toggleMute();
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);
@@ -35,7 +40,7 @@ export function Hud() {
   const title = zone ? zones.find((z) => z.id === zone)!.label : '';
 
   return (
-    <div className={`hud ${inScene ? 'show' : ''} ${mobile && zone ? 'sheet-open' : ''}`}>
+    <div className={`hud ${inScene ? 'show' : ''} ${mobile && zone ? 'sheet-open' : ''} ${walk && !zone ? 'walking' : ''}`}>
       <a className="skip" href="/cv">Skip to plain CV →</a>
       <div className="card">
         <img className="card-badge" src="/art/emblem.webp" alt="" width={44} height={44} />
@@ -59,7 +64,10 @@ export function Hud() {
       )}
       {toast && <div className="toast" role="status">{toast}</div>}
       {glitch && <div className="glitch" aria-hidden />}
-      <p className="hint">Drag to look around · click the signpost · Esc to go back</p>
+      <WalkUi />
+      <p className="hint">{walk && !zone
+        ? 'WASD or arrows to walk · Shift to run · Space to hop · drag to look · E to open · Esc to stop'
+        : 'Drag to look around · click the signpost · G to walk around · Esc to go back'}</p>
     </div>
   );
 }

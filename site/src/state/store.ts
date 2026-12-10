@@ -17,6 +17,10 @@ type State = {
   debug: boolean;
   /** The operator console is open. */
   admin: boolean;
+  /** Walk mode: the visitor steers the courier around the lot instead of orbiting the diorama. */
+  walk: boolean;
+  /** In walk mode, the zone the courier is standing at. */
+  near: ZoneId | null;
   /** Pizza ids the visitor has opened in the Menu zone. */
   viewedPizzas: string[];
   selectedPizza: string | null;
@@ -53,6 +57,8 @@ export const useStore = create<State>((set, get) => ({
   mobile,
   debug: typeof window !== 'undefined' && window.location.hash === '#debug',
   admin: typeof window !== 'undefined' && window.location.hash === '#operator',
+  walk: false,
+  near: null,
   viewedPizzas: [],
   selectedPizza: null,
   overload: false,

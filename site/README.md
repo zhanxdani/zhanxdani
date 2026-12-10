@@ -90,7 +90,7 @@ src/
   audio/sound.ts           Howler: loops, one-shots, mute (M), auto-mute on hidden tab
   experience/
     Experience.tsx         <Canvas>, post-processing (bloom, vignette, grain, aberration)
-    CameraRig.tsx          OrbitControls limits + GSAP camera flights between zones
+    CameraRig.tsx          OrbitControls limits + GSAP camera flights between zones; stands down in walk mode
   scene/
     layout.ts              zone positions and camera presets (tune framing here)
     Pizzeria.tsx           assembles the diorama; power-on timer; Geiger counter
@@ -109,11 +109,13 @@ src/
     CrtMaterial.ts         the reusable CRT shader (scanlines, curvature, glitch)
     common.tsx             Lamp, Pendant, StringLights, LightPool, Hoverable (lamp glow + Geiger click), Label
     materials.tsx          generated material sheets: useMat (tiling), useDisc, usePicture, TiledBox
+    walk/                  walk mode: walk.ts (courier state, colliders, zone reach), Walker.tsx (the courier, its walk cycle, the follow camera)
     zones/                 MenuKiosk, ReactorOven, RobotChef, DataLab, TvAbout, DeliveryCar (DeliveryScooter.tsx holds the scooter model)
     ambient/               HoloPizza, FlyingScooter, Tumbleweed, Steam, PizzaRain
   ui/
     Loader.tsx             reactor warm-up gauge + "PULL TO START" lever (unlocks audio)
     Hud.tsx                name card, nav, back, mute, toast, landing glitch, phone sheet
+    WalkUi.tsx             walk mode's keys, toggle, "open" prompt and the thumb stick for touch screens
     panels/                CRT info panels per zone (drei <Html> in the scene on desktop)
   cv/CvPage.tsx            the plain CV route
   easter/                  Konami overload, "pineapple", console greeting, #debug lil-gui
@@ -134,6 +136,10 @@ GSAP (camera flights) · Howler.js (sound) · lil-gui (`#debug`) · zustand · r
 ## Controls and easter eggs
 
 - Drag to orbit, scroll/pinch to zoom, click a signpost plate or the bottom nav, `Esc` or Back to return.
+- `G` or the "Walk around" button: walk the lot as the courier, seen from behind. `WASD` or the
+  arrows to walk, `Shift` to run, `Space` to hop, drag to turn the camera, scroll or pinch to move it
+  in and out. Walk up to a zone and press `E` (or tap the prompt) to open it; `Esc` closes the zone,
+  and once more leaves walk mode. On touch screens a thumb stick and a jump button appear.
 - `M` toggles sound. Sound mutes itself when the tab is hidden.
 - Konami code (↑↑↓↓←→←→BA): reactor overload, siren, pizza rain, then "Reactor stable. Pizza saved."
 - Type `pineapple`: a pineapple pizza appears and the robot comments.
@@ -175,7 +181,12 @@ Three.js DevTools at 1280×720 before the delivery car and the lot props were ad
 443 draw calls and about 81,000 triangles (499 before the cacti were instanced and the wall
 ornaments merged). The car and the props are built from separate small meshes: counted at the GL
 level, post-processing passes included, a frame went from 419 to 487 draw calls with them. Merging
-the car's chrome into one mesh is the first thing to do if that ever matters. The open finding is
+the car's chrome into one mesh is the first thing to do if that ever matters. Walk mode adds the
+courier, about twenty small meshes, and on desktop the sun's shadow map is drawn again on every
+frame the courier moves, so walking costs roughly a second pass over the casters; on phones the
+courier gets a painted blob shadow instead and the map stays baked. The courier collides with
+circles and capsules listed by hand in `scene/walk/walk.ts`, not with the meshes: move a prop and
+its collider has to move with it. The open finding is
 texture memory: about 107 MB by the tool's estimate, because the WebP artwork is decoded to RGBA on
 the GPU. KTX2/Basis textures would cut that several times over and are the next step if phones
 struggle.

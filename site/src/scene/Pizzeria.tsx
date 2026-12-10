@@ -20,6 +20,7 @@ import { DataLab } from './zones/DataLab';
 import { TvAbout } from './zones/TvAbout';
 import { DeliveryCar } from './zones/DeliveryCar';
 import { Props } from './Props';
+import { Walker } from './walk/Walker';
 import { HoloPizza } from './ambient/HoloPizza';
 import { FlyingScooter, Tumbleweed, Steam, PizzaRain } from './ambient/Ambient';
 import { Dust } from './Atmosphere';
@@ -90,6 +91,7 @@ export function Pizzeria() {
       <TvAbout />
       <DeliveryCar />
       <Props />
+      <Walker />
       <Steam position={[-2.2, 1.08, 0.75]} />
       <FlyingScooter />
       <Tumbleweed />

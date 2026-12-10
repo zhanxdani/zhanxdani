@@ -8,10 +8,12 @@ import * as THREE from 'three';
 import { useStore } from '../state/store';
 import { CAMS, HOME, INTRO_POS, type CamPreset } from '../scene/layout';
 import { play } from '../audio/sound';
+import { walker } from '../scene/walk/walk';
 
 /**
  * Owns the camera: the intro flight after the lever is pulled, the GSAP flights
  * between zones, and the per-zone orbit limits. The visitor can always orbit.
+ * In walk mode, with no zone open, it stands down and scene/walk/Walker.tsx flies the camera.
  */
 export function CameraRig() {
   const controls = useRef<OrbitControlsImpl>(null);
@@ -70,22 +72,42 @@ export function CameraRig() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
-  // zone flights
+  // zone flights, and handing the camera to walk mode and taking it back
   const zone = useStore((s) => s.zone);
+  const walk = useStore((s) => s.walk);
   const first = useRef(true);
+  const following = useRef(false);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
+    const c = controls.current;
+    if (!c) return;
+    if (walk && !zone) {
+      // the follow camera picks up from wherever this one was looking
+      tween.current?.kill();
+      c.enabled = false;
+      if (!following.current) walker.look.copy(c.target);
+      following.current = true;
+      play('whoosh', 0.85);
+      return;
+    }
+    // coming back from the follow camera: start the flight from where it was looking
+    if (following.current) { c.target.copy(walker.look); following.current = false; }
     const p = zone ? CAMS[zone] : HOME;
     play('whoosh', zone ? 1 : 0.85);
     flyTo(p, 1.5, () => {
       if (zone) { useStore.getState().set({ glitchAt: performance.now() }); play('glitch', 0.9); }
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [zone]);
+  }, [zone, walk]);
 
-  // Escape = back
+  // Escape = back: out of a zone first, then out of walk mode
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') useStore.getState().setZone(null); };
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      const s = useStore.getState();
+      if (s.zone) s.setZone(null);
+      else if (s.walk && !s.admin) s.set({ walk: false });
+    };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
   }, []);

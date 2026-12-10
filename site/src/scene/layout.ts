@@ -29,6 +29,15 @@ export const HOME: CamPreset = {
   panel: [0, 0, 0],
 };
 
+/**
+ * Golden hour: the sun stands low over the highway side of the lot, a little behind the diner,
+ * so every post and cactus throws a long shadow across the dirt toward the camera's right.
+ * A direction (not normalised), from the lot toward the sun.
+ */
+export const SUN: [number, number, number] = [-14, 7.6, -4.5];
+/** Where on the horizon the sun is, as a turn about the y axis: the painted sky is rotated to match. */
+export const SUN_AZIMUTH = Math.atan2(SUN[0], SUN[2]);
+
 export const INTRO_POS: [number, number, number] = [-14, 14, 42];
 
 /** World positions of the zones. The building is centred at the origin, front facing +z. */
@@ -38,7 +47,7 @@ export const Z = {
   chef: { x: 0.4, z: -0.9 },
   datalab: { x: 3.35, z: -0.9 },
   about: { x: -3.2, z: 1.7 },
-  delivery: { x: -5.6, z: 5.0 },
+  delivery: { x: -7.0, z: 6.6 },
 };
 
 export const CAMS: Record<ZoneId, CamPreset> = {
@@ -73,9 +82,10 @@ export const CAMS: Record<ZoneId, CamPreset> = {
     panel: [-1.85, 1.85, 1.4], panelRot: [0, -0.25, 0],
   },
   delivery: {
-    pos: [-5.4, 2.2, 9.8],
-    target: [-5.6, 0.9, 5.0],
-    minDist: 2.5, maxDist: 8, minPolar: d2r(45), maxPolar: d2r(85), minAzimuth: -d2r(50), maxAzimuth: d2r(50),
-    panel: [-3.7, 1.95, 5.6], panelRot: [0, -0.3, 0],
+    // the car stands nose-out at an angle: the camera faces its hood, where the pizza box is
+    pos: [-3.3, 2.3, 11.25],
+    target: [-6.3, 0.95, 7.5],
+    minDist: 2.5, maxDist: 8, minPolar: d2r(45), maxPolar: d2r(85), minAzimuth: -d2r(5), maxAzimuth: d2r(85),
+    panel: [-4.5, 1.62, 6.4], panelRot: [0, 0.4, 0],
   },
 };

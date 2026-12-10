@@ -30,7 +30,7 @@ const place = (x: number, y: number, z: number, s: number | [number, number, num
 
 /**
  * The desert floor: one ring of sand from under the lot's rim out past the painted sky.
- * Its heights come from `groundY`, so drifts lap over the asphalt and dunes build with distance.
+ * Its heights come from `groundY`, so drifts lap over the lot and dunes build with distance.
  */
 function Sand() {
   const sand = useMat('sand', 1, 1);
@@ -70,17 +70,17 @@ function Sand() {
     return g;
   }, []);
   return (
-    <mesh geometry={geo} receiveShadow>
+    <mesh geometry={geo} userData={{ noCast: true }}>
       <meshStandardMaterial map={sand} color="#b08268" vertexColors roughness={1} />
     </mesh>
   );
 }
 
-/** The two-lane blacktop and the driveway that joins the lot to it. */
+/** The two-lane blacktop and the dirt driveway that joins the lot to it. */
 function Highway() {
   const length = Math.hypot(ROAD.z0 - ROAD.z1, (ROAD.z0 - ROAD.z1) * (ROAD.dx / -ROAD.dz));
   const road = useMat('road', 1, Math.round(length / (ROAD.half * 2)), false);
-  const asph = useMat('asphalt', 1, 2, false);
+  const dirt = useMat('sand', APRON.length / 4.65, APRON.width / 4.65);
   const [cx, cz] = roadPoint((ROAD.z0 + ROAD.z1) / 2);
   return (
     <group>
@@ -90,7 +90,7 @@ function Highway() {
       </mesh>
       <mesh position={[APRON.x, 0.004, APRON.z]} rotation={[-Math.PI / 2, 0, APRON.rot]}>
         <planeGeometry args={[APRON.length, APRON.width]} />
-        <meshStandardMaterial map={asph} bumpMap={asph} bumpScale={1.4} color="#7a6c65" roughness={0.93} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
+        <meshStandardMaterial map={dirt} bumpMap={dirt} bumpScale={0.9} color="#a07864" roughness={1} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
       </mesh>
     </group>
   );
@@ -141,7 +141,7 @@ function butte(cx: number, cz: number, radius: number, height: number, seed: num
 /** Where the big rock stands that carries the radio mast. */
 const MAST_ROCK = { x: 27, z: -27, r: 7, h: 6.2 };
 
-/** The buttes on the skyline. Far enough into the haze that they read as dusk silhouettes. */
+/** The buttes on the skyline. Far enough into the haze that the low sun flattens them into warm silhouettes. */
 function Buttes() {
   const strata = useMat('strata', 1, 1);
   const geo = useMemo(() => mergeGeometries([

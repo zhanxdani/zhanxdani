@@ -2,7 +2,7 @@ import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { P } from '../lib/palette';
-import { rust, textPlate } from '../lib/textures';
+import { rust, textPlate, tireTracks, TRACKS_SPAN } from '../lib/textures';
 import { sceneText } from '../content';
 import { Sky } from './Sky';
 import { Desert } from './Desert';
@@ -10,7 +10,7 @@ import { LOT_R, groundY } from './terrain';
 import { Lamp, LightPool, StringLights } from './common';
 import { LightCones } from './Atmosphere';
 
-/** The street lamp's beam, from its hood down to the asphalt. */
+/** The street lamp's beam, from its hood down to the dirt. */
 const STREET_CONE = [{ apex: [8.21, 4.3, 6.5] as [number, number, number], height: 4.3, radius: 2.7 }];
 import { useMat, usePicture } from './materials';
 
@@ -57,7 +57,7 @@ function Cacti() {
     if (!im) return;
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0);
     CACTI.forEach(([x, z, s, turn], i) => {
-      // on the lot they stand on asphalt; out in the desert, on the sand
+      // on the lot they stand on packed dirt; out in the desert, on the sand
       const y = Math.hypot(x, z) < LOT_R ? 0 : groundY(x, z) - 0.05;
       im.setMatrixAt(i, m.compose(new THREE.Vector3(x, y, z), q.setFromAxisAngle(up, turn), new THREE.Vector3(s, s, s)));
     });
@@ -91,15 +91,22 @@ function RoadSign() {
 }
 
 export function Ground() {
-  const asph = useMat('asphalt', 4, 4, false);
+  // packed dirt at the scale of the sand around it, so the lot reads as worn ground, not a slab
+  const dirt = useMat('sand', LOT_R * 2 / 4.65);
+  const tracks = useMemo(() => tireTracks(), []);
   const pole = useMat('pole', 2, 5);
   return (
     <group>
       <Sky />
-      {/* the lot: a pad of cracked asphalt on the desert floor; the sand in Desert.tsx laps over its rim */}
-      <mesh receiveShadow position={[0, -0.25, 0]}>
+      {/* the lot: hard-packed dirt; the looser sand in Desert.tsx laps over its rim */}
+      <mesh position={[0, -0.25, 0]}>
         <cylinderGeometry args={[15, 15.4, 0.5, 64]} />
-        <meshStandardMaterial map={asph} bumpMap={asph} bumpScale={1.4} color="#7a6c65" roughness={0.93} />
+        <meshStandardMaterial map={dirt} bumpMap={dirt} bumpScale={0.9} color="#a8806a" roughness={1} />
+      </mesh>
+      {/* tyre tracks worn into it */}
+      <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
+        <planeGeometry args={[TRACKS_SPAN, TRACKS_SPAN]} />
+        <meshStandardMaterial color="#4b2a1b" alphaMap={tracks} transparent opacity={0.5} depthWrite={false} roughness={1} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
       </mesh>
       <Desert />
       <Cacti />

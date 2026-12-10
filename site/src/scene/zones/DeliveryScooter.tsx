@@ -1,15 +1,10 @@
-import { useRef, useMemo } from 'react';
+import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { P } from '../../lib/palette';
-import { textPlate } from '../../lib/textures';
-import { person } from '../../content';
-import { useStore } from '../../state/store';
-import { Hoverable, chrome } from '../common';
-import { Z } from '../layout';
-import { play } from '../../audio/sound';
+import { chrome } from '../common';
 
-/** The scooter model is shared by the parked one (Delivery zone) and the one that flies past. */
+/** The rocket scooter that flies past now and then (the parked delivery vehicle is the car in DeliveryCar.tsx). */
 export function ScooterModel({ flame = 0.6, color = P.tomato }: { flame?: number; color?: string }) {
   const fl = useRef<THREE.Mesh>(null);
   useFrame(({ clock }) => {
@@ -44,56 +39,6 @@ export function ScooterModel({ flame = 0.6, color = P.tomato }: { flame?: number
       </mesh>
       {/* atom badge */}
       <mesh position={[0, 0.62, 0.23]}><torusGeometry args={[0.06, 0.012, 6, 16]} /><meshStandardMaterial color={P.mustard} emissive={P.mustard} emissiveIntensity={0.8} /></mesh>
-    </group>
-  );
-}
-
-/** The parked delivery scooter with a pizza box that pops open to reveal a contact pass. */
-export function DeliveryScooter() {
-  const active = useStore((s) => s.zone === 'delivery');
-  const setZone = useStore((s) => s.setZone);
-  const lid = useRef<THREE.Mesh>(null);
-  const card = useRef<THREE.Group>(null);
-  const since = useRef(0);
-  const boxTex = useMemo(() => textPlate("ZHANTONIO'S\nATOMIC DELIVERY", { bg: '#caa36d', fg: P.tomato, font: 'bold 54px Righteous, sans-serif', w: 512, h: 256, border: P.tomato }), []);
-  const cardTex = useMemo(() => textPlate(`ACCESS PASS\n${person.name}\n${person.title}`, { bg: P.cream, fg: '#2a1a0c', font: 'bold 34px VT323, monospace', w: 512, h: 288, border: P.teal }), []);
-
-  useFrame((_, dt) => {
-    since.current = active ? since.current + dt : 0;
-    const open = active ? Math.min(1, since.current / 0.8) : 0;
-    const e = 1 - Math.pow(1 - open, 3);
-    if (lid.current) lid.current.rotation.x = -e * 2.0;
-    if (card.current) {
-      const rise = Math.max(0, Math.min(1, (since.current - 0.6) / 0.8));
-      const r = 1 - Math.pow(1 - rise, 3);
-      card.current.position.y = 0.1 + r * 0.55;
-      card.current.rotation.x = -0.3 + r * 0.1;
-      card.current.visible = active;
-    }
-  });
-
-  return (
-    <group position={[Z.delivery.x, 0, Z.delivery.z]} rotation={[0, 0.55, 0]}>
-      <Hoverable hid="delivery" onActivate={() => { play('whoosh', 1.4); setZone('delivery'); }} disabled={active}>
-        <ScooterModel />
-        {/* kickstand */}
-        <mesh position={[-0.2, 0.15, 0.2]} rotation={[0.5, 0, 0]}><cylinderGeometry args={[0.012, 0.012, 0.3, 6]} /><meshStandardMaterial {...chrome} /></mesh>
-        {/* rear rack with the pizza box */}
-        <mesh position={[-0.35, 0.82, 0]}><boxGeometry args={[0.45, 0.04, 0.45]} /><meshStandardMaterial {...chrome} /></mesh>
-        <group position={[-0.35, 0.9, 0]}>
-          <mesh><boxGeometry args={[0.5, 0.12, 0.5]} /><meshStandardMaterial color="#caa36d" roughness={0.9} /></mesh>
-          <mesh position={[0, 0, 0.251]} rotation={[0, 0, 0]}><planeGeometry args={[0.48, 0.1]} /><meshStandardMaterial color="#b58d55" /></mesh>
-          <group position={[0, 0.06, -0.25]}>
-            <mesh ref={lid} position={[0, 0, 0.25]}>
-              <boxGeometry args={[0.5, 0.02, 0.5]} />
-              <meshStandardMaterial map={boxTex} roughness={0.9} />
-            </mesh>
-          </group>
-          <group ref={card} position={[0, 0.1, 0]} visible={false}>
-            <mesh><planeGeometry args={[0.44, 0.25]} /><meshStandardMaterial map={cardTex} side={THREE.DoubleSide} /></mesh>
-          </group>
-        </group>
-      </Hoverable>
     </group>
   );
 }

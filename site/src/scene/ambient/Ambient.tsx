@@ -40,7 +40,7 @@ export function FlyingScooter() {
   });
   return (
     <>
-      <group ref={g} visible={false} scale={0.9}><ScooterModel flame={1.4} color={P.mustard} /></group>
+      <group ref={g} visible={false} scale={0.9} userData={{ noCast: true }}><ScooterModel flame={1.4} color={P.mustard} /></group>
       <points ref={trail} visible={false}>
         <bufferGeometry><bufferAttribute attach="attributes-position" args={[positions, 3]} /></bufferGeometry>
         <pointsMaterial color={P.lamp} size={0.12} transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
@@ -49,7 +49,7 @@ export function FlyingScooter() {
   );
 }
 
-/** A tumbleweed that rolls across the asphalt now and then: three crossed cards of dry twigs. */
+/** A tumbleweed that rolls across the lot now and then: three crossed cards of dry twigs. */
 export function Tumbleweed() {
   const g = useRef<THREE.Group>(null);
   const reduced = useStore((s) => s.reducedMotion);
@@ -75,7 +75,7 @@ export function Tumbleweed() {
     g.current.rotation.x = Math.sin(u * 7) * 0.4;
   });
   return (
-    <group ref={g} visible={false}>
+    <group ref={g} visible={false} userData={{ noCast: true }}>
       <mesh geometry={geo}>
         <meshStandardMaterial map={tex} alphaTest={0.45} side={THREE.DoubleSide} color="#d9c4a4" roughness={1} />
       </mesh>
@@ -144,7 +144,7 @@ export function PizzaRain() {
   });
   return (
     <>
-      <instancedMesh ref={inst} args={[undefined, undefined, N]} visible={false}>
+      <instancedMesh ref={inst} args={[undefined, undefined, N]} visible={false} userData={{ noCast: true }}>
         <cylinderGeometry args={[0.3, 0.3, 0.06, 12]} />
         <meshStandardMaterial color={P.mustard} emissive={P.reactor} emissiveIntensity={1.5} toneMapped={false} />
       </instancedMesh>

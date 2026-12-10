@@ -51,13 +51,18 @@ type HoverProps = ThreeElements['group'] & {
   onActivate?: () => void;
   children: ReactNode;
   disabled?: boolean;
+  /**
+   * For large objects, where the full glow would flood the whole thing: a fixed, gentler
+   * strength, applied only to parts that are not lamps themselves.
+   */
+  glow?: number;
 };
 
 /**
  * Wraps a clickable object: pointer cursor, warm lamp glow on hover,
  * a Geiger click, and a callback on click/tap.
  */
-export function Hoverable({ hid: id, onActivate, children, disabled, ...rest }: HoverProps) {
+export function Hoverable({ hid: id, onActivate, children, disabled, glow, ...rest }: HoverProps) {
   const group = useRef<THREE.Group>(null);
   const saved = useRef<Map<THREE.MeshStandardMaterial, [THREE.Color, number]>>(new Map());
   const [hover, setHover] = useState(false);
@@ -70,9 +75,11 @@ export function Hoverable({ hid: id, onActivate, children, disabled, ...rest }: 
       const m = (o as THREE.Mesh).material as THREE.MeshStandardMaterial | undefined;
       if (!m || !(m as THREE.MeshStandardMaterial).emissive) return;
       if (on) {
+        // with a fixed glow, whatever already shines (a headlamp, a tail lamp) keeps its own light
+        if (glow !== undefined && m.emissive.getHex() !== 0) return;
         if (!saved.current.has(m)) saved.current.set(m, [m.emissive.clone(), m.emissiveIntensity]);
         m.emissive.set(P.lamp);
-        m.emissiveIntensity = Math.max(m.emissiveIntensity, 0.4);
+        m.emissiveIntensity = glow ?? Math.max(m.emissiveIntensity, 0.4);
       } else {
         const s = saved.current.get(m);
         if (s) { m.emissive.copy(s[0]); m.emissiveIntensity = s[1]; }
@@ -176,6 +183,9 @@ export function StringLights({ from, to, count = 12, sag = 0.35, offset = 2, siz
   );
 }
 
+/** In daylight a lamp only warms the ground under it: every painted pool of light is scaled by this. */
+const POOL_GAIN = 0.4;
+
 let poolTex: THREE.CanvasTexture | null = null;
 function poolTexture() {
   if (poolTex) return poolTex;
@@ -198,7 +208,7 @@ export function LightPool({ position, size = 5, strength = 0.5, offset = 1.5, co
   const reduced = useStore((s) => s.reducedMotion);
   const tex = useMemo(() => poolTexture(), []);
   useFrame(() => {
-    if (mat.current) mat.current.opacity = powerAt(useStore.getState().powerT, offset, 0.8, reduced) * strength;
+    if (mat.current) mat.current.opacity = powerAt(useStore.getState().powerT, offset, 0.8, reduced) * strength * POOL_GAIN;
   });
   const [w, h] = Array.isArray(size) ? size : [size, size];
   return (

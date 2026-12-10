@@ -5,7 +5,6 @@ import * as THREE from 'three';
 
 /** Material sheets generated for the scene (see the README, "Artwork"). */
 export const MAT = {
-  asphalt: '/art/mat/asphalt.webp',
   roof: '/art/mat/roof.webp',
   mint: '/art/mat/mint.webp',
   mustard: '/art/mat/mustard.webp',

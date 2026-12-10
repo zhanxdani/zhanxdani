@@ -9,6 +9,7 @@ import { play } from '../audio/sound';
 import { person, sceneText } from '../content';
 import { AtomSign } from './AtomSign';
 import { Label } from './common';
+import { usePicture } from './materials';
 
 type TroikaMesh = THREE.Mesh & { textRenderInfo?: { blockBounds: [number, number, number, number] } };
 
@@ -44,6 +45,8 @@ export function MarqueeSign() {
   const bulbs = useRef<THREE.InstancedMesh>(null);
   const wash = useRef<THREE.PointLight>(null);
   const reduced = useStore((s) => s.reducedMotion);
+  // sun-bleached enamel: the worn-plate sheet under a coat of teal
+  const worn = usePicture('tin');
   const clicks = useRef(0);
 
   const ring = useMemo(() => perimeter(W + 0.34, H + 0.34, 0.3), []);
@@ -108,10 +111,10 @@ export function MarqueeSign() {
   const x1 = -total / 2; // left edge of line 1
   return (
     <group position={[0.2, 5.35, 3.6]} rotation={[0.04, 0, 0]}>
-      {/* sign board: tomato frame, deep-teal face, brass trim */}
+      {/* sign board: tomato frame, sun-bleached teal face, brass trim */}
       <mesh position={[0, 0.25, -0.14]}><boxGeometry args={[W + 0.7, H + 0.7, 0.16]} /><meshStandardMaterial color={P.tomato} roughness={0.55} /></mesh>
       <mesh position={[0, 0.25, -0.055]}><boxGeometry args={[W + 0.08, H + 0.08, 0.02]} /><meshStandardMaterial color={P.brass} metalness={0.9} roughness={0.3} /></mesh>
-      <mesh position={[0, 0.25, -0.045]}><boxGeometry args={[W - 0.1, H - 0.1, 0.02]} /><meshStandardMaterial color="#143b3a" roughness={0.85} /></mesh>
+      <mesh position={[0, 0.25, -0.045]}><boxGeometry args={[W - 0.1, H - 0.1, 0.02]} /><meshStandardMaterial color="#38a39b" map={worn} roughness={0.8} /></mesh>
       {/* the ring of bulbs */}
       <instancedMesh
         ref={(im) => {
@@ -138,7 +141,7 @@ export function MarqueeSign() {
       >
         s
       </Text>
-      <Text ref={line2} font={FONT} fontSize={0.92} letterSpacing={0.18} anchorX="center" anchorY="middle" position={[0.6, -0.08, 0]} color={lit(P.lamp, 1.7)}>
+      <Text ref={line2} font={FONT} fontSize={0.92} letterSpacing={0.18} anchorX="center" anchorY="middle" position={[0.6, -0.08, 0]} color={lit('#ff5a30', 1.35)} outlineWidth={0.028} outlineColor={P.cream}>
         PIZZA
       </Text>
       <group position={[-3.1, 0.2, 0.15]} scale={0.5}><AtomSign position={[0, 0, 0]} speed={1.6} /></group>

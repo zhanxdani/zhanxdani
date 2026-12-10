@@ -4,7 +4,8 @@ An interactive atomic-age pizzeria that doubles as the résumé of Zhantai Dan (
 Full-stack / AI Product Engineer. Drag to look around, click the signpost, pull the lever.
 The plain, ATS-friendly CV lives at `/cv`.
 
-The diner is lit like a real one at dusk: tungsten bulbs, pendant lamps and a bulb marquee,
+It stands in the desert at golden hour: a low sun throws long shadows across the dirt lot, and
+the diner itself is lit like a real one, with tungsten bulbs, pendant lamps and a bulb marquee,
 not neon. The only cold light in the scene is the reactor oven's green core.
 
 ## Run it
@@ -96,17 +97,19 @@ src/
     Building.tsx           Googie building: boomerang roof, counter, stools, pendant lamps, wallpaper
     AtomSign.tsx           rooftop atom with orbiting electrons
     MarqueeSign.tsx        bulb marquee with chasing lamps; the final "s" is the flaky letter
-    Sky.tsx                painted dusk backdrop on a cylinder
+    sun.tsx                the low sun and its baked shadow map; decides what casts and receives
+    Sky.tsx                painted golden-hour backdrop on a cylinder, turned to face the sun
     terrain.ts             the desert's height function, the highway's line, a seeded random
     Desert.tsx             everything beyond the lot: sand and dunes, highway, buttes, rocks, scrub, telephone line, radio mast
     Atmosphere.tsx         light cones under the lamps (a small shader) and dust in the lamp light
     Billboard.tsx          Atomo the chef mascot (painted artwork) + slogan
     Signpost.tsx           main navigation: one tin plate per zone
-    Ground.tsx             asphalt lot, instanced cacti, "Next pizza: 300 miles" sign, street lamp, festoons
+    Ground.tsx             packed-dirt lot with tyre tracks, instanced cacti, "Next pizza: 300 miles" sign, street lamp, festoons
+    Props.tsx              lot clutter: oil drums, tyres, crates, ranch fence, highway shield, sandwich board, roof solar panels
     CrtMaterial.ts         the reusable CRT shader (scanlines, curvature, glitch)
     common.tsx             Lamp, Pendant, StringLights, LightPool, Hoverable (lamp glow + Geiger click), Label
     materials.tsx          generated material sheets: useMat (tiling), useDisc, usePicture, TiledBox
-    zones/                 MenuKiosk, ReactorOven, RobotChef, DataLab, TvAbout, DeliveryScooter
+    zones/                 MenuKiosk, ReactorOven, RobotChef, DataLab, TvAbout, DeliveryCar (DeliveryScooter.tsx holds the scooter model)
     ambient/               HoloPizza, FlyingScooter, Tumbleweed, Steam, PizzaRain
   ui/
     Loader.tsx             reactor warm-up gauge + "PULL TO START" lever (unlocks audio)
@@ -153,8 +156,13 @@ GSAP (camera flights) · Howler.js (sound) · lil-gui (`#debug`) · zustand · r
 
 Resolution follows the frame rate: the canvas starts at the device's pixel ratio (capped at 2, or
 1.5 on phones) and drei's `PerformanceMonitor` steps it down toward 0.8 (0.7 on phones) when the
-scene cannot hold its pace, and back up when there is headroom. Shadows are a single baked contact
-shadow, and there is one post-processing pass with bloom. About fifteen small point lights carry
+scene cannot hold its pace, and back up when there is headroom. The sun casts real shadows, but
+the diorama barely moves, so its shadow map (2048 px, 1024 on phones) is drawn a handful of times
+while the scene settles and once more after a zone opens, then kept: `scene/sun.tsx` re-bakes it
+and marks every lit, solid mesh as a caster (`userData.noCast` opts out the terrain and whatever
+moves). A baked contact shadow grounds the building. There is one post-processing pass: bloom,
+then ACES tone mapping, vignette and grain; the renderer's exposure in `experience/Experience.tsx`
+sets how bright the sunlit ground lands. About fifteen small point lights carry
 the lamp-light look; every festoon and the marquee's bulbs are instanced meshes with no light of
 their own, and the pools of light on the ground are additive decals. `LAMP_GAIN` in
 `scene/common.tsx` dims or brightens every lamp at once.
@@ -163,8 +171,11 @@ The desert is built to cost little: the sand is one mesh, the buttes are merged 
 cacti, rocks, sagebrush and telephone poles are one instanced mesh each, so the whole surroundings
 are about fifteen draw calls. Everything on the sand takes its height from `groundY` in
 `scene/terrain.ts`, and placement is seeded, so the desert is the same on every visit. Measured with
-Three.js DevTools at 1280×720, the scene is 443 draw calls and about 81,000 triangles (it was 499
-draw calls before the cacti were instanced and the wall ornaments merged). Its one open finding is
+Three.js DevTools at 1280×720 before the delivery car and the lot props were added, the scene was
+443 draw calls and about 81,000 triangles (499 before the cacti were instanced and the wall
+ornaments merged). The car and the props are built from separate small meshes: counted at the GL
+level, post-processing passes included, a frame went from 419 to 487 draw calls with them. Merging
+the car's chrome into one mesh is the first thing to do if that ever matters. The open finding is
 texture memory: about 107 MB by the tool's estimate, because the WebP artwork is decoded to RGBA on
 the GPU. KTX2/Basis textures would cut that several times over and are the next step if phones
 struggle.
@@ -182,25 +193,24 @@ and converted to WebP. No stock or third-party images are used.
 
 | Files | Where it shows | Made with |
 | --- | --- | --- |
-| `hero.webp`, `og.jpg` | loader backdrop, social preview | Figma AI image generation |
-| `sky.webp`, `sand.webp`, `floor.webp`, `wood.webp` | dusk backdrop, ground, diner floor and back wall | Figma AI image generation |
+| `hero.webp`, `hero-portrait.webp`, `og.jpg` | loader backdrop (landscape and portrait phones), social preview | Higgsfield |
+| `sky.webp` | golden-hour backdrop | Higgsfield |
+| `sand.webp`, `floor.webp`, `wood.webp` | desert sand and the dirt lot, diner floor and back wall | Figma AI image generation |
 | `billboard.webp` | roadside billboard | Figma AI image generation |
 | `tourricon.webp`, `fit-fresh.webp`, `mobile-jarvis.webp`, `jpass.webp`, `efirio.webp` | product posters: kiosk lightboxes, Menu panel, `/cv` | Figma AI image generation |
 | `pizza-*.webp` | painted tops of the pizzas under the cloches | Higgsfield |
 | `rain.webp`, `postcard.webp`, `wallpaper.webp` | Data Lab poster, framed postcard, diner wallpaper | Higgsfield |
 | `testcard.webp` | idle picture on the About television | Higgsfield |
 | `emblem.webp`, `favicon.png`, `apple-touch-icon.png` | house emblem: counter, loader, name card, tab icon | Higgsfield |
-| `hero-portrait.webp` | loader backdrop on portrait phones | Higgsfield |
-| `mat/asphalt.webp` | the lot | Higgsfield |
 | `mat/roof.webp` | standing-seam roof, kiosk awning | Higgsfield |
 | `mat/mint.webp`, `mat/mustard.webp` | enamel panels: side walls, kiosk body, roof fin (the mustard sheet is the mint one with its hue turned) | Higgsfield |
 | `mat/quilt.webp` | quilted steel on the diner counter | Higgsfield |
 | `mat/copper.webp` | riveted hull and pipes of the reactor oven | Higgsfield |
 | `mat/cactus.webp`, `mat/pole.webp` | saguaro skin; wooden power pole, signpost and billboard posts | Higgsfield |
 | `mat/walnut.webp`, `mat/hammer.webp` | television cabinet, lab bench, kiosk rail; hammertone housings of the lab instruments and the robot's base | Higgsfield |
-| `mat/tin.webp` | wear and rust multiplied over the signpost plates and the road sign | Higgsfield |
+| `mat/tin.webp` | wear and rust multiplied over the signpost plates, the road sign and the sandwich board; the sun-bleached face of the marquee | Higgsfield |
 | `mat/stool.webp`, `mat/dough.webp`, `mat/chest.webp` | stool seats, the dough the robot tosses, the robot's chest panel | Higgsfield |
-| `mat/env.webp` | dusk panorama that the chrome, glass and enamel reflect | Higgsfield |
+| `mat/env.webp` | golden-hour panorama that the chrome, glass and enamel reflect (made from `sky.webp`: the sky over a blurred ground half) | Higgsfield |
 | `mat/road.webp` | the two-lane highway, tiled along its length | Higgsfield |
 | `mat/strata.webp` | red sandstone for the buttes and the boulders | Higgsfield |
 | `mat/scrub.webp`, `mat/weed.webp` | sagebrush and tumbleweed cut-outs (transparent WebP, keyed from a black background) | Higgsfield |

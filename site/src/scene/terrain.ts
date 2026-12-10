@@ -34,7 +34,7 @@ export function rng(seed: number) {
   };
 }
 
-/** Radius of the asphalt lot. */
+/** Radius of the packed-dirt lot. */
 export const LOT_R = 15;
 /** How far the sand runs: just past the painted sky. */
 export const WORLD_R = 61;

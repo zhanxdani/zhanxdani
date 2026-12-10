@@ -1,6 +1,6 @@
 /**
  * Atomic-age diner palette under tungsten light: warm lamp amber, cream,
- * tomato and brass over a dusk-desert base. Reactor green is the one cold
+ * tomato and brass over a golden-hour desert. Reactor green is the one cold
  * accent and belongs to the oven alone.
  */
 export const P = {
@@ -20,13 +20,14 @@ export const P = {
   lampHot: '#ffe0a8',
   ember: '#ff7a2e',
   hazard: '#ffcc00',
-  /** Deep dusk ink used behind the HUD and as the clear colour. */
+  /** Deep ink used behind the HUD and the loader. */
   night: '#2e2648',
+  /** Sampled from the painted sky: the warm haze at the horizon, and the top of the dome. */
+  haze: '#eaa672',
+  zenith: '#969eaa',
   espresso: '#1c120b',
-  /** Sampled from the painted sky so the ground and fog meet it cleanly. */
-  dusk: '#352027',
+  /** The sunset seen through the diner's back window. */
   horizon: '#e8764a',
-  asphalt: '#2a2a2e',
   sand: '#7a5540',
   wood: '#7a5230',
   phosphorGreen: '#7dff8e',

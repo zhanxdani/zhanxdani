@@ -1,7 +1,8 @@
 import { Suspense, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { PerformanceMonitor } from '@react-three/drei';
-import { EffectComposer, Bloom, Vignette, Noise, ChromaticAberration } from '@react-three/postprocessing';
+import { EffectComposer, Bloom, Vignette, Noise, ChromaticAberration, ToneMapping } from '@react-three/postprocessing';
+import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
 import { useStore } from '../state/store';
 import { Pizzeria } from '../scene/Pizzeria';
@@ -16,6 +17,8 @@ function Effects() {
   return (
     <EffectComposer multisampling={mobile ? 0 : 4} enableNormalPass={false}>
       <Bloom luminanceThreshold={fx.bloomThreshold} luminanceSmoothing={0.3} intensity={fx.bloom} mipmapBlur radius={0.6} />
+      {/* the sunlit dirt and the bulbs are both brighter than white: roll them off like film */}
+      <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
       <Vignette offset={0.3} darkness={0.5} />
       {reduced || !fx.grain ? <></> : <Noise opacity={0.055} premultiply />}
       {mobile || reduced || !fx.aberration ? <></> : <ChromaticAberration offset={new THREE.Vector2(0.0009, 0.0006)} radialModulation modulationOffset={0.3} />}
@@ -35,11 +38,12 @@ export function Experience() {
   const [dpr, setDpr] = useState(ceiling);
   return (
     <Canvas
+      shadows="percentage"
       dpr={dpr}
       camera={{ fov: mobile ? 58 : 45, near: 0.3, far: 120, position: [-14, 14, 42] }}
-      gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.18 }}
+      gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.78 }}
       style={{ position: 'fixed', inset: 0 }}
-      onCreated={({ gl }) => gl.setClearColor(P.night)}
+      onCreated={({ gl }) => gl.setClearColor(P.haze)}
     >
       {!pinned && (
         <PerformanceMonitor

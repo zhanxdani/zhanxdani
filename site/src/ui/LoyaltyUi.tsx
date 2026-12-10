@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../state/store';
-import { person } from '../content';
+import { person, sceneText } from '../content';
 import { SECRETS, SECRETS_FOR_GOLD, STAMPS, cardFull, count, goldEarned, setGold } from '../loyalty/card';
 
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
@@ -73,7 +73,7 @@ export function LoyaltyUi() {
               <img src="/art/emblem.webp" alt="" width={54} height={54} />
               <div>
                 <h2>Loyalty card</h2>
-                <p>Zhantonio’s Pizza · atomic-powered since 1955</p>
+                <p>{sceneText.sign.replace(/\s+/g, ' ')} · atomic-powered since 1955</p>
               </div>
               <button className="loyalty-close" onClick={close} aria-label="Close" autoFocus>✕</button>
             </header>

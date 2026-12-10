@@ -1,0 +1,92 @@
+/* Phone layouts on trial (see proto.ts). Everything here is under `.hud.pv`, which is only set on a
+   phone with a prototype chosen, or belongs to the bar and the switch themselves. */
+
+/* what the bar replaces */
+.hud.pv .card, .hud.pv .corner, .hud.pv .walk-toggle, .hud.pv .game-start, .hud.pv .card-toggle, .hud.pv .time { display: none; }
+/* the way to the plain CV stays first in the tab order, and shows when a keyboard reaches it */
+.hud.pv .skip:not(:focus-visible) { clip-path: inset(50%); width: 1px; height: 1px; padding: 0; overflow: hidden; white-space: nowrap; }
+/* an open zone gets the screen down to its bottom edge */
+.hud.pv .sheet { bottom: max(8px, env(safe-area-inset-bottom)); }
+.hud.pv .sheet .crt-body { max-height: 54vh; }
+/* the speedometer sits between the stick and the horn */
+.hud.pv .speedo { left: calc(50% + 31px); }
+.hud.pv .toast { top: 70px; max-width: calc(100vw - 24px); font-size: 20px; padding: 8px 16px; text-align: center; }
+
+.nav-ic, .nav-short { display: none; }
+
+/* ---------- the bar: shared parts ---------- */
+.pb { --edge: max(8px, env(safe-area-inset-top)); font-family: 'VT323', ui-monospace, monospace; }
+.pb-veil { position: fixed; inset: 0; background: rgba(14,8,5,0.4); animation: veil-in 0.2s ease-out; }
+.pb-who { min-width: 0; line-height: 1; }
+.pb-who b { display: block; font: 400 17px/1.15 'Righteous', sans-serif; color: var(--cream); white-space: nowrap; }
+.pb-who span { display: block; margin-top: 2px; font-size: 15px; color: var(--lamp); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.pb-ic { flex: none; display: grid; place-items: center; width: 42px; height: 42px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--cream); font-size: 21px; line-height: 1; cursor: pointer; }
+.pb-ic.on { background: rgba(255,177,74,0.2); color: var(--lamp-hot); }
+.pb-stop { flex: none; height: 38px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--tomato); color: var(--cream); font: inherit; font-size: 19px; white-space: nowrap; box-shadow: 0 3px 0 #8f2a22; }
+.pb-drop, .pb-shade { background: rgba(26,16,11,0.96); border: 1px solid rgba(184,137,63,0.55); box-shadow: 0 18px 40px rgba(0,0,0,0.55); backdrop-filter: blur(8px); }
+.pb-row { display: flex; align-items: center; gap: 12px; width: 100%; min-height: 48px; padding: 0 12px; border: 0; border-radius: 10px; background: none; color: var(--cream); font: inherit; font-size: 21px; text-align: left; cursor: pointer; }
+.pb-row:active { background: rgba(255,177,74,0.16); }
+.pb-row i { flex: none; width: 28px; text-align: center; font-style: normal; font-size: 21px; }
+.pb-row small { margin-left: auto; font-size: 18px; color: var(--lamp); }
+.pb-times { display: flex; gap: 4px; margin-top: 4px; padding: 8px 4px 4px; border-top: 1px dashed rgba(184,137,63,0.4); }
+.pb-times button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0 5px; border: 1px solid transparent; border-radius: 10px; background: none; color: var(--dim); font: inherit; font-size: 20px; line-height: 1; cursor: pointer; }
+.pb-times small { font-size: 14px; white-space: nowrap; }
+.pb-times button.on { border-color: rgba(255,224,168,0.55); background: rgba(255,177,74,0.2); color: var(--lamp-hot); }
+.pb-links { display: flex; justify-content: center; gap: 22px; padding: 10px 4px 6px; font-size: 19px; }
+@keyframes pb-drop { from { opacity: 0; transform: translateY(-10px); } }
+@keyframes pb-shade { from { transform: translateY(-100%); } }
+
+/* ---------- a: a strip across the top ---------- */
+.pb-a .pb-strip { position: fixed; top: var(--edge); left: 8px; right: 8px; display: flex; align-items: center; gap: 2px; height: 50px; padding: 0 4px 0 14px; background: rgba(26,16,11,0.8); border: 1px solid rgba(184,137,63,0.5); border-radius: 14px; backdrop-filter: blur(8px); }
+.pb-a .pb-who { flex: 1; }
+.pb-a .pb-stop { margin-right: auto; margin-left: -6px; }
+.pb-a .pb-drop { position: fixed; top: calc(var(--edge) + 56px); left: 8px; right: 8px; padding: 6px; border-radius: 14px; animation: pb-drop 0.2s ease-out; }
+.hud.pv-a .nav { left: 8px; right: 8px; bottom: max(10px, env(safe-area-inset-bottom)); transform: none; width: auto; max-width: none; flex-wrap: nowrap; justify-content: flex-start; gap: 4px; padding: 5px 34px 5px 5px; border-radius: 26px; overflow-x: auto; scrollbar-width: none; -webkit-mask-image: linear-gradient(90deg, #000 88%, transparent); mask-image: linear-gradient(90deg, #000 88%, transparent); }
+.hud.pv-a .nav::-webkit-scrollbar { display: none; }
+.hud.pv-a .nav button { flex: none; height: 42px; padding: 0 14px; font-size: 20px; white-space: nowrap; }
+
+/* ---------- b: one tab, and a shade that comes down from it ---------- */
+.pb-b .pb-tab { position: fixed; top: var(--edge); left: 50%; transform: translateX(-50%); height: 40px; padding: 0 16px; border: 1px solid rgba(184,137,63,0.55); border-radius: 999px; background: rgba(26,16,11,0.82); color: var(--cream); font: 400 16px/1 'Righteous', sans-serif; white-space: nowrap; backdrop-filter: blur(8px); cursor: pointer; }
+.pb-b .pb-tab span { color: var(--lamp); margin-left: 4px; }
+.pb-b .pb-tab.on { background: none; border-color: transparent; backdrop-filter: none; }
+.pb-b.walking .pb-tab:not(.on) { left: 8px; transform: none; }
+.pb-b .pb-stop { position: fixed; top: calc(var(--edge) + 1px); right: 8px; }
+.pb-b .pb-shade { position: fixed; top: 0; left: 0; right: 0; padding: calc(var(--edge) + 46px) 12px 12px; border-width: 0 0 1px; border-radius: 0 0 22px 22px; animation: pb-shade 0.28s cubic-bezier(0.2, 0.8, 0.3, 1); }
+.pb-about { margin: 0 0 10px; text-align: center; font-size: 17px; line-height: 1.15; color: var(--dim); }
+.pb-about span { display: block; font-size: 19px; color: var(--lamp); }
+.pb-tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.pb-tiles .pb-row { min-height: 54px; border: 1px solid rgba(184,137,63,0.4); font-size: 19px; gap: 8px; padding: 0 10px; }
+.pb-tiles .pb-row i { width: 24px; }
+.pb-tiles .pb-row small { font-size: 17px; }
+.hud.pv-b .nav { left: 0; right: 0; bottom: 0; transform: none; width: auto; max-width: none; flex-wrap: nowrap; gap: 0; padding: 4px 4px max(6px, env(safe-area-inset-bottom)); border-width: 1px 0 0; border-radius: 16px 16px 0 0; background: rgba(26,16,11,0.9); }
+.hud.pv-b .nav button { flex: 1 1 0; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0 4px; border-radius: 10px; font-size: 15px; letter-spacing: 0; }
+.hud.pv-b .nav .nav-ic { display: block; font-size: 21px; line-height: 1.05; }
+.hud.pv-b .nav .nav-full { display: none; }
+.hud.pv-b .nav .nav-short { display: block; }
+
+/* ---------- c: a name chip and three round buttons ---------- */
+.pb-c .pb-who { position: fixed; top: var(--edge); left: 8px; max-width: calc(100vw - 162px); padding: 7px 12px 6px; background: rgba(26,16,11,0.8); border: 1px solid rgba(184,137,63,0.5); border-radius: 12px; backdrop-filter: blur(8px); }
+.pb-c .pb-who span { font-size: 14px; }
+.pb-c .pb-stop { position: fixed; top: calc(var(--edge) + 2px); left: 8px; }
+.pb-c .pb-icons { position: fixed; top: var(--edge); right: 8px; display: flex; gap: 5px; }
+.pb-c .pb-ic { border: 1px solid rgba(184,137,63,0.5); border-radius: 50%; background: rgba(26,16,11,0.8); backdrop-filter: blur(8px); }
+.pb-c .pb-ic.on { background: var(--tomato); border-color: var(--tomato); color: var(--cream); }
+.pb-c .pb-drop { position: fixed; top: calc(var(--edge) + 50px); right: 8px; width: 236px; padding: 6px; border-radius: 14px; transform-origin: top right; animation: pb-drop 0.18s ease-out; }
+.pb-c .pb-links { gap: 16px; border-top: 1px dashed rgba(184,137,63,0.4); margin-top: 4px; }
+.hud.pv-c .nav { bottom: max(10px, env(safe-area-inset-bottom)); width: calc(100vw - 16px); max-width: 460px; flex-wrap: nowrap; justify-content: space-between; gap: 0; padding: 4px; border-radius: 999px; }
+.hud.pv-c .nav button { flex: 1 1 auto; height: 42px; padding: 0 4px; font-size: 20px; white-space: nowrap; }
+.hud.pv-c .nav .nav-full { display: none; }
+.hud.pv-c .nav .nav-short { display: inline; }
+
+/* ---------- the switch between them ---------- */
+.proto { position: fixed; left: 0; top: 50%; transform: translateY(-50%); display: flex; flex-direction: column; align-items: stretch; gap: 3px; padding: 5px 4px; background: #1f1209; border: 1px dashed var(--hazard); border-left: 0; border-radius: 0 10px 10px 0; color: var(--hazard); font: 600 11px/1 'IBM Plex Mono', ui-monospace, monospace; pointer-events: auto; }
+.proto small { margin-top: 4px; font-size: 9px; letter-spacing: 0.5px; text-align: center; opacity: 0.8; }
+.proto button { width: 34px; height: 30px; padding: 0; border: 1px solid rgba(255,204,0,0.45); border-radius: 6px; background: none; color: inherit; font: inherit; cursor: pointer; }
+.proto button.on { background: var(--hazard); color: #1f1209; }
+.proto .proto-fold { border: 0; height: 22px; }
+.proto output { margin-top: 4px; font-size: 9px; line-height: 1.35; text-align: center; color: var(--cream); }
+button.proto.proto-folded { width: 28px; height: 34px; padding: 0; font-size: 14px; }
+
+@media (prefers-reduced-motion: reduce) {
+  .pb-drop, .pb-shade, .pb-veil { animation: none; }
+}

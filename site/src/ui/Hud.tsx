@@ -8,6 +8,11 @@ import { CONTENT } from './panels/ZonePanels';
 import { WalkUi } from './WalkUi';
 import { GameUi } from './GameUi';
 import { LoyaltyUi } from './LoyaltyUi';
+import { PhoneBar, ProtoSwitch } from './PhoneBar';
+import { useProto } from './proto';
+
+/** What the phone layouts on trial put in the bottom menu: a picture and a one-word name for each zone. */
+const NAV: Record<string, [string, string]> = { menu: ['🍕', 'Menu'], reactor: ['⚛️', 'Oven'], chef: ['🤖', 'Chef'], datalab: ['📊', 'Lab'], about: ['👤', 'About'], delivery: ['🛵', 'Delivery'] };
 
 /** Everything on top of the canvas: name card, nav, back, sound, toast, the landing glitch, the phone panel. */
 export function Hud() {
@@ -22,6 +27,8 @@ export function Hud() {
   const walk = useStore((s) => s.walk);
   const playing = useStore((s) => s.game.status === 'playing');
   const driving = useStore((s) => s.driving);
+  const ui = useProto((s) => s.ui);
+  const pv = mobile && ui !== 'now' ? ui : null;
   const [glitch, setGlitch] = useState(false);
 
   useEffect(() => {
@@ -45,8 +52,10 @@ export function Hud() {
   const title = zone ? zones.find((z) => z.id === zone)!.label : '';
 
   return (
-    <div className={`hud ${inScene ? 'show' : ''} ${mobile && zone ? 'sheet-open' : ''} ${walk && !zone ? 'walking' : ''} ${playing && !zone ? 'playing' : ''} ${driving && !zone ? 'driving' : ''}`}>
+    <div className={`hud ${inScene ? 'show' : ''} ${mobile && zone ? 'sheet-open' : ''} ${walk && !zone ? 'walking' : ''} ${playing && !zone ? 'playing' : ''} ${driving && !zone ? 'driving' : ''} ${pv ? `pv pv-${pv}` : ''}`}>
       <a className="skip" href="/cv">Skip to plain CV →</a>
+      {/* first in the page, so every panel that opens lies over it */}
+      <ProtoSwitch />
       <div className="card">
         <img className="card-badge" src="/art/emblem.webp" alt="" width={44} height={44} />
         <div className="card-name">{person.name} <span className="dim">· {person.nickname}</span></div>
@@ -56,7 +65,9 @@ export function Hud() {
       <TimeUi />
       <nav className="nav" aria-label="Zones">
         {zones.map((z) => (
-          <button key={z.id} className={zone === z.id ? 'on' : ''} onClick={() => setZone(zone === z.id ? null : z.id)} title={z.hint}>{z.label}</button>
+          <button key={z.id} className={zone === z.id ? 'on' : ''} onClick={() => setZone(zone === z.id ? null : z.id)} title={z.hint} aria-label={z.label}>
+            <span className="nav-ic" aria-hidden>{NAV[z.id][0]}</span><span className="nav-full">{z.label}</span><span className="nav-short" aria-hidden>{NAV[z.id][1]}</span>
+          </button>
         ))}
       </nav>
       <div className="corner">
@@ -73,6 +84,7 @@ export function Hud() {
       <WalkUi />
       <GameUi />
       <LoyaltyUi />
+      {pv && <PhoneBar ui={pv} />}
       <p className="hint">{playing && !zone
         ? 'Pizza from the diner to the beam · Shift to run · Space to hop tumbleweeds · Esc to quit'
         : driving && !zone

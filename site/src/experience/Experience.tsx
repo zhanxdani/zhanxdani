@@ -1,5 +1,6 @@
-import { Suspense } from 'react';
+import { Suspense, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
+import { PerformanceMonitor } from '@react-three/drei';
 import { EffectComposer, Bloom, Vignette, Noise, ChromaticAberration } from '@react-three/postprocessing';
 import * as THREE from 'three';
 import { useStore } from '../state/store';
@@ -22,16 +23,32 @@ function Effects() {
   );
 }
 
+/** `?hq` pins the resolution at its ceiling: for screenshots, and for anyone who would rather have pixels than frames. */
+const pinned = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('hq');
+
 export function Experience() {
   const mobile = useStore((s) => s.mobile);
+  // Resolution follows the frame rate: start at the device's own density (capped), step down
+  // when the scene cannot hold its pace, and back up when there is headroom again.
+  const ceiling = Math.min(typeof window === 'undefined' ? 1 : window.devicePixelRatio, mobile ? 1.5 : 2);
+  const floor = Math.min(ceiling, mobile ? 0.7 : 0.8);
+  const [dpr, setDpr] = useState(ceiling);
   return (
     <Canvas
-      dpr={[1, 2]}
+      dpr={dpr}
       camera={{ fov: mobile ? 58 : 45, near: 0.3, far: 120, position: [-14, 14, 42] }}
       gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 1.18 }}
       style={{ position: 'fixed', inset: 0 }}
       onCreated={({ gl }) => gl.setClearColor(P.night)}
     >
+      {!pinned && (
+        <PerformanceMonitor
+          bounds={(refresh) => (refresh > 90 ? [50, 80] : [38, 55])}
+          flipflops={3}
+          onChange={({ factor }) => setDpr(Math.round((floor + (ceiling - floor) * factor) * 10) / 10)}
+          onFallback={() => setDpr(floor)}
+        />
+      )}
       <Suspense fallback={null}>
         <Pizzeria />
         <CameraRig />

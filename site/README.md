@@ -47,10 +47,13 @@ src/
     Building.tsx           Googie building: boomerang roof, counter, stools, pendant lamps, wallpaper
     AtomSign.tsx           rooftop atom with orbiting electrons
     MarqueeSign.tsx        bulb marquee with chasing lamps; the final "s" is the flaky letter
-    Sky.tsx                painted dusk backdrop on a cylinder + the sand around the lot
+    Sky.tsx                painted dusk backdrop on a cylinder
+    terrain.ts             the desert's height function, the highway's line, a seeded random
+    Desert.tsx             everything beyond the lot: sand and dunes, highway, buttes, rocks, scrub, telephone line, radio mast
+    Atmosphere.tsx         light cones under the lamps (a small shader) and dust in the lamp light
     Billboard.tsx          Atomo the chef mascot (painted artwork) + slogan
     Signpost.tsx           main navigation: one tin plate per zone
-    Ground.tsx             asphalt lot, cacti, "Next pizza: 300 miles" sign, street lamp, festoons
+    Ground.tsx             asphalt lot, instanced cacti, "Next pizza: 300 miles" sign, street lamp, festoons
     CrtMaterial.ts         the reusable CRT shader (scanlines, curvature, glitch)
     common.tsx             Lamp, Pendant, StringLights, LightPool, Hoverable (lamp glow + Geiger click), Label
     materials.tsx          generated material sheets: useMat (tiling), useDisc, usePicture, TiledBox
@@ -85,27 +88,42 @@ GSAP (camera flights) · Howler.js (sound) · lil-gui (`#debug`) · zustand · r
 - Click the flaky letter on the marquee five times: it burns out, gets fixed, "Bug fixed ✅".
 - The Geiger counter clicks faster near the reactor core and the holographic pizza. Click the hologram.
 - The "Classified" pizza unlocks after all other pizzas have been viewed.
-- `#debug` in the URL opens a lil-gui panel. `?force3d` skips the device check.
+- `#debug` in the URL opens a lil-gui panel (post-processing, exposure, and what a frame costs: draw calls, triangles, textures, pixel ratio).
+- `?force3d` skips the device check. `?hq` pins the resolution at its ceiling instead of letting it follow the frame rate.
 - Open the browser console for a note to developers.
 
 ## Accessibility and fallbacks
 
 - `Skip to plain CV` is always visible; `/cv` has no effects and works without JavaScript-heavy features.
 - No WebGL, ≤2 CPU cores or ≤2 GB device memory: visitors are sent straight to `/cv`.
-- `prefers-reduced-motion`: no flicker, grain, glitch or camera shake; flights are short and linear; ambient objects stay put.
+- `prefers-reduced-motion`: no flicker, grain, glitch or camera shake; flights are short and linear; ambient objects stay put, the dust hangs still and the mast's beacon is steady.
 - Lamp flicker, the marquee chase, the critical lamp and the overload flash all stay at or below 3 Hz.
 - Portrait phones: the camera pulls back, zone info opens as a bottom sheet, touch orbit works.
 
 ## Performance notes
 
-Pixel ratio is capped at 2, shadows are a single baked contact shadow, and there is one
-post-processing pass with bloom. About fifteen small point lights carry the lamp-light look;
-every festoon and the marquee's bulbs are instanced meshes with no light of their own, and the
-pools of light on the ground are additive decals. `LAMP_GAIN` in `scene/common.tsx` dims or
-brightens every lamp at once. The artwork in `public/art` is WebP, about 2.6 MB in total; the
-material sheets are 384 to 768 px and add about 0.5 MB. Relief comes from `bumpMap` reusing each
-sheet's own colour image, so it costs no extra download. Reflections use one small painted
-panorama (`mat/env.webp`) as the scene environment, and its strength follows the power-on sequence.
+Resolution follows the frame rate: the canvas starts at the device's pixel ratio (capped at 2, or
+1.5 on phones) and drei's `PerformanceMonitor` steps it down toward 0.8 (0.7 on phones) when the
+scene cannot hold its pace, and back up when there is headroom. Shadows are a single baked contact
+shadow, and there is one post-processing pass with bloom. About fifteen small point lights carry
+the lamp-light look; every festoon and the marquee's bulbs are instanced meshes with no light of
+their own, and the pools of light on the ground are additive decals. `LAMP_GAIN` in
+`scene/common.tsx` dims or brightens every lamp at once.
+
+The desert is built to cost little: the sand is one mesh, the buttes are merged into one, and the
+cacti, rocks, sagebrush and telephone poles are one instanced mesh each, so the whole surroundings
+are about fifteen draw calls. Everything on the sand takes its height from `groundY` in
+`scene/terrain.ts`, and placement is seeded, so the desert is the same on every visit. Measured with
+Three.js DevTools at 1280×720, the scene is 443 draw calls and about 81,000 triangles (it was 499
+draw calls before the cacti were instanced and the wall ornaments merged). Its one open finding is
+texture memory: about 107 MB by the tool's estimate, because the WebP artwork is decoded to RGBA on
+the GPU. KTX2/Basis textures would cut that several times over and are the next step if phones
+struggle.
+
+The artwork in `public/art` is WebP, about 2.8 MB in total; the material sheets are 256 to 768 px
+and make up about 0.8 MB of it. Relief comes from `bumpMap` reusing each sheet's own colour image,
+so it costs no extra download. Reflections use one small painted panorama (`mat/env.webp`) as the
+scene environment, and its strength follows the power-on sequence.
 three.js and the scene are code-split: `/cv` never downloads them.
 
 ## Artwork
@@ -134,6 +152,9 @@ and converted to WebP. No stock or third-party images are used.
 | `mat/tin.webp` | wear and rust multiplied over the signpost plates and the road sign | Higgsfield |
 | `mat/stool.webp`, `mat/dough.webp`, `mat/chest.webp` | stool seats, the dough the robot tosses, the robot's chest panel | Higgsfield |
 | `mat/env.webp` | dusk panorama that the chrome, glass and enamel reflect | Higgsfield |
+| `mat/road.webp` | the two-lane highway, tiled along its length | Higgsfield |
+| `mat/strata.webp` | red sandstone for the buttes and the boulders | Higgsfield |
+| `mat/scrub.webp`, `mat/weed.webp` | sagebrush and tumbleweed cut-outs (transparent WebP, keyed from a black background) | Higgsfield |
 
 The sheets are mapped in `src/scene/materials.tsx`. `useMat(name, repeatX, repeatY)` returns a
 tiling copy of a sheet (mirrored repeats hide the joins), and `TiledBox` lays a box's UVs out in

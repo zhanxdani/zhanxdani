@@ -21,6 +21,7 @@ import { TvAbout } from './zones/TvAbout';
 import { DeliveryScooter } from './zones/DeliveryScooter';
 import { HoloPizza } from './ambient/HoloPizza';
 import { FlyingScooter, Tumbleweed, Steam, PizzaRain } from './ambient/Ambient';
+import { Dust } from './Atmosphere';
 import { Z } from './layout';
 import { ZonePanels } from '../ui/panels/ZonePanels';
 
@@ -90,6 +91,7 @@ export function Pizzeria() {
       <FlyingScooter />
       <Tumbleweed />
       <PizzaRain />
+      <Dust />
       <ContactShadows position={[0, 0.02, 0]} opacity={0.55} scale={30} blur={2.2} far={6} frames={1} color="#1a0c08" />
       <ZonePanels />
     </group>

@@ -20,6 +20,10 @@ export const MAT = {
   dough: '/art/mat/dough.webp',
   chest: '/art/mat/chest.webp',
   env: '/art/mat/env.webp',
+  road: '/art/mat/road.webp',
+  strata: '/art/mat/strata.webp',
+  scrub: '/art/mat/scrub.webp',
+  weed: '/art/mat/weed.webp',
   sand: '/art/sand.webp',
 } as const;
 export type MatName = keyof typeof MAT;

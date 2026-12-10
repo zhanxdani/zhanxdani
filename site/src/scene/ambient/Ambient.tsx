@@ -1,6 +1,9 @@
-import { useRef, useMemo } from 'react';
+import { useLayoutEffect, useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { MAT } from '../materials';
 import { P } from '../../lib/palette';
 import { useStore } from '../../state/store';
 import { ScooterModel } from '../zones/DeliveryScooter';
@@ -46,10 +49,19 @@ export function FlyingScooter() {
   );
 }
 
-/** A tumbleweed that rolls across the asphalt now and then. */
+/** A tumbleweed that rolls across the asphalt now and then: three crossed cards of dry twigs. */
 export function Tumbleweed() {
-  const g = useRef<THREE.Mesh>(null);
+  const g = useRef<THREE.Group>(null);
   const reduced = useStore((s) => s.reducedMotion);
+  const tex = useTexture(MAT.weed);
+  useLayoutEffect(() => { tex.colorSpace = THREE.SRGBColorSpace; tex.needsUpdate = true; }, [tex]);
+  const geo = useMemo(() => mergeGeometries([0, 1, 2].map((i) => {
+    const card = new THREE.PlaneGeometry(0.8, 0.8);
+    // one card faces the camera's side of the roll, the other two cross it
+    if (i === 1) card.rotateY(Math.PI / 2);
+    if (i === 2) card.rotateX(Math.PI / 2);
+    return card;
+  }))!, []);
   useFrame(({ clock }) => {
     if (!g.current) return;
     const period = 31, dur = 9;
@@ -58,15 +70,16 @@ export function Tumbleweed() {
     g.current.visible = on;
     if (!on) return;
     const u = cyc / dur;
-    g.current.position.set(13 - u * 26, 0.35 + Math.abs(Math.sin(u * 40)) * 0.25, 6.5 + Math.sin(u * 5) * 0.6);
+    g.current.position.set(13 - u * 26, 0.38 + Math.abs(Math.sin(u * 40)) * 0.25, 6.5 + Math.sin(u * 5) * 0.6);
     g.current.rotation.z = u * 30;
     g.current.rotation.x = Math.sin(u * 7) * 0.4;
   });
   return (
-    <mesh ref={g} visible={false}>
-      <icosahedronGeometry args={[0.35, 1]} />
-      <meshStandardMaterial color="#6a5236" wireframe />
-    </mesh>
+    <group ref={g} visible={false}>
+      <mesh geometry={geo}>
+        <meshStandardMaterial map={tex} alphaTest={0.45} side={THREE.DoubleSide} color="#d9c4a4" roughness={1} />
+      </mesh>
+    </group>
   );
 }
 

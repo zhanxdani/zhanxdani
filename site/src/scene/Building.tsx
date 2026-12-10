@@ -1,23 +1,41 @@
 import { useLayoutEffect, useMemo } from 'react';
 import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { P } from '../lib/palette';
 import { rust } from '../lib/textures';
 import { Lamp, Pendant, StringLights, chrome } from './common';
 import { TiledBox, useDisc, useMat } from './materials';
+import { LightCones } from './Atmosphere';
 
-/** Eight-pointed Googie starburst: a 50s wall ornament. */
+/** The haze under the four pendants: three over the counter, one over the dining floor. */
+const PENDANT_CONES = [
+  ...[-2.5, -1.0, 0.5].map((x) => ({ apex: [x, 2.62, 0.9] as [number, number, number], height: 1.56, radius: 0.82 })),
+  { apex: [2.9, 2.66, -0.2] as [number, number, number], height: 2.62, radius: 1.2 },
+];
+
+/** Eight-pointed Googie starburst: a 50s wall ornament. Its rays and hub are one mesh, coloured per vertex. */
 export function Starburst({ position, scale = 1, color = P.mustard, rotation }: { position: [number, number, number]; scale?: number; color?: string; rotation?: [number, number, number] }) {
+  const geo = useMemo(() => {
+    const paint = (g: THREE.BufferGeometry, hex: string) => {
+      const c = new THREE.Color(hex);
+      const n = g.attributes.position.count;
+      const col = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) col.set([c.r, c.g, c.b], i * 3);
+      g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+      return g;
+    };
+    const rays = Array.from({ length: 8 }, (_, i) => {
+      const g = new THREE.BoxGeometry(i % 2 ? 0.5 : 0.7, 0.03, 0.03);
+      g.rotateZ((i * Math.PI) / 4);
+      return paint(g, i % 2 ? P.chrome : color);
+    });
+    return mergeGeometries([...rays, paint(new THREE.SphereGeometry(0.06, 10, 10), color)])!;
+  }, [color]);
   return (
-    <group position={position} scale={scale} rotation={rotation}>
-      {Array.from({ length: 8 }).map((_, i) => (
-        <mesh key={i} rotation={[0, 0, (i * Math.PI) / 4]} position={[0, 0, 0]}>
-          <boxGeometry args={[i % 2 ? 0.5 : 0.7, 0.03, 0.03]} />
-          <meshStandardMaterial color={i % 2 ? P.chrome : color} metalness={0.8} roughness={0.3} />
-        </mesh>
-      ))}
-      <mesh><sphereGeometry args={[0.06, 10, 10]} /><meshStandardMaterial color={color} metalness={0.6} roughness={0.3} /></mesh>
-    </group>
+    <mesh geometry={geo} position={position} scale={scale} rotation={rotation}>
+      <meshStandardMaterial vertexColors metalness={0.8} roughness={0.3} />
+    </mesh>
   );
 }
 
@@ -149,6 +167,7 @@ export function Building() {
       <Pendant position={[-1.0, 3.42, 0.9]} drop={0.75} offset={1.65} intensity={1.9} distance={9} shade={P.mustard} />
       <Pendant position={[0.5, 3.42, 0.9]} drop={0.75} offset={1.9} intensity={1.9} distance={9} />
       <Pendant position={[2.9, 3.3, -0.2]} drop={0.6} offset={2.3} intensity={1.7} distance={8} shade={P.mintDeep} />
+      <LightCones cones={PENDANT_CONES} offset={1.9} strength={0.2} />
       {/* a wall sconce by the reactor and a warm wash low on the back wall */}
       <Lamp position={[-3.9, 2.55, -1.9]} offset={2.6} intensity={1.0} distance={6} size={0.06} />
       <Lamp position={[1.2, 0.5, -2.2]} offset={2.8} intensity={0.7} distance={5} size={0.001} />

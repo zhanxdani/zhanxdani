@@ -10,6 +10,7 @@ import { Hoverable, chrome, useGlow } from '../common';
 import { Z } from '../layout';
 import { TiledBox, useDisc, useSheet } from '../materials';
 import { play } from '../../audio/sound';
+import { CarBeams } from './CarBeams';
 
 /** Overall width of the body, door skin to door skin. */
 const WIDE = 1.64;
@@ -102,6 +103,7 @@ export function DeliveryCar() {
   const paint = { color: '#c22a22', roughness: 0.34, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.12 };
   return (
     <group position={[Z.delivery.x, 0, Z.delivery.z]} rotation={[0, CAR_TURN, 0]}>
+      <CarBeams />
       <Hoverable hid="delivery" glow={0.14} onActivate={() => { play('whoosh', 1.4); setZone('delivery'); }} disabled={active}>
         <mesh geometry={body}><meshPhysicalMaterial {...paint} /></mesh>
         {[1, -1].map((side) => (

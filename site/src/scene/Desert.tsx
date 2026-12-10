@@ -7,6 +7,7 @@ import { P } from '../lib/palette';
 import { useStore } from '../state/store';
 import { MAT, useMat } from './materials';
 import { APRON, LOT_R, ROAD, WORLD_R, fbm, groundY, isPaved, rng, roadPoint } from './terrain';
+import { POLES, POLE_H, WIRES, poleAt, wireCurve } from './wires';
 
 const UP = new THREE.Vector3(0, 1, 0);
 
@@ -237,38 +238,23 @@ function Scrub() {
   );
 }
 
-const POLE_H = 7.2;
-const POLE_Z = [26, 12, -2, -16, -30, -44, -58];
-
 /** The telephone line that follows the highway to the horizon: instanced poles and three sagging wires. */
 function PoleLine() {
   const wood = useMat('pole', 2, 6);
-  const poles = useMemo(() => {
-    const rand = rng(5);
-    return POLE_Z.map((z) => {
-      const [x, pz] = roadPoint(z, ROAD.half + 2.1);
-      return { x, z: pz, y: groundY(x, pz) - 0.3, lean: (rand() - 0.5) * 0.07, yaw: Math.atan2(-ROAD.dx, -ROAD.dz) + (rand() - 0.5) * 0.12 };
-    });
-  }, []);
-  /** A point given in a pole's own frame (across the road, up the pole), in the world. */
-  const at = (p: (typeof poles)[number], across: number, up: number) =>
-    new THREE.Vector3(across, up - POLE_H / 2, 0).applyEuler(new THREE.Euler(0, p.yaw, p.lean)).add(new THREE.Vector3(p.x, p.y + POLE_H / 2, p.z));
-  const posts = useMemo(() => poles.map((p) => place(p.x, p.y + POLE_H / 2, p.z, 1, p.yaw, 0, p.lean)), [poles]);
-  const arms = useMemo(() => poles.map((p) => { const c = at(p, 0, POLE_H - 0.55); return place(c.x, c.y, c.z, 1, p.yaw, 0, p.lean); }), [poles]);
+  const posts = useMemo(() => POLES.map((p) => place(p.x, p.y + POLE_H / 2, p.z, 1, p.yaw, 0, p.lean)), []);
+  const arms = useMemo(() => POLES.map((p) => { const c = poleAt(p, 0, POLE_H - 0.55); return place(c.x, c.y, c.z, 1, p.yaw, 0, p.lean); }), []);
   const wires = useMemo(() => {
     const pts: number[] = [];
-    for (let i = 0; i < poles.length - 1; i++) {
-      for (const side of [-0.95, 0, 0.95]) {
-        const a = at(poles[i], side, POLE_H - 0.48), b = at(poles[i + 1], side, POLE_H - 0.48);
-        const mid = a.clone().lerp(b, 0.5); mid.y -= 1.1;
-        const curve = new THREE.QuadraticBezierCurve3(a, mid, b).getPoints(10);
+    for (let i = 0; i < POLES.length - 1; i++) {
+      for (const side of WIRES) {
+        const curve = wireCurve(i, side).getPoints(10);
         for (let k = 0; k < curve.length - 1; k++) pts.push(curve[k].x, curve[k].y, curve[k].z, curve[k + 1].x, curve[k + 1].y, curve[k + 1].z);
       }
     }
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.Float32BufferAttribute(pts, 3));
     return g;
-  }, [poles]);
+  }, []);
   const postRef = useInstances(posts);
   const armRef = useInstances(arms);
   return (

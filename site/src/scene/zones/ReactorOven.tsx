@@ -10,6 +10,7 @@ import { Hoverable, Label, chrome } from '../common';
 import { useMat } from '../materials';
 import { Z } from '../layout';
 import { play } from '../../audio/sound';
+import { kitchen } from './kitchen';
 
 function Gauge({ position, label, idx }: { position: [number, number, number]; label: string; idx: number }) {
   const needle = useRef<THREE.Group>(null);
@@ -63,8 +64,10 @@ export function ReactorOven() {
     const pulse = reduced ? 0.8 : 0.65 + 0.35 * Math.sin(t * 2.2);
     const boost = active ? 1.4 + Math.max(0, 1 - since.current) : 1;
     const over = s.overload ? 1.8 : 1;
-    if (core.current) core.current.emissiveIntensity = p * pulse * 2.6 * boost * over;
-    if (coreLight.current) coreLight.current.intensity = p * pulse * 3.2 * boost * over;
+    // with a pizza inside, the core runs hotter
+    const bake = 1 + kitchen.bake * 0.9;
+    if (core.current) core.current.emissiveIntensity = p * pulse * 2.6 * boost * over * bake;
+    if (coreLight.current) coreLight.current.intensity = p * pulse * 3.2 * boost * over * bake;
     if (crit.current) crit.current.emissiveIntensity = p * (Math.floor(t * 1.2) % 2 === 0 ? 2.5 : 0.2);
     rods.current.forEach((g, i) => {
       if (!g) return;

@@ -8,6 +8,12 @@ It stands in the desert at golden hour: a low sun throws long shadows across the
 the diner itself is lit like a real one, with tungsten bulbs, pendant lamps and a bulb marquee,
 not neon. The only cold light in the scene is the reactor oven's green core.
 
+The hour moves. The first frame is always golden hour; from there the scene glides to the hour it
+is where the visitor is, and then the day runs on by itself: dusk, a starlit night with a moon,
+dawn, and round again in about eight minutes. After dark the lamps are what lights the lot, moths
+circle them, fireflies blink at the rim and whatever is on the highway drives with its headlamps
+on. The clock in the corner of the HUD shows any of the four hours at once.
+
 ## Run it
 
 ```bash
@@ -21,6 +27,7 @@ Regenerate the synthesized sounds or the placeholder PDF:
 
 ```bash
 node scripts/gen-sounds.mjs          # public/sounds/*.ogg (needs ffmpeg; keeps .wav without it)
+node scripts/gen-tunes.mjs           # only the jukebox's three records (gen-sounds runs it too)
 python3 scripts/gen-placeholder-pdf.py
 ```
 
@@ -89,6 +96,7 @@ src/
   state/store.ts           zustand store: phase, zone, easter-egg flags, walk mode, the game's score sheet
   game/delivery.ts         Half-Life Delivery: the rules, the order generator, the record and found files (localStorage)
   audio/sound.ts           Howler: loops, one-shots, mute (M), auto-mute on hidden tab
+  audio/jukebox.ts         the jukebox's records and the cross-fade from one to the next
   experience/
     Experience.tsx         <Canvas>, post-processing (bloom, vignette, grain, aberration)
     CameraRig.tsx          OrbitControls limits + GSAP camera flights between zones; stands down in walk mode
@@ -98,11 +106,16 @@ src/
     Building.tsx           Googie building: boomerang roof, counter, stools, pendant lamps, wallpaper
     AtomSign.tsx           rooftop atom with orbiting electrons
     MarqueeSign.tsx        bulb marquee with chasing lamps; the final "s" is the flaky letter
-    sun.tsx                the low sun and its baked shadow map; decides what casts and receives
-    Sky.tsx                painted golden-hour backdrop on a cylinder, turned to face the sun
+    daylight.ts            the clock: the four hours, everything that changes with them (light, sky tint, exposure,
+                           how much the lamps count), the visitor's own hour, `?time=`
+    Daylight.tsx           runs the clock each frame and lights the scene by it: sky bounce, fills, haze, exposure
+    sun.tsx                the sun (the moon after dark) and its baked shadow map; decides what casts and receives
+    Sky.tsx                the painted backdrop on a cylinder, tinted by the hour; stars, the sun's glow, the moon
     terrain.ts             the desert's height function, the highway's line, a seeded random
     Desert.tsx             everything beyond the lot: sand and dunes, highway, buttes, rocks, scrub, telephone line, radio mast
-    Atmosphere.tsx         light cones under the lamps (a small shader) and dust in the lamp light
+    wires.ts               where the telephone poles stand and how the wires hang (the birds sit on them)
+    Atmosphere.tsx         light cones under the lamps and dust in the lamp light
+    fx.ts                  what the lamps share: the beam shader, the soft dot and the pool-of-light textures
     Billboard.tsx          Atomo the chef mascot (painted artwork) + slogan
     Signpost.tsx           main navigation: one tin plate per zone
     Ground.tsx             packed-dirt lot with tyre tracks, instanced cacti, "Next pizza: 300 miles" sign, street lamp, festoons
@@ -115,13 +128,23 @@ src/
     game/Figures.tsx       the customers: sheriff, lady, scientist, trucker, prospector, out-of-town visitor
     game/Memes.tsx         ten more off the internet: shiba, capybara, rubber duck, cat loaf, hooded hacker,
                            404 ghost, skeleton, banana for scale, tin robot, raccoon (all our own drawings)
-    game/parts.tsx         what every customer is built from: coat, eyes, legs, waving and resting arms
-    game/looks.ts          coat and skin palettes, and the look a customer is handed
+    game/parts.tsx         what every customer is built from: coat, eyes, legs (straight, or bent on a stool), waving and resting arms
+    game/looks.ts          coat and skin palettes, the look a customer is handed, and the `Seated` context
     zones/                 MenuKiosk, ReactorOven, RobotChef, DataLab, TvAbout, DeliveryCar (DeliveryScooter.tsx holds the scooter model)
-    ambient/               HoloPizza, FlyingScooter, Tumbleweed, Steam, PizzaRain
+    zones/kitchen.ts       the kitchen's clock: where the cook is in a round, how hot the oven runs, whether a pizza is served
+    zones/Patrons.tsx      two of the sixteen customers on the counter stools while no shift is running
+    zones/Jukebox.tsx      the jukebox by the back wall: click it (or press J) for the next record
+    zones/Wisps.tsx        steam: over the served pizza, the oven's stack and its window
+    zones/CarBeams.tsx     the delivery car's headlamp beams after dark
+    ambient/Ambient.tsx    HoloPizza, FlyingScooter, tumbleweeds on four runs, the dust devil, Steam, PizzaRain
+    ambient/Traffic.tsx    the highway's traffic: a sedan, a pickup and a freight truck of the period, headlamps at night
+    ambient/Birds.tsx      birds on the telephone wire that take off when a truck goes by, and a few circling by day
+    ambient/Mirage.tsx     heat shimmer over the asphalt (a shader on one plane)
+    ambient/NightLife.tsx  moths round the lamps and fireflies at the rim of the lot
   ui/
     Loader.tsx             reactor warm-up gauge + "PULL TO START" lever (unlocks audio)
     Hud.tsx                name card, nav, back, mute, toast, landing glitch, phone sheet
+    TimeUi.tsx             the clock: four hours to pick from and a switch that lets the day run (one pill on phones)
     WalkUi.tsx             walk mode's keys, toggle, "open" prompt and the thumb stick for touch screens
     GameUi.tsx             the game's HUD: shift clock, score, streak, warmth bar, arrow to the next stop, golden file card, summary
     panels/                CRT info panels per zone (drei <Html> in the scene on desktop)
@@ -157,13 +180,17 @@ GSAP (camera flights) · Howler.js (sound) · lil-gui (`#debug`) · zustand · r
   lose footing and a quarter of the warmth. Every third customer is a golden one: triple points, and
   they hand over a line from the CV (a stat, a story, a product). `Esc` quits; an open zone pauses
   the clock. The record and the files found are kept in the browser's `localStorage`.
+- `T` or the clock under "Skip to plain CV": golden hour, dusk, night, dawn. Picking an hour holds
+  it; the ▶ button lets the day run again. On phones the clock is one pill that steps to the next hour.
+  `?time=night` (or `dusk`, `dawn`, `golden`) opens the scene at that hour and keeps it there.
+- Click the jukebox by the back wall, or press `J`: the next of four records.
 - `M` toggles sound. Sound mutes itself when the tab is hidden.
 - Konami code (↑↑↓↓←→←→BA): reactor overload, siren, pizza rain, then "Reactor stable. Pizza saved."
 - Type `pineapple`: a pineapple pizza appears and the robot comments.
 - Click the flaky letter on the marquee five times: it burns out, gets fixed, "Bug fixed ✅".
 - The Geiger counter clicks faster near the reactor core and the holographic pizza. Click the hologram.
 - The "Classified" pizza unlocks after all other pizzas have been viewed.
-- `#debug` in the URL opens a lil-gui panel (post-processing, exposure, and what a frame costs: draw calls, triangles, textures, pixel ratio).
+- `#debug` in the URL opens a lil-gui panel (post-processing, exposure, a time-of-day slider, and what a frame costs: draw calls, triangles, textures, pixel ratio).
 - `?force3d` skips the device check. `?hq` pins the resolution at its ceiling instead of letting it follow the frame rate.
 - Open the browser console for a note to developers.
 
@@ -171,7 +198,7 @@ GSAP (camera flights) · Howler.js (sound) · lil-gui (`#debug`) · zustand · r
 
 - `Skip to plain CV` is always visible; `/cv` has no effects and works without JavaScript-heavy features.
 - No WebGL, ≤2 CPU cores or ≤2 GB device memory: visitors are sent straight to `/cv`.
-- `prefers-reduced-motion`: no flicker, grain, glitch or camera shake; flights are short and linear; ambient objects stay put, the dust hangs still and the mast's beacon is steady.
+- `prefers-reduced-motion`: no flicker, grain, glitch or camera shake; flights are short and linear; ambient objects stay put, the dust hangs still and the mast's beacon is steady. The day does not run by itself: the scene goes straight to the visitor's hour and stays there, and picking another changes it at once, with no sweep of the shadows. The highway is empty, the birds stay on their wire, there is no dust devil or shimmer, the moths and fireflies hold still, and the cook only rolls the dough.
 - Lamp flicker, the marquee chase, the critical lamp and the overload flash all stay at or below 3 Hz.
 - Portrait phones: the camera pulls back, zone info opens as a bottom sheet, touch orbit works.
 
@@ -185,7 +212,15 @@ while the scene settles and once more after a zone opens, then kept: `scene/sun.
 and marks every lit, solid mesh as a caster (`userData.noCast` opts out the terrain and whatever
 moves). A baked contact shadow grounds the building. There is one post-processing pass: bloom,
 then ACES tone mapping, vignette and grain; the renderer's exposure in `experience/Experience.tsx`
-sets how bright the sunlit ground lands. About fifteen small point lights carry
+sets how bright the sunlit ground lands. The clock moves the sun, and the map follows it without
+becoming a per-frame cost: while the hour changes the map is drawn again only once the light has
+turned a set angle and a set time has passed (0.006 rad and 0.08 s on desktop, 0.05 rad and 0.5 s
+on phones), and once more when the clock comes to rest. Left to run, a full day takes eight
+minutes, which works out at roughly two bakes a second on desktop and one every few seconds on a
+phone; a held hour costs nothing. Day and night are one set of numbers in `scene/daylight.ts`
+(light, sky tint, exposure, and `lamp`, the weight the painted pools of lamp light get), read by
+everything else each frame, so no material or light is rebuilt as the hour changes. After dark the
+moon is the one shadow-casting light; the lot is lit by the same lamps as by day. About fifteen small point lights carry
 the lamp-light look; every festoon and the marquee's bulbs are instanced meshes with no light of
 their own, and the pools of light on the ground are additive decals. `LAMP_GAIN` in
 `scene/common.tsx` dims or brightens every lamp at once.
@@ -205,7 +240,12 @@ courier gets a painted blob shadow instead and the map stays baked. The courier 
 circles and capsules listed by hand in `scene/walk/walk.ts`, not with the meshes: move a prop and
 its collider has to move with it. The delivery game draws at most a customer, two beams, a box
 and seven tumbleweeds, about twenty more small meshes while a shift runs, and its rules cost
-nothing to speak of: one distance check per tumbleweed per frame. The golden files come from
+nothing to speak of: one distance check per tumbleweed per frame. What lives around the diner is
+kept as cheap: a vehicle on the highway is two merged meshes plus its lamps, and there are never
+more than two; the birds are two instanced meshes; the moths, the fireflies, the dust devil and
+the steam are small point clouds; the shimmer is one plane. Nothing that moves casts a shadow
+(`userData.noCast`). On phones there are fewer of each, one patron instead of two and two
+tumbleweed runs instead of four. The golden files come from
 `content.ts` (stats, stories, products), so content published from the operator console shows up
 in the game without a code change; entries still marked TODO are left out. To retune the game,
 the numbers are at the top of `game/delivery.ts` and in `makeOrder` and `deliver` there. The open finding is
@@ -227,7 +267,7 @@ and converted to WebP. No stock or third-party images are used.
 | Files | Where it shows | Made with |
 | --- | --- | --- |
 | `hero.webp`, `hero-portrait.webp`, `og.jpg` | loader backdrop (landscape and portrait phones), social preview | Higgsfield |
-| `sky.webp` | golden-hour backdrop | Higgsfield |
+| `sky.webp` | the backdrop: painted at golden hour, tinted in a shader for the other hours | Higgsfield |
 | `sand.webp`, `floor.webp`, `wood.webp` | desert sand and the dirt lot, diner floor and back wall | Figma AI image generation |
 | `billboard.webp` | roadside billboard | Figma AI image generation |
 | `tourricon.webp`, `fit-fresh.webp`, `mobile-jarvis.webp`, `jpass.webp`, `efirio.webp` | product posters: kiosk lightboxes, Menu panel, `/cv` | Figma AI image generation |
@@ -269,7 +309,12 @@ The operator console uploads both: it crops a poster to 1024×768 and a pizza to
 
 Every sound is synthesized by `scripts/gen-sounds.mjs` (reactor hum, neon buzz, Geiger clicks,
 switch, whoosh, TV power-on, siren, glitch, pops, and a 16-second 50s-style diner loop).
-No third-party samples are used, so there is nothing to license. Fonts are VT323, Monoton,
+The jukebox's other three records come from `scripts/gen-tunes.mjs`, which `gen-sounds.mjs` runs
+and which can be run alone: a boogie shuffle, a slow dance and a twist, 22 to 27 seconds each,
+written as notes in the script and played by synthesized instruments (a plucked string, an
+electric piano, a bass, a crooning lead, brushes, a kick). They are our own tunes, not arrangements of existing
+songs. `audio/jukebox.ts` lists the four records and cross-fades between them; a record is
+downloaded the first time it is put on. No third-party samples are used, so there is nothing to license. Fonts are VT323, Monoton,
 Righteous and IBM Plex Mono, all under the SIL Open Font License (`public/fonts/OFL.txt`).
 
 ## Deploy

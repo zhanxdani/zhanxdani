@@ -5,6 +5,7 @@ import { toggleMute } from '../audio/sound';
 import { Crt } from './panels/Crt';
 import { CONTENT } from './panels/ZonePanels';
 import { WalkUi } from './WalkUi';
+import { GameUi } from './GameUi';
 
 /** Everything on top of the canvas: name card, nav, back, sound, toast, the landing glitch, the phone panel. */
 export function Hud() {
@@ -17,6 +18,7 @@ export function Hud() {
   const glitchAt = useStore((s) => s.glitchAt);
   const reduced = useStore((s) => s.reducedMotion);
   const walk = useStore((s) => s.walk);
+  const playing = useStore((s) => s.game.status === 'playing');
   const [glitch, setGlitch] = useState(false);
 
   useEffect(() => {
@@ -40,7 +42,7 @@ export function Hud() {
   const title = zone ? zones.find((z) => z.id === zone)!.label : '';
 
   return (
-    <div className={`hud ${inScene ? 'show' : ''} ${mobile && zone ? 'sheet-open' : ''} ${walk && !zone ? 'walking' : ''}`}>
+    <div className={`hud ${inScene ? 'show' : ''} ${mobile && zone ? 'sheet-open' : ''} ${walk && !zone ? 'walking' : ''} ${playing && !zone ? 'playing' : ''}`}>
       <a className="skip" href="/cv">Skip to plain CV →</a>
       <div className="card">
         <img className="card-badge" src="/art/emblem.webp" alt="" width={44} height={44} />
@@ -65,7 +67,10 @@ export function Hud() {
       {toast && <div className="toast" role="status">{toast}</div>}
       {glitch && <div className="glitch" aria-hidden />}
       <WalkUi />
-      <p className="hint">{walk && !zone
+      <GameUi />
+      <p className="hint">{playing && !zone
+        ? 'Pizza from the diner to the beam · Shift to run · Space to hop tumbleweeds · Esc to quit'
+        : walk && !zone
         ? 'WASD or arrows to walk · Shift to run · Space to hop · drag to look · E to open · Esc to stop'
         : 'Drag to look around · click the signpost · G to walk around · Esc to go back'}</p>
     </div>

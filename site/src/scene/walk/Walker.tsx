@@ -4,9 +4,9 @@ import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { P } from '../../lib/palette';
 import { useStore } from '../../state/store';
-import { clearance, floorY, indoors, input, nearZone, resolve, walker } from './walk';
+import { SPEED, clearance, floorY, indoors, input, nearZone, resolve, walker } from './walk';
 
-const WALK = 3.3, RUN = 5.8, JUMP = 4.4, GRAVITY = 13;
+const WALK = SPEED.walk, RUN = SPEED.run, JUMP = 4.4, GRAVITY = 13;
 const MIN_PITCH = 0.06, MAX_PITCH = 1.15, MIN_DIST = 2.4, MAX_DIST = 10;
 
 // scratch vectors for the one courier there is
@@ -156,7 +156,9 @@ export function Walker() {
     const mag = Math.hypot(ix, iy);
     if (mag > 1) { ix /= mag; iy /= mag; }
     const push = Math.min(1, mag);
-    const top = (k.has('ShiftLeft') || k.has('ShiftRight') ? RUN : WALK) * (input.jx || input.jy ? 1.25 : 1);
+    const stick = input.jx !== 0 || input.jy !== 0;
+    let top = k.has('ShiftLeft') || k.has('ShiftRight') || (stick && walker.sprint) ? RUN : WALK * (stick ? 1.25 : 1);
+    if (walker.stun > 0) { walker.stun -= dt; top *= 0.28; }
     speed.current += (push * top - speed.current) * (1 - Math.exp(-dt * 10));
 
     const p = walker.pos;
@@ -185,6 +187,7 @@ export function Walker() {
       if (air.current <= 0) { air.current = 0; vy.current = 0; }
     }
     p.y += (floor - p.y) * (1 - Math.exp(-dt * 14));
+    walker.air = air.current;
     const moving = before.distanceToSquared(p) > 1e-7 || air.current > 0;
 
     // the walk cycle
@@ -199,6 +202,8 @@ export function Walker() {
       // a bob on every step, and a slow breath when standing
       body.current.position.y = Math.abs(Math.cos(stride.current)) * 0.045 * amp - 0.02 * amp + Math.sin(performance.now() / 620) * 0.008 * (1 - amp);
       body.current.rotation.x = Math.min(0.2, speed.current * 0.028);
+      // tripped: a wobble from side to side
+      body.current.rotation.z = walker.stun > 0 ? Math.sin(performance.now() / 45) * 0.16 : 0;
     }
     g.position.set(p.x, p.y + air.current, p.z);
     g.rotation.y = walker.heading;

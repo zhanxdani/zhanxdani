@@ -84,6 +84,53 @@ button { font-family: inherit; }
 .stick { position: fixed; left: 22px; bottom: 76px; width: 128px; height: 128px; border-radius: 50%; background: rgba(26,16,11,0.5); border: 1px solid rgba(184,137,63,0.55); backdrop-filter: blur(4px); touch-action: none; display: grid; place-items: center; }
 .stick-knob { width: 54px; height: 54px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffd9a0, var(--lamp) 55%, #a8641c); box-shadow: 0 2px 10px rgba(0,0,0,0.5); pointer-events: none; }
 .walk-jump { position: fixed; right: 26px; bottom: 96px; width: 62px; height: 62px; border-radius: 50%; background: rgba(26,16,11,0.6); border: 1px solid rgba(184,137,63,0.55); color: var(--cream); font-size: 28px; touch-action: none; backdrop-filter: blur(4px); }
+.pill.game-start { position: fixed; right: 14px; bottom: 108px; border-color: var(--lamp); color: var(--lamp-hot); }
+.hud.playing .walk-toggle { display: none; }
+.game-bar { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); width: min(400px, calc(100vw - 16px)); padding: 8px 12px 10px; background: rgba(26,16,11,0.84); border: 1px solid rgba(255,177,74,0.6); border-radius: 14px; backdrop-filter: blur(6px); box-shadow: 0 6px 22px rgba(0,0,0,0.45); }
+.game-row { display: flex; align-items: flex-end; gap: 6px; }
+.game-cell { flex: 1; display: flex; flex-direction: column; line-height: 1; }
+.game-cell small { font-size: 15px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--dim); }
+.game-cell span { font-size: 34px; color: var(--cream); font-variant-numeric: tabular-nums; }
+.game-cell span.hot { color: var(--lamp); text-shadow: 0 0 12px rgba(255,177,74,0.7); }
+.game-clock.low { color: var(--tomato); animation: game-pulse 0.5s ease-in-out infinite alternate; }
+@keyframes game-pulse { to { opacity: 0.55; } }
+.game-quit { align-self: flex-start; background: none; border: 1px solid rgba(184,137,63,0.5); color: var(--dim); border-radius: 50%; width: 28px; height: 28px; font-size: 14px; cursor: pointer; }
+.game-quit:hover { color: var(--lamp-hot); border-color: var(--lamp-hot); }
+.game-heat { height: 7px; margin: 7px 0 6px; border-radius: 4px; background: rgba(244,231,197,0.14); overflow: hidden; }
+.game-heat > div { height: 100%; transform-origin: left; transform: scaleX(0); background: linear-gradient(90deg, #7c8fb5, var(--lamp) 45%, var(--tomato)); }
+.game-goal { display: flex; align-items: center; gap: 9px; font-size: 21px; color: var(--lamp-hot); }
+.game-goal.gold { color: #ffd34d; text-shadow: 0 0 10px rgba(255,211,77,0.55); }
+.game-arrow { flex: none; width: 24px; height: 24px; fill: var(--lamp); filter: drop-shadow(0 0 4px rgba(255,177,74,0.6)); }
+.game-goal.gold .game-arrow { fill: #ffd34d; }
+.game-who { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.game-dist { color: var(--cream); font-variant-numeric: tabular-nums; }
+.game-flash { position: fixed; top: 31%; left: 50%; transform: translateX(-50%); font-family: 'Righteous', sans-serif; font-size: 34px; white-space: nowrap; pointer-events: none; text-shadow: 0 2px 0 rgba(0,0,0,0.55), 0 0 18px rgba(0,0,0,0.5); animation: game-flash 1.7s ease-out forwards; }
+.game-flash.good { color: var(--lamp-hot); } .game-flash.bad { color: #ff8a73; } .game-flash.gold { color: #ffd34d; }
+@keyframes game-flash { 0% { opacity: 0; transform: translate(-50%, 16px) scale(0.85); } 12% { opacity: 1; transform: translate(-50%, 0) scale(1.06); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -34px) scale(1); } }
+.game-fact { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); width: min(460px, calc(100vw - 20px)); display: flex; flex-direction: column; gap: 2px; padding: 10px 16px 12px; background: #20140a; border: 2px solid #ffd34d; border-radius: 12px; box-shadow: 0 0 30px rgba(255,211,77,0.35); animation: toast-in 0.3s ease; pointer-events: none; }
+.game-fact small { font-size: 15px; letter-spacing: 1.5px; text-transform: uppercase; color: #ffd34d; }
+.game-fact b { font-family: 'Righteous', sans-serif; font-weight: 400; font-size: 23px; color: var(--cream); }
+.game-fact span { font-size: 19px; line-height: 1.15; color: #e6d2b0; }
+.game-over { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(430px, calc(100vw - 20px)); max-height: calc(100vh - 24px); overflow: auto; padding: 18px 22px 20px; text-align: center; background: rgba(26,16,11,0.95); border: 2px solid var(--lamp); border-radius: 18px; box-shadow: 0 0 0 5px rgba(20,12,8,0.6), 0 24px 60px rgba(0,0,0,0.6); animation: game-in 0.35s ease; }
+@keyframes game-in { from { opacity: 0; transform: translate(-50%, -46%) scale(0.96); } }
+.game-over h2 { margin: 0; font-family: 'Righteous', sans-serif; font-weight: 400; font-size: 30px; letter-spacing: 2px; text-transform: uppercase; color: var(--lamp-hot); }
+.game-over p { margin: 0; }
+.game-record { color: #ffd34d; font-size: 22px; letter-spacing: 2px; text-transform: uppercase; margin-top: 4px !important; }
+.game-score { font-family: 'Righteous', sans-serif; font-size: 76px; line-height: 1; color: var(--cream); margin-top: 6px !important; }
+.game-rank { font-size: 24px; color: var(--lamp); }
+.game-over dl { display: flex; gap: 8px; margin: 14px 0 12px; }
+.game-over dl > div { flex: 1; padding: 6px 4px; border: 1px solid rgba(184,137,63,0.4); border-radius: 8px; }
+.game-over dt { font-size: 15px; letter-spacing: 1px; text-transform: uppercase; color: var(--dim); }
+.game-over dd { margin: 0; font-size: 28px; color: var(--cream); }
+.game-files { list-style: none; margin: 0 0 8px; padding: 0; text-align: left; display: flex; flex-direction: column; gap: 6px; }
+.game-files li { font-size: 18px; line-height: 1.15; color: #e6d2b0; padding: 6px 10px; border-left: 3px solid #ffd34d; background: rgba(255,211,77,0.07); border-radius: 0 6px 6px 0; }
+.game-files b { font-weight: 400; color: #ffd34d; }
+.game-known { font-size: 18px; color: var(--dim); }
+.game-actions { display: flex; gap: 10px; justify-content: center; align-items: center; margin-top: 14px; flex-wrap: wrap; }
+.btn-go { display: inline-flex; align-items: center; gap: 10px; background: var(--tomato); border: 0; color: var(--cream); font-size: 26px; padding: 8px 22px; border-radius: 999px; cursor: pointer; box-shadow: 0 4px 0 #8f2a22; }
+.btn-go:hover { filter: brightness(1.1); } .btn-go:active { transform: translateY(2px); box-shadow: 0 2px 0 #8f2a22; }
+.btn-go kbd { font: inherit; font-size: 17px; padding: 1px 7px; border: 1px solid rgba(244,231,197,0.6); border-radius: 5px; }
+@media (max-width: 1100px) { .hud.playing .card { display: none; } }
 .hint { position: fixed; left: 14px; bottom: 18px; margin: 0; font-size: 17px; color: #d9c4a4; max-width: 260px; text-shadow: 0 1px 3px rgba(0,0,0,0.7); }
 .toast { position: fixed; top: 80px; left: 50%; transform: translateX(-50%); background: #1f1209; border: 2px solid var(--lamp); color: var(--lamp-hot); font-size: 24px; padding: 10px 22px; border-radius: 8px; box-shadow: 0 0 26px rgba(255,177,74,0.45); animation: toast-in 0.3s ease; }
 @keyframes toast-in { from { transform: translate(-50%, -12px); opacity: 0; } }
@@ -172,6 +219,14 @@ details summary { cursor: pointer; color: var(--cream); margin-top: 8px; }
   .stick { bottom: 30px; }
   .walk-jump { bottom: 56px; }
   .walk-open { bottom: 176px; font-size: 20px; }
+  .pill.game-start { top: 130px; bottom: auto; right: 10px; }
+  .hud.sheet-open .game-start { display: none; }
+  .hud.playing .skip { display: none; }
+  .hud.playing .corner { top: 132px; }
+  .game-bar { top: 8px; } .game-cell span { font-size: 30px; } .game-goal { font-size: 19px; }
+  .game-flash { font-size: 25px; top: 27%; }
+  .game-fact { bottom: 178px; } .game-fact span { font-size: 17px; }
+  .game-score { font-size: 60px; }
   .skip { font-size: 12px; padding: 7px 10px; }
   .stats { grid-template-columns: repeat(3, 1fr); } .stat b { font-size: 22px; }
 }
@@ -182,6 +237,7 @@ details summary { cursor: pointer; color: var(--cream); margin-top: 8px; }
   .glitch { display: none; }
   .pcard { transition: none; }
   .loader, .hud { transition: none; }
+  .game-clock.low, .game-over, .game-fact { animation: none; }
 }
 
 /* ---------- operator console entry points ---------- */

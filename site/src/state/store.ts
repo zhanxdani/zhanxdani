@@ -3,6 +3,32 @@ import type { ZoneId } from '../content';
 
 export type Phase = 'loading' | 'ready' | 'entering' | 'scene';
 
+/** A line from the CV that a golden order in the delivery game hands over. */
+export type Fact = { id: string; title: string; text: string };
+
+/** What the HUD shows of the delivery game; the frame-by-frame part lives in game/delivery.ts. */
+export type Game = {
+  status: 'idle' | 'playing' | 'over';
+  score: number;
+  /** Hot deliveries in a row. */
+  combo: number;
+  bestCombo: number;
+  deliveries: number;
+  carrying: boolean;
+  /** Who the current order is for, and whether it is a golden one. */
+  customer: string;
+  gold: boolean;
+  best: number;
+  newBest: boolean;
+  /** Facts handed over during this shift, the one on show now, and how many are known in all. */
+  found: Fact[];
+  fact: Fact | null;
+  known: number;
+  flash: { text: string; tone: 'good' | 'bad' | 'gold'; at: number } | null;
+  /** Standing at the pickup spot with no shift running. */
+  atPickup: boolean;
+};
+
 type State = {
   phase: Phase;
   /** 0..1 progress of the fake reactor warm-up on the loading screen. */
@@ -21,6 +47,7 @@ type State = {
   walk: boolean;
   /** In walk mode, the zone the courier is standing at. */
   near: ZoneId | null;
+  game: Game;
   /** Pizza ids the visitor has opened in the Menu zone. */
   viewedPizzas: string[];
   selectedPizza: string | null;
@@ -59,6 +86,7 @@ export const useStore = create<State>((set, get) => ({
   admin: typeof window !== 'undefined' && window.location.hash === '#operator',
   walk: false,
   near: null,
+  game: { status: 'idle', score: 0, combo: 0, bestCombo: 0, deliveries: 0, carrying: false, customer: '', gold: false, best: 0, newBest: false, found: [], fact: null, known: 0, flash: null, atPickup: false },
   viewedPizzas: [],
   selectedPizza: null,
   overload: false,

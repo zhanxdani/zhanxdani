@@ -50,6 +50,7 @@ export function WalkUi() {
   const near = useStore((s) => s.near);
   const admin = useStore((s) => s.admin);
   const mobile = useStore((s) => s.mobile);
+  const idle = useStore((s) => s.game.status === 'idle');
 
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
@@ -59,7 +60,8 @@ export function WalkUi() {
       if (!s.walk || s.zone) return;
       if (MOVE.has(e.code)) { input.keys.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); }
       else if (e.code === 'Space') { input.jump = true; e.preventDefault(); }
-      else if ((e.code === 'KeyE' || e.code === 'Enter') && s.near && !e.repeat) s.setZone(s.near);
+      // a delivery shift keeps the zones shut: E is not for reading while the clock runs
+      else if ((e.code === 'KeyE' || e.code === 'Enter') && s.near && !e.repeat && s.game.status === 'idle' && !s.game.atPickup) s.setZone(s.near);
     };
     const up = (e: KeyboardEvent) => input.keys.delete(e.code);
     const drop = () => input.keys.clear();
@@ -81,7 +83,7 @@ export function WalkUi() {
       <button className={`pill walk-toggle ${walk ? 'on' : ''}`} onClick={() => useStore.getState().set({ walk: !walk })} aria-pressed={walk} title="Walk around (G)">
         {walk ? '✕ Stop walking' : '🚶 Walk around'}
       </button>
-      {roaming && near && (
+      {roaming && near && idle && (
         <button className="walk-open" onClick={() => useStore.getState().setZone(near)}>
           {!touch && <kbd>E</kbd>} Open {label}
         </button>

@@ -23,7 +23,16 @@ export const walker = {
   dirty: false,
   /** Set when the courier appears, so its meshes are enrolled as shadow casters. */
   remark: false,
+  /** Height above the ground while hopping. */
+  air: 0,
+  /** Seconds of stumbling left: the delivery game trips the courier on tumbleweeds. */
+  stun: 0,
+  /** In the delivery game the touch stick runs at full tilt, since a phone has no Shift. */
+  sprint: false,
 };
+
+/** Metres a second. */
+export const SPEED = { walk: 3.3, run: 5.8 };
 
 export const input = {
   keys: new Set<string>(),
@@ -43,6 +52,9 @@ const kioskHalf = (products.length * 0.72 + 0.5) / 2 - 0.45;
 // the car stands at Z.delivery, turned -0.9 rad: nose toward (0.62, 0.78)
 const carDir: [number, number] = [Math.cos(0.9), Math.sin(0.9)];
 
+/** The two buttes within walking distance: the courier, the follow camera and the game's customers all keep off them. */
+export const BUTTES: Circle[] = [[-32, -23, 8.2], [27, -27, 6.6]];
+
 const CIRCLES: Circle[] = [
   [Z.reactor.x, Z.reactor.z, 1.05],
   [Z.chef.x, Z.chef.z, 0.5],
@@ -54,8 +66,7 @@ const CIRCLES: Circle[] = [
   [-6.3, 3.6, 0.4], [8.5, 6.5, 0.2], [10.49, 0.36, 0.16], [8.04, -1.71, 0.16], [9.5, -6, 0.14], [-11.2, 9.6, 0.12], [2.5, 5.9, 0.45],
   // drums, tyres, crates
   [-5.75, 0.3, 0.32], [-6.45, -0.1, 0.32], [-5.95, -0.75, 0.32], [-7.9, 1.3, 0.42], [-7.3, 1.4, 0.3], [8.3, 1.9, 0.62], [9.15, 1.55, 0.45],
-  // the two buttes within walking distance
-  [-32, -23, 8.2], [27, -27, 6.6],
+  ...BUTTES,
   ...CACTI.map(([x, z, s]): Circle => [x, z, 0.42 * s]),
 ];
 
@@ -165,6 +176,18 @@ export function clearance(from: THREE.Vector3, to: THREE.Vector3) {
       if (t0 > t1) { hit = false; break; }
     }
     if (hit && t0 > 0) t = Math.min(t, t0 - 0.04);
+  }
+  // the buttes, as upright cylinders: where the line first crosses one
+  const a = seg.x * seg.x + seg.z * seg.z;
+  if (a > 1e-6) for (const [x, z, r] of BUTTES) {
+    const ox = from.x - x, oz = from.z - z, rr = r + 0.4;
+    const b = ox * seg.x + oz * seg.z, c = ox * ox + oz * oz - rr * rr;
+    // hard up against the rock: the camera may back away from it, never into it
+    if (c < 0) { if (b < 0) t = 0; continue; }
+    const disc = b * b - a * c;
+    if (disc <= 0) continue;
+    const k = (-b - Math.sqrt(disc)) / a;
+    if (k > 0 && k < t) t = k - 0.03;
   }
   return Math.max(0.14, t);
 }

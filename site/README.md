@@ -86,7 +86,8 @@ src/
   content.ts               all text and data: the defaults (edit this)
   content-overrides.ts     published content.json and local drafts, fitted to the defaults
   admin/                   operator console: password vault, form editor, GitHub publishing
-  state/store.ts           zustand store: phase, zone, easter-egg flags
+  state/store.ts           zustand store: phase, zone, easter-egg flags, walk mode, the game's score sheet
+  game/delivery.ts         Half-Life Delivery: the rules, the order generator, the record and found files (localStorage)
   audio/sound.ts           Howler: loops, one-shots, mute (M), auto-mute on hidden tab
   experience/
     Experience.tsx         <Canvas>, post-processing (bloom, vignette, grain, aberration)
@@ -110,12 +111,14 @@ src/
     common.tsx             Lamp, Pendant, StringLights, LightPool, Hoverable (lamp glow + Geiger click), Label
     materials.tsx          generated material sheets: useMat (tiling), useDisc, usePicture, TiledBox
     walk/                  walk mode: walk.ts (courier state, colliders, zone reach), Walker.tsx (the courier, its walk cycle, the follow camera)
+    game/DeliveryGame.tsx  the game in the scene: pickup spot, customers under a beam, the carried box, tumbleweeds
     zones/                 MenuKiosk, ReactorOven, RobotChef, DataLab, TvAbout, DeliveryCar (DeliveryScooter.tsx holds the scooter model)
     ambient/               HoloPizza, FlyingScooter, Tumbleweed, Steam, PizzaRain
   ui/
     Loader.tsx             reactor warm-up gauge + "PULL TO START" lever (unlocks audio)
     Hud.tsx                name card, nav, back, mute, toast, landing glitch, phone sheet
     WalkUi.tsx             walk mode's keys, toggle, "open" prompt and the thumb stick for touch screens
+    GameUi.tsx             the game's HUD: shift clock, score, streak, warmth bar, arrow to the next stop, golden file card, summary
     panels/                CRT info panels per zone (drei <Html> in the scene on desktop)
   cv/CvPage.tsx            the plain CV route
   easter/                  Konami overload, "pineapple", console greeting, #debug lil-gui
@@ -140,6 +143,15 @@ GSAP (camera flights) · Howler.js (sound) · lil-gui (`#debug`) · zustand · r
   arrows to walk, `Shift` to run, `Space` to hop, drag to turn the camera, scroll or pinch to move it
   in and out. Walk up to a zone and press `E` (or tap the prompt) to open it; `Esc` closes the zone,
   and once more leaves walk mode. On touch screens a thumb stick and a jump button appear.
+- "Play delivery", or `E` on the glowing spot in front of the diner while walking: **Half-Life
+  Delivery**. Take a pizza from the spot, run it to the customer under the beam, come back for the
+  next. The shift clock starts at 35 s; every delivery pays some back, a smaller share each round,
+  and customers stand further out each round. The bar under the score is the pizza's warmth: the
+  warmer it arrives the more it scores, hot deliveries in a row build a streak multiplier (up to ×9),
+  a cold one resets it and pays half the time. Tumbleweeds roll across the run: hop them (`Space`) or
+  lose footing and a quarter of the warmth. Every third customer is a golden one: triple points, and
+  they hand over a line from the CV (a stat, a story, a product). `Esc` quits; an open zone pauses
+  the clock. The record and the files found are kept in the browser's `localStorage`.
 - `M` toggles sound. Sound mutes itself when the tab is hidden.
 - Konami code (↑↑↓↓←→←→BA): reactor overload, siren, pizza rain, then "Reactor stable. Pizza saved."
 - Type `pineapple`: a pineapple pizza appears and the robot comments.
@@ -186,7 +198,12 @@ courier, about twenty small meshes, and on desktop the sun's shadow map is drawn
 frame the courier moves, so walking costs roughly a second pass over the casters; on phones the
 courier gets a painted blob shadow instead and the map stays baked. The courier collides with
 circles and capsules listed by hand in `scene/walk/walk.ts`, not with the meshes: move a prop and
-its collider has to move with it. The open finding is
+its collider has to move with it. The delivery game draws at most a customer, two beams, a box
+and seven tumbleweeds, about twenty more small meshes while a shift runs, and its rules cost
+nothing to speak of: one distance check per tumbleweed per frame. The golden files come from
+`content.ts` (stats, stories, products), so content published from the operator console shows up
+in the game without a code change; entries still marked TODO are left out. To retune the game,
+the numbers are at the top of `game/delivery.ts` and in `makeOrder` and `deliver` there. The open finding is
 texture memory: about 107 MB by the tool's estimate, because the WebP artwork is decoded to RGBA on
 the GPU. KTX2/Basis textures would cut that several times over and are the next step if phones
 struggle.

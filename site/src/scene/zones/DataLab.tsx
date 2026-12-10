@@ -1,6 +1,7 @@
 import { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
+import { useMat } from '../materials';
 import * as THREE from 'three';
 import { P } from '../../lib/palette';
 import { dataScience } from '../../content';
@@ -29,6 +30,8 @@ export function DataLab() {
   const active = useStore((s) => s.zone === 'datalab');
   const reduced = useStore((s) => s.reducedMotion);
   const setZone = useStore((s) => s.setZone);
+  const desk = useMat('walnut', 2, 1);
+  const enamel = useMat('hammer');
   const rain = useTexture('/art/rain.webp', (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; });
   const since = useRef(0);
   const pen = useRef<THREE.Mesh>(null);
@@ -101,11 +104,11 @@ export function DataLab() {
     <group position={[Z.datalab.x, 0, Z.datalab.z]} rotation={[0, -Math.PI / 2, 0]}>
       <Hoverable hid="datalab" onActivate={() => { play('tvOn', 1.3); setZone('datalab'); }} disabled={active}>
         {/* desk */}
-        <mesh castShadow position={[0, 0.78, 0]}><boxGeometry args={[2.4, 0.08, 0.8]} /><meshStandardMaterial color={P.wood} roughness={0.8} /></mesh>
+        <mesh castShadow position={[0, 0.78, 0]}><boxGeometry args={[2.4, 0.08, 0.8]} /><meshStandardMaterial map={desk} roughness={0.55} /></mesh>
         {[-1.1, 1.1].map((x) => <mesh key={x} position={[x, 0.38, 0]}><boxGeometry args={[0.08, 0.76, 0.7]} /><meshStandardMaterial {...chrome} /></mesh>)}
         {/* CRT terminal */}
         <group position={[-0.6, 1.2, 0]}>
-          <mesh><boxGeometry args={[0.9, 0.72, 0.7]} /><meshStandardMaterial color="#d8cfb6" roughness={0.7} /></mesh>
+          <mesh><boxGeometry args={[0.9, 0.72, 0.7]} /><meshStandardMaterial map={enamel} bumpMap={enamel} bumpScale={0.5} color="#e6dcc0" roughness={0.55} metalness={0.15} /></mesh>
           <mesh position={[0, 0.02, 0.36]}><planeGeometry args={[0.74, 0.56]} /><primitive object={termMat} attach="material" /></mesh>
           <mesh position={[0, -0.32, 0.3]}><boxGeometry args={[0.2, 0.05, 0.1]} /><meshStandardMaterial color={P.red} /></mesh>
           <Label font="vt323" size={0.08} color="#5a4a3a" position={[0.3, -0.3, 0.36]}>DATA-LAB 1</Label>
@@ -114,7 +117,7 @@ export function DataLab() {
         <mesh position={[-0.6, 0.85, 0.5]} rotation={[0.1, 0, 0]}><boxGeometry args={[0.7, 0.05, 0.25]} /><meshStandardMaterial color="#bfb59c" roughness={0.8} /></mesh>
         {/* oscilloscope */}
         <group position={[0.45, 1.12, 0]}>
-          <mesh><boxGeometry args={[0.62, 0.56, 0.6]} /><meshStandardMaterial color="#3b4a52" metalness={0.4} roughness={0.6} /></mesh>
+          <mesh><boxGeometry args={[0.62, 0.56, 0.6]} /><meshStandardMaterial map={enamel} bumpMap={enamel} bumpScale={0.5} color="#4d6470" metalness={0.45} roughness={0.5} /></mesh>
           <mesh position={[-0.08, 0.03, 0.31]}><circleGeometry args={[0.2, 32]} /><primitive object={scopeMat} attach="material" /></mesh>
           <mesh position={[-0.08, 0.03, 0.305]}><torusGeometry args={[0.2, 0.02, 8, 32]} /><meshStandardMaterial {...chrome} /></mesh>
           {[[0.2, 0.12], [0.2, -0.02], [0.2, -0.16]].map(([x, y], i) => (
@@ -123,7 +126,7 @@ export function DataLab() {
         </group>
         {/* chart recorder with paper strip and pen */}
         <group position={[1.0, 0.95, 0.05]}>
-          <mesh><boxGeometry args={[0.5, 0.26, 0.6]} /><meshStandardMaterial color="#6a6f74" metalness={0.5} roughness={0.5} /></mesh>
+          <mesh><boxGeometry args={[0.5, 0.26, 0.6]} /><meshStandardMaterial map={enamel} bumpMap={enamel} bumpScale={0.5} color="#8a9198" metalness={0.5} roughness={0.45} /></mesh>
           <mesh position={[0, 0.135, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.4, 0.5]} /><meshStandardMaterial map={paper.tex} roughness={0.9} /></mesh>
           <mesh ref={pen} position={[0, 0.2, -0.1]}><cylinderGeometry args={[0.012, 0.012, 0.12, 6]} /><meshStandardMaterial color={P.tomato} /></mesh>
           <mesh position={[0, 0.2, -0.1]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.008, 0.008, 0.46, 6]} /><meshStandardMaterial {...chrome} /></mesh>

@@ -22,11 +22,11 @@ export function ScooterModel({ flame = 0.6, color = P.tomato }: { flame?: number
   return (
     <group>
       {/* body */}
-      <mesh castShadow position={[0, 0.55, 0]} rotation={[0, 0, Math.PI / 2]}><capsuleGeometry args={[0.22, 0.9, 6, 12]} /><meshStandardMaterial color={color} roughness={0.5} metalness={0.2} /></mesh>
+      <mesh castShadow position={[0, 0.55, 0]} rotation={[0, 0, Math.PI / 2]}><capsuleGeometry args={[0.22, 0.9, 8, 20]} /><meshPhysicalMaterial color={color} roughness={0.35} metalness={0.25} clearcoat={1} clearcoatRoughness={0.12} /></mesh>
       <mesh position={[0, 0.52, 0]}><boxGeometry args={[1.0, 0.1, 0.5]} /><meshStandardMaterial {...chrome} /></mesh>
       <mesh position={[0.1, 0.78, 0]}><boxGeometry args={[0.5, 0.1, 0.3]} /><meshStandardMaterial color="#2a2a2e" roughness={0.9} /></mesh>
       {/* front shield and handlebars */}
-      <mesh position={[0.5, 0.75, 0]} rotation={[0, 0, 0.3]}><boxGeometry args={[0.08, 0.5, 0.4]} /><meshStandardMaterial color={color} roughness={0.5} /></mesh>
+      <mesh position={[0.5, 0.75, 0]} rotation={[0, 0, 0.3]}><boxGeometry args={[0.08, 0.5, 0.4]} /><meshPhysicalMaterial color={color} roughness={0.35} metalness={0.25} clearcoat={1} clearcoatRoughness={0.12} /></mesh>
       <mesh position={[0.5, 1.0, 0]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.02, 0.02, 0.5, 8]} /><meshStandardMaterial {...chrome} /></mesh>
       <mesh position={[0.58, 0.9, 0]}><sphereGeometry args={[0.07, 10, 10]} /><meshStandardMaterial color={P.lampHot} emissive={P.lampHot} emissiveIntensity={1.8} toneMapped={false} /></mesh>
       {/* wheels with chrome hubs */}

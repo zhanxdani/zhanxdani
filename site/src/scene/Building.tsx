@@ -2,8 +2,9 @@ import { useLayoutEffect, useMemo } from 'react';
 import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { P } from '../lib/palette';
-import { wornPaint, rust } from '../lib/textures';
+import { rust } from '../lib/textures';
 import { Lamp, Pendant, StringLights, chrome } from './common';
+import { TiledBox, useDisc, useMat } from './materials';
 
 /** Eight-pointed Googie starburst: a 50s wall ornament. */
 export function Starburst({ position, scale = 1, color = P.mustard, rotation }: { position: [number, number, number]; scale?: number; color?: string; rotation?: [number, number, number] }) {
@@ -21,11 +22,14 @@ export function Starburst({ position, scale = 1, color = P.mustard, rotation }: 
 }
 
 function Stool({ x }: { x: number }) {
+  const seat = useDisc('stool', 0.93);
   return (
     <group position={[x, 0, 1.7]}>
       <mesh position={[0, 0.3, 0]}><cylinderGeometry args={[0.05, 0.07, 0.6, 10]} /><meshStandardMaterial {...chrome} /></mesh>
       <mesh position={[0, 0.02, 0]}><cylinderGeometry args={[0.22, 0.24, 0.04, 16]} /><meshStandardMaterial {...chrome} /></mesh>
       <mesh position={[0, 0.66, 0]}><cylinderGeometry args={[0.24, 0.24, 0.12, 18]} /><meshStandardMaterial color={P.tomato} roughness={0.6} /></mesh>
+      {/* the upholstered top: sparkle vinyl with a covered button */}
+      <mesh position={[0, 0.7215, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.24, 28]} /><meshStandardMaterial map={seat} roughness={0.42} /></mesh>
       <mesh position={[0, 0.59, 0]}><cylinderGeometry args={[0.25, 0.25, 0.03, 18]} /><meshStandardMaterial {...chrome} /></mesh>
     </group>
   );
@@ -41,8 +45,11 @@ export function Building() {
     floor.repeat.set(2.15, 1.4);
     wallBack.repeat.set(4.3, 1.6);
   }, [floor, wallBack, paper, postcard, emblem]);
-  const wall = useMemo(() => wornPaint(P.mint, '#8a6a4a', 0.45, 'wall'), []);
-  const roofT = useMemo(() => wornPaint(P.tomato, '#4a1a12', 0.6, 'roof'), []);
+  // generated material sheets: enamel wall panels, the standing-seam roof, quilted steel
+  const wall = useMat('mint');
+  const roofT = useMat('roof');
+  const finT = useMat('mustard');
+  const quilt = useMat('quilt');
   const rustT = useMemo(() => rust(), []);
 
   return (
@@ -52,15 +59,21 @@ export function Building() {
         <planeGeometry args={[8.6, 5.6]} />
         <meshStandardMaterial map={floor} roughness={0.38} metalness={0.05} />
       </mesh>
-      <mesh position={[0, -0.05, 0]}><boxGeometry args={[9.2, 0.12, 6.2]} /><meshStandardMaterial color="#5a4a42" roughness={0.9} /></mesh>
+      {/* the slab stops a hair under the tiles: level with them, the two fought for the same depth */}
+      <mesh position={[0, -0.056, 0]}><boxGeometry args={[9.2, 0.12, 6.2]} /><meshStandardMaterial color="#5a4a42" roughness={0.9} /></mesh>
       {/* back wall with a long window strip */}
       <mesh receiveShadow position={[0, 1.6, -2.7]}><boxGeometry args={[8.6, 3.2, 0.2]} /><meshStandardMaterial map={wallBack} roughness={0.6} /></mesh>
       <mesh position={[1.5, 2.35, -2.56]}><boxGeometry args={[3.5, 0.8, 0.02]} /><meshStandardMaterial {...chrome} /></mesh>
       <mesh position={[1.5, 2.35, -2.55]}><boxGeometry args={[3.4, 0.7, 0.02]} /><meshStandardMaterial color="#5a2a2a" emissive={P.horizon} emissiveIntensity={0.55} roughness={0.15} metalness={0.2} /></mesh>
       {[0.37, 1.5, 2.63].map((x) => <mesh key={x} position={[x, 2.35, -2.535]}><boxGeometry args={[0.04, 0.7, 0.02]} /><meshStandardMaterial {...chrome} /></mesh>)}
       {/* side walls */}
-      <mesh receiveShadow position={[-4.2, 1.6, 0]}><boxGeometry args={[0.2, 3.2, 5.6]} /><meshStandardMaterial map={wall} roughness={0.85} /></mesh>
-      <mesh receiveShadow position={[4.2, 1.6, 0]}><boxGeometry args={[0.2, 3.2, 5.6]} /><meshStandardMaterial map={wall} roughness={0.85} /></mesh>
+      {[-4.2, 4.2].map((x) => (
+        <group key={x} position={[x, 1.6, 0]}>
+          <TiledBox receiveShadow size={[0.2, 3.2, 5.6]} tile={1.6}><meshStandardMaterial map={wall} bumpMap={wall} bumpScale={0.6} roughness={0.5} metalness={0.1} /></TiledBox>
+          {/* a chrome cap closes the end of the wall that faces the street */}
+          <mesh position={[0, 0, 2.81]}><boxGeometry args={[0.24, 3.2, 0.04]} /><meshStandardMaterial {...chrome} /></mesh>
+        </group>
+      ))}
       {/* atomic wallpaper inside, above a chrome dado rail */}
       {[-1, 1].map((s) => (
         <group key={s} position={[s * 4.094, 0, 0]} rotation={[0, -s * Math.PI / 2, 0]}>
@@ -83,7 +96,7 @@ export function Building() {
       ))}
       {/* the boomerang roof: a slab swept up toward the street */}
       <group position={[0, 3.55, 0.4]} rotation={[-0.16, 0, 0]}>
-        <mesh castShadow><boxGeometry args={[10.4, 0.22, 7.2]} /><meshStandardMaterial map={roofT} roughness={0.8} /></mesh>
+        <TiledBox castShadow size={[10.4, 0.22, 7.2]} tile={[1.3, 2.4]}><meshStandardMaterial map={roofT} bumpMap={roofT} bumpScale={0.8} color="#c9b3ab" roughness={0.6} metalness={0.15} /></TiledBox>
         <mesh position={[0, 0, 3.62]}><boxGeometry args={[10.5, 0.3, 0.08]} /><meshStandardMaterial {...chrome} /></mesh>
         <mesh position={[0, 0.1, 3.4]}><boxGeometry args={[10.4, 0.04, 0.5]} /><meshStandardMaterial color={P.cream} roughness={0.7} /></mesh>
         <mesh position={[-5.2, 0, 0]}><boxGeometry args={[0.08, 0.3, 7.2]} /><meshStandardMaterial {...chrome} /></mesh>
@@ -95,7 +108,7 @@ export function Building() {
       </group>
       {/* the upswept fin on the right, a Googie trademark */}
       <group position={[4.9, 3.9, -1.5]} rotation={[0, 0, 0.55]}>
-        <mesh><boxGeometry args={[0.12, 2.6, 1.6]} /><meshStandardMaterial color={P.mustard} roughness={0.7} /></mesh>
+        <TiledBox size={[0.12, 2.6, 1.6]} tile={[1.6, 1.3]}><meshStandardMaterial map={finT} bumpMap={finT} bumpScale={0.6} roughness={0.5} metalness={0.1} /></TiledBox>
         <mesh position={[0, 1.3, 0]}><boxGeometry args={[0.16, 0.1, 1.6]} /><meshStandardMaterial {...chrome} /></mesh>
       </group>
       {/* front columns */}
@@ -107,10 +120,11 @@ export function Building() {
       ))}
       {/* counter with chrome trim */}
       <group position={[-1.0, 0, 0.8]}>
-        <mesh castShadow position={[0, 0.5, 0]}><boxGeometry args={[4.4, 1.0, 0.7]} /><meshStandardMaterial color={P.cream} roughness={0.6} /></mesh>
+        {/* quilted stainless steel, the way a diner counter is skinned */}
+        <TiledBox castShadow position={[0, 0.5, 0]} size={[4.4, 1.0, 0.7]} tile={0.8}><meshStandardMaterial map={quilt} bumpMap={quilt} bumpScale={0.8} color="#f3ebdc" roughness={0.42} metalness={0.55} /></TiledBox>
         <mesh position={[0, 0.5, 0.36]}><boxGeometry args={[4.4, 0.35, 0.02]} /><meshStandardMaterial color={P.tomato} roughness={0.6} /></mesh>
         {/* laminate top with a chrome edge: bare chrome under the pendants blew out into one white hotspot */}
-        <mesh position={[0, 1.03, 0]}><boxGeometry args={[4.6, 0.06, 0.9]} /><meshStandardMaterial color="#e9d3ae" roughness={0.62} metalness={0.05} /></mesh>
+        <mesh position={[0, 1.03, 0]}><boxGeometry args={[4.6, 0.06, 0.9]} /><meshStandardMaterial color="#d6bd94" roughness={0.7} metalness={0} /></mesh>
         <mesh position={[0, 1.03, 0.455]}><boxGeometry args={[4.62, 0.07, 0.02]} /><meshStandardMaterial {...chrome} /></mesh>
         <mesh position={[0, 0.2, 0.36]}><boxGeometry args={[4.4, 0.05, 0.02]} /><meshStandardMaterial {...chrome} /></mesh>
         {/* the house emblem on the front of the counter */}

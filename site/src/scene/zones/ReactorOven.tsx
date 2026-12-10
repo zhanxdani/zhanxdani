@@ -2,11 +2,12 @@ import { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { P } from '../../lib/palette';
-import { hazard, trefoil, rust, textPlate } from '../../lib/textures';
+import { hazard, trefoil, textPlate } from '../../lib/textures';
 import { fuelRods, sceneText } from '../../content';
 import { useStore } from '../../state/store';
 import { powerAt } from '../../lib/power';
 import { Hoverable, Label, chrome } from '../common';
+import { useMat } from '../materials';
 import { Z } from '../layout';
 import { play } from '../../audio/sound';
 
@@ -47,7 +48,9 @@ export function ReactorOven() {
   const setZone = useStore((s) => s.setZone);
   const hz = useMemo(() => hazard(), []);
   const tre = useMemo(() => trefoil(), []);
-  const rustT = useMemo(() => rust('#7a4a2a', 'oven'), []);
+  // riveted copper boiler plate: four mirrored repeats close seamlessly around the vessel
+  const hull = useMat('copper', 4, 2);
+  const pipe = useMat('copper', 2, 1);
   const plate = useMemo(() => textPlate('REACTOR OVEN  MK-II', { bg: '#1a1a1a', fg: P.cream, font: 'bold 48px Righteous, sans-serif', w: 768, h: 96 }), []);
   const critPlate = useMemo(() => textPlate(sceneText.criticalLamp, { bg: '#1a1a1a', fg: P.hazard, font: '40px VT323, monospace', w: 512, h: 64 }), []);
   const since = useRef(0);
@@ -75,7 +78,7 @@ export function ReactorOven() {
     <group position={[Z.reactor.x, 0, Z.reactor.z]}>
       <Hoverable hid="reactor" onActivate={() => { play('switch'); setZone('reactor'); }} disabled={active}>
         {/* vessel */}
-        <mesh castShadow position={[0, 1.2, 0]}><cylinderGeometry args={[0.95, 1.05, 2.4, 28]} /><meshStandardMaterial map={rustT} color="#e8e8e8" metalness={0.35} roughness={0.6} /></mesh>
+        <mesh castShadow position={[0, 1.2, 0]}><cylinderGeometry args={[0.95, 1.05, 2.4, 28]} /><meshStandardMaterial map={hull} bumpMap={hull} bumpScale={1.6} metalness={0.6} roughness={0.5} /></mesh>
         <mesh position={[0, 2.45, 0]}><cylinderGeometry args={[0.7, 0.95, 0.3, 28]} /><meshStandardMaterial {...chrome} /></mesh>
         <mesh position={[0, 0.06, 0]}><cylinderGeometry args={[1.12, 1.15, 0.12, 28]} /><meshStandardMaterial map={hz} /></mesh>
         {/* hoops */}
@@ -107,9 +110,9 @@ export function ReactorOven() {
         {/* trefoil on the side */}
         <mesh position={[-0.75, 0.9, 0.62]} rotation={[0, -0.7, 0]}><circleGeometry args={[0.17, 24]} /><meshStandardMaterial map={tre} transparent /></mesh>
         {/* pipes to the wall */}
-        <mesh position={[0.9, 1.6, -0.5]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.07, 0.07, 1.0, 10]} /><meshStandardMaterial map={rustT} /></mesh>
+        <mesh position={[0.9, 1.6, -0.5]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.07, 0.07, 1.0, 10]} /><meshStandardMaterial map={pipe} metalness={0.6} roughness={0.5} /></mesh>
         <mesh position={[-0.95, 2.0, -0.4]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.06, 0.06, 0.8, 10]} /><meshStandardMaterial {...chrome} /></mesh>
-        <mesh position={[0, 2.75, -0.5]}><cylinderGeometry args={[0.12, 0.12, 0.5, 10]} /><meshStandardMaterial map={rustT} /></mesh>
+        <mesh position={[0, 2.75, -0.5]}><cylinderGeometry args={[0.12, 0.12, 0.5, 10]} /><meshStandardMaterial map={pipe} metalness={0.6} roughness={0.5} /></mesh>
       </Hoverable>
       {/* fuel rods: the stack, lowered into the core one by one */}
       {fuelRods.map((r, i) => {

@@ -1,8 +1,8 @@
-import { useLayoutEffect, useMemo } from 'react';
+import { useLayoutEffect } from 'react';
 import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { P } from '../lib/palette';
-import { rust } from '../lib/textures';
+import { useMat } from './materials';
 import { person, sceneText } from '../content';
 import { Label, Lamp } from './common';
 
@@ -21,12 +21,12 @@ function halves(text: string): string[] {
 export function Billboard() {
   const art = useTexture('/art/billboard.webp');
   useLayoutEffect(() => { art.colorSpace = THREE.SRGBColorSpace; art.anisotropy = 8; art.needsUpdate = true; }, [art]);
-  const rustT = useMemo(() => rust('#6b3a1e', 'poles'), []);
+  const post = useMat('pole', 2, 3);
   const [l1, l2] = person.slogan.split('. ').map((s, i, a) => (i < a.length - 1 ? `${s}.` : s));
   return (
     <group position={[9.2, 0, -0.6]} rotation={[0, -0.7, 0]}>
       {[-1.6, 1.6].map((x) => (
-        <mesh key={x} position={[x, 1.6, -0.1]}><cylinderGeometry args={[0.07, 0.09, 3.2, 8]} /><meshStandardMaterial map={rustT} roughness={0.9} /></mesh>
+        <mesh key={x} position={[x, 1.6, -0.1]}><cylinderGeometry args={[0.07, 0.09, 3.2, 12]} /><meshStandardMaterial map={post} bumpMap={post} bumpScale={1.5} roughness={0.95} /></mesh>
       ))}
       <mesh position={[0, 3.6, -0.1]}><boxGeometry args={[4.7, 2.66, 0.1]} /><meshStandardMaterial color="#4a2e1c" roughness={0.9} /></mesh>
       <mesh position={[0, 3.6, -0.04]}><planeGeometry args={[4.5, 2.53]} /><meshStandardMaterial map={art} roughness={0.8} emissive="#ffffff" emissiveMap={art} emissiveIntensity={0.16} /></mesh>

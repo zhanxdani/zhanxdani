@@ -6,7 +6,7 @@ import { person } from '../../content';
 import { useStore } from '../../state/store';
 import { makeCrtMaterial, textCanvas } from '../CrtMaterial';
 import { powerAt } from '../../lib/power';
-import { wornPaint } from '../../lib/textures';
+import { useMat } from '../materials';
 import { Hoverable, chrome } from '../common';
 import { Z } from '../layout';
 import { play } from '../../audio/sound';
@@ -20,7 +20,7 @@ export function TvAbout() {
   const dot = useRef<THREE.Mesh>(null);
   const screen = useMemo(() => textCanvas(512, 384), []);
   const mat = useMemo(() => makeCrtMaterial({ color: P.phosphorAmber, map: screen.tex, lines: 110 }), [screen]);
-  const wood = useMemo(() => wornPaint('#6b4a2b', '#2a1608', 0.7, 'tvwood'), []);
+  const wood = useMat('walnut');
   const last = useRef(0);
   // the idle picture: a painted station card, drawn into the screen canvas once it has loaded
   const card = useMemo(() => { const img = new Image(); img.src = '/art/testcard.webp'; return img; }, []);
@@ -72,9 +72,9 @@ export function TvAbout() {
       <Hoverable hid="about" onActivate={() => { play('tvOn'); setZone('about'); }} disabled={active}>
         {/* stand */}
         {[-0.3, 0.3].map((x) => <mesh key={x} position={[x, 0.3, 0]} rotation={[0, 0, x > 0 ? -0.15 : 0.15]}><cylinderGeometry args={[0.025, 0.03, 0.62, 8]} /><meshStandardMaterial {...chrome} /></mesh>)}
-        <mesh position={[0, 0.6, 0]}><boxGeometry args={[0.9, 0.04, 0.5]} /><meshStandardMaterial color={P.wood} /></mesh>
+        <mesh position={[0, 0.6, 0]}><boxGeometry args={[0.9, 0.04, 0.5]} /><meshStandardMaterial map={wood} roughness={0.6} /></mesh>
         {/* cabinet */}
-        <mesh castShadow position={[0, 1.05, 0]}><boxGeometry args={[1.1, 0.86, 0.7]} /><meshStandardMaterial map={wood} roughness={0.6} /></mesh>
+        <mesh castShadow position={[0, 1.05, 0]}><boxGeometry args={[1.1, 0.86, 0.7]} /><meshStandardMaterial map={wood} roughness={0.5} /></mesh>
         <mesh position={[-0.12, 1.07, 0.355]}><boxGeometry args={[0.78, 0.62, 0.02]} /><meshStandardMaterial color="#1a1a1a" /></mesh>
         <mesh position={[-0.12, 1.07, 0.37]}><planeGeometry args={[0.72, 0.56]} /><primitive object={mat} attach="material" /></mesh>
         <mesh ref={dot} position={[-0.12, 1.07, 0.375]} visible={false}><planeGeometry args={[0.72, 0.56]} /><meshBasicMaterial color="#ffffff" toneMapped={false} /></mesh>

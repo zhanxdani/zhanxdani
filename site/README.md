@@ -53,6 +53,7 @@ src/
     Ground.tsx             asphalt lot, cacti, "Next pizza: 300 miles" sign, street lamp, festoons
     CrtMaterial.ts         the reusable CRT shader (scanlines, curvature, glitch)
     common.tsx             Lamp, Pendant, StringLights, LightPool, Hoverable (lamp glow + Geiger click), Label
+    materials.tsx          generated material sheets: useMat (tiling), useDisc, usePicture, TiledBox
     zones/                 MenuKiosk, ReactorOven, RobotChef, DataLab, TvAbout, DeliveryScooter
     ambient/               HoloPizza, FlyingScooter, Tumbleweed, Steam, PizzaRain
   ui/
@@ -61,11 +62,12 @@ src/
     panels/                CRT info panels per zone (drei <Html> in the scene on desktop)
   cv/CvPage.tsx            the plain CV route
   easter/                  Konami overload, "pineapple", console greeting, #debug lil-gui
-  lib/                     palette, procedural textures, power-on helper, device check
+  lib/                     palette, canvas textures (text plates, hazard stripes), power-on helper, device check
 public/art/                generated artwork (see "Artwork" below)
 ```
 
-Every object is its own component built from primitives. To swap one for a Blender model,
+Every object is its own component built from primitives, skinned with the material sheets in
+`public/art/mat` (see "Artwork"). To swap one for a Blender model,
 replace the component's JSX with `useGLTF('/models/x.glb')` and keep its props, refs and
 `Hoverable` wrapper; the logic (store, camera presets, panels) does not change.
 
@@ -100,7 +102,10 @@ Pixel ratio is capped at 2, shadows are a single baked contact shadow, and there
 post-processing pass with bloom. About fifteen small point lights carry the lamp-light look;
 every festoon and the marquee's bulbs are instanced meshes with no light of their own, and the
 pools of light on the ground are additive decals. `LAMP_GAIN` in `scene/common.tsx` dims or
-brightens every lamp at once. The artwork in `public/art` is WebP, about 2 MB in total.
+brightens every lamp at once. The artwork in `public/art` is WebP, about 2.6 MB in total; the
+material sheets are 384 to 768 px and add about 0.5 MB. Relief comes from `bumpMap` reusing each
+sheet's own colour image, so it costs no extra download. Reflections use one small painted
+panorama (`mat/env.webp`) as the scene environment, and its strength follows the power-on sequence.
 three.js and the scene are code-split: `/cv` never downloads them.
 
 ## Artwork
@@ -119,6 +124,20 @@ and converted to WebP. No stock or third-party images are used.
 | `testcard.webp` | idle picture on the About television | Higgsfield |
 | `emblem.webp`, `favicon.png`, `apple-touch-icon.png` | house emblem: counter, loader, name card, tab icon | Higgsfield |
 | `hero-portrait.webp` | loader backdrop on portrait phones | Higgsfield |
+| `mat/asphalt.webp` | the lot | Higgsfield |
+| `mat/roof.webp` | standing-seam roof, kiosk awning | Higgsfield |
+| `mat/mint.webp`, `mat/mustard.webp` | enamel panels: side walls, kiosk body, roof fin (the mustard sheet is the mint one with its hue turned) | Higgsfield |
+| `mat/quilt.webp` | quilted steel on the diner counter | Higgsfield |
+| `mat/copper.webp` | riveted hull and pipes of the reactor oven | Higgsfield |
+| `mat/cactus.webp`, `mat/pole.webp` | saguaro skin; wooden power pole, signpost and billboard posts | Higgsfield |
+| `mat/walnut.webp`, `mat/hammer.webp` | television cabinet, lab bench, kiosk rail; hammertone housings of the lab instruments and the robot's base | Higgsfield |
+| `mat/tin.webp` | wear and rust multiplied over the signpost plates and the road sign | Higgsfield |
+| `mat/stool.webp`, `mat/dough.webp`, `mat/chest.webp` | stool seats, the dough the robot tosses, the robot's chest panel | Higgsfield |
+| `mat/env.webp` | dusk panorama that the chrome, glass and enamel reflect | Higgsfield |
+
+The sheets are mapped in `src/scene/materials.tsx`. `useMat(name, repeatX, repeatY)` returns a
+tiling copy of a sheet (mirrored repeats hide the joins), and `TiledBox` lays a box's UVs out in
+metres so a sheet keeps one scale on every face.
 
 A product's poster is set by `art` / `artAlt` in `src/content.ts`; its pizza is
 `public/art/pizza-<id>.webp`. To add a product, add both images next to the others.

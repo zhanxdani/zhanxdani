@@ -8,6 +8,7 @@ import { products, sceneText } from '../../content';
 import { useStore, allPizzasViewed } from '../../state/store';
 import { Hoverable, Lamp, Label, LightPool, chrome } from '../common';
 import { powerAt } from '../../lib/power';
+import { TiledBox, useMat } from '../materials';
 import { Z } from '../layout';
 import { play } from '../../audio/sound';
 
@@ -139,23 +140,26 @@ export function MenuKiosk() {
     // the fascia is a lightbox too: dark until the breaker is thrown
     if (signMat.current) signMat.current.color.setScalar(0.22 + 0.78 * powerAt(useStore.getState().powerT, 2.8, 0.7, reduced));
   });
+  const panels = useMat('mint');
+  const awning = useMat('roof');
+  const rail = useMat('walnut', 3, 1);
   const spacing = 0.72;
   const n = products.length;
   return (
     <group position={[Z.menu.x, 0, Z.menu.z]}>
       {/* counter body */}
-      <mesh castShadow position={[0, 0.5, 0]}><boxGeometry args={[n * spacing + 0.5, 1.0, 0.95]} /><meshStandardMaterial color={P.mint} roughness={0.7} /></mesh>
+      <TiledBox castShadow position={[0, 0.5, 0]} size={[n * spacing + 0.5, 1.0, 0.95]} tile={1}><meshStandardMaterial map={panels} bumpMap={panels} bumpScale={0.6} roughness={0.5} metalness={0.1} /></TiledBox>
       <mesh position={[0, 1.0, 0]}><boxGeometry args={[n * spacing + 0.6, 0.05, 1.05]} /><meshStandardMaterial {...chrome} /></mesh>
       <mesh position={[0, 0.5, 0.48]}><boxGeometry args={[n * spacing + 0.5, 0.25, 0.02]} /><meshStandardMaterial {...chrome} /></mesh>
       {/* awning on chrome posts, lifted toward the street so the lightboxes stay in view */}
       {[-1, 1].map((s) => (
         <mesh key={s} position={[s * (n * spacing / 2 + 0.15), 1.86, -0.4]}><cylinderGeometry args={[0.03, 0.03, 1.72, 8]} /><meshStandardMaterial {...chrome} /></mesh>
       ))}
-      <mesh position={[0, 2.76, -0.05]} rotation={[-0.14, 0, 0]}><boxGeometry args={[n * spacing + 0.8, 0.05, 1.4]} /><meshStandardMaterial color={P.tomato} roughness={0.7} /></mesh>
+      <TiledBox position={[0, 2.76, -0.05]} rotation={[-0.14, 0, 0]} size={[n * spacing + 0.8, 0.05, 1.4]} tile={[0.9, 1.4]}><meshStandardMaterial map={awning} bumpMap={awning} bumpScale={0.8} roughness={0.55} metalness={0.15} /></TiledBox>
       <mesh position={[0, 2.78, 0.66]}><boxGeometry args={[n * spacing + 0.8, 0.34, 0.04]} /><meshStandardMaterial color={P.tomato} roughness={0.7} /></mesh>
       <mesh position={[0, 2.78, 0.685]}><planeGeometry args={[2.6, 0.3]} /><meshBasicMaterial ref={signMat} map={body} toneMapped={false} /></mesh>
       {/* rail behind the cloches that carries the lightboxes */}
-      <mesh position={[0, 1.86, -0.5]}><boxGeometry args={[n * spacing + 0.3, 0.6, 0.03]} /><meshStandardMaterial color="#2a1c14" roughness={0.8} /></mesh>
+      <mesh position={[0, 1.86, -0.5]}><boxGeometry args={[n * spacing + 0.3, 0.6, 0.03]} /><meshStandardMaterial map={rail} color="#8a6a58" roughness={0.7} /></mesh>
       <Lamp position={[-1.2, 2.58, 0.3]} offset={2.9} intensity={1.2} distance={4.5} size={0.045} />
       <Lamp position={[1.2, 2.58, 0.3]} offset={3.1} intensity={1.2} distance={4.5} size={0.045} />
       <LightPool position={[0, 0.03, 1.4]} size={[6.5, 4]} strength={0.42} offset={3} />

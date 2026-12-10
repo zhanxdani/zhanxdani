@@ -24,29 +24,6 @@ function make(key: string, size: number, draw: (ctx: CanvasRenderingContext2D, r
   return t;
 }
 
-/** Soft blotches of a second colour over a base: faded paint, dust, grime. */
-export function wornPaint(base: string, blotch: string, amount = 0.35, seed = 'paint') {
-  return make(`${seed}-${base}-${blotch}-${amount}`, 256, (ctx, r) => {
-    ctx.fillStyle = base;
-    ctx.fillRect(0, 0, 256, 256);
-    ctx.globalAlpha = 0.08;
-    for (let i = 0; i < 160 * amount * 3; i++) {
-      ctx.fillStyle = blotch;
-      const x = r() * 256, y = r() * 256, rad = 6 + r() * 36;
-      const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
-      g.addColorStop(0, blotch);
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
-    }
-    ctx.globalAlpha = 0.05;
-    for (let i = 0; i < 3000; i++) {
-      ctx.fillStyle = r() > 0.5 ? '#000' : '#fff';
-      ctx.fillRect(r() * 256, r() * 256, 1.5, 1.5);
-    }
-  });
-}
-
 /** Rusty metal: brown-orange streaks and pitting. */
 export function rust(base = '#8a4b2a', seed = 'rust') {
   return make(`${seed}-${base}`, 256, (ctx, r) => {
@@ -72,46 +49,6 @@ export function rust(base = '#8a4b2a', seed = 'rust') {
       ctx.stroke();
     }
   });
-}
-
-/** Cracked asphalt for the ground disc. */
-export function asphalt() {
-  return make('asphalt', 512, (ctx, r) => {
-    ctx.fillStyle = '#3a3230';
-    ctx.fillRect(0, 0, 512, 512);
-    for (let i = 0; i < 9000; i++) {
-      ctx.fillStyle = r() > 0.5 ? '#4a403b' : '#2a2320';
-      ctx.fillRect(r() * 512, r() * 512, 2, 2);
-    }
-    ctx.globalAlpha = 0.5;
-    for (let i = 0; i < 26; i++) {
-      ctx.strokeStyle = '#1a1412';
-      ctx.lineWidth = 1 + r() * 2.5;
-      let x = r() * 512, y = r() * 512;
-      ctx.beginPath();
-      ctx.moveTo(x, y);
-      for (let k = 0; k < 8 + r() * 10; k++) {
-        x += (r() - 0.5) * 60;
-        y += (r() - 0.5) * 60;
-        ctx.lineTo(x, y);
-      }
-      ctx.stroke();
-    }
-    ctx.globalAlpha = 0.18;
-    for (let i = 0; i < 12; i++) {
-      ctx.fillStyle = '#5a4a3a';
-      const x = r() * 512, y = r() * 512, rad = 20 + r() * 60;
-      const g = ctx.createRadialGradient(x, y, 0, x, y, rad);
-      g.addColorStop(0, '#6a5a48');
-      g.addColorStop(1, 'rgba(0,0,0,0)');
-      ctx.fillStyle = g;
-      ctx.fillRect(x - rad, y - rad, rad * 2, rad * 2);
-    }
-    // faded road centre line
-    ctx.globalAlpha = 0.35;
-    ctx.fillStyle = '#d9c36b';
-    for (let i = 0; i < 6; i++) ctx.fillRect(236, i * 90 + 10, 40, 50);
-  }, 2);
 }
 
 /** Yellow/black hazard stripes. */
@@ -158,10 +95,14 @@ export function trefoil() {
 /** Simple text-on-plate texture for signs and labels. */
 export function textPlate(
   text: string,
-  opts: { bg?: string; fg?: string; font?: string; w?: number; h?: number; border?: string; align?: CanvasTextAlign } = {},
+  opts: {
+    bg?: string; fg?: string; font?: string; w?: number; h?: number; border?: string; align?: CanvasTextAlign;
+    /** A neutral picture of a worn, rusted plate; multiplied over the paint so the sign looks its age. */
+    wear?: CanvasImageSource;
+  } = {},
 ) {
-  const { bg = '#f1e6c8', fg = '#2a1a0c', font = 'bold 52px Righteous, sans-serif', w = 512, h = 128, border, align = 'center' } = opts;
-  const key = `text-${text}-${bg}-${fg}-${font}-${w}-${h}-${border}`;
+  const { bg = '#f1e6c8', fg = '#2a1a0c', font = 'bold 52px Righteous, sans-serif', w = 512, h = 128, border, align = 'center', wear } = opts;
+  const key = `text-${text}-${bg}-${fg}-${font}-${w}-${h}-${border}-${wear ? 'worn' : ''}`;
   const hit = cache.get(key);
   if (hit) return hit;
   const c = document.createElement('canvas');
@@ -170,6 +111,15 @@ export function textPlate(
   const ctx = c.getContext('2d')!;
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, w, h);
+  const age = (alpha: number) => {
+    if (!wear) return;
+    ctx.save();
+    ctx.globalCompositeOperation = 'multiply';
+    ctx.globalAlpha = alpha;
+    ctx.drawImage(wear, 0, 0, w, h);
+    ctx.restore();
+  };
+  age(0.9);
   if (border) {
     ctx.strokeStyle = border;
     ctx.lineWidth = 8;
@@ -182,6 +132,8 @@ export function textPlate(
   const lines = text.split('\n');
   const lh = h / (lines.length + 0.4);
   lines.forEach((l, i) => ctx.fillText(l, align === 'center' ? w / 2 : 24, lh * (i + 0.7) + (h - lh * lines.length) / 2 - lh * 0.2));
+  // a lighter second pass, so the lettering is chipped and rusted along with the paint
+  age(0.4);
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.anisotropy = 8;

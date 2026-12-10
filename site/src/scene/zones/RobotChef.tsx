@@ -6,6 +6,7 @@ import { P } from '../../lib/palette';
 import { aiWorkflow } from '../../content';
 import { useStore } from '../../state/store';
 import { Hoverable, chrome } from '../common';
+import { useDisc, useMat, usePicture } from '../materials';
 import { Z } from '../layout';
 import { play } from '../../audio/sound';
 import { Pizza } from './MenuKiosk';
@@ -32,7 +33,7 @@ export function RobotChef() {
   const root = useRef<THREE.Group>(null);
   const armL = useRef<THREE.Group>(null);
   const armR = useRef<THREE.Group>(null);
-  const dough = useRef<THREE.Mesh>(null);
+  const dough = useRef<THREE.Group>(null);
   const antenna = useRef<THREE.Group>(null);
   const eyes = useRef<THREE.MeshStandardMaterial[]>([]);
   const brain = useRef<THREE.MeshStandardMaterial>(null);
@@ -40,6 +41,9 @@ export function RobotChef() {
   const pineapple = useStore((s) => s.pineapple);
   const reduced = useStore((s) => s.reducedMotion);
   const setZone = useStore((s) => s.setZone);
+  const chest = usePicture('chest');
+  const doughTop = useDisc('dough', 0.95);
+  const tread = useMat('hammer', 1, 1);
   const [lineIdx, setLineIdx] = useState(0);
   const line = pineapple ? aiWorkflow.pineappleLine : aiWorkflow.robotLines[lineIdx % aiWorkflow.robotLines.length];
   const typed = useTyped(line, active || pineapple);
@@ -84,14 +88,15 @@ export function RobotChef() {
       <Hoverable hid="chef" onActivate={() => { play('blip'); setZone('chef'); }} disabled={active}>
         <group ref={root} rotation={[0, -0.35, 0]}>
           {/* tracked base */}
-          <mesh position={[0, 0.18, 0]}><boxGeometry args={[0.8, 0.3, 0.6]} /><meshStandardMaterial color={P.chromeDark} metalness={0.8} roughness={0.4} /></mesh>
+          <mesh position={[0, 0.18, 0]}><boxGeometry args={[0.8, 0.3, 0.6]} /><meshStandardMaterial map={tread} bumpMap={tread} bumpScale={0.8} color="#8f959c" metalness={0.6} roughness={0.45} /></mesh>
           {[-0.42, 0.42].map((x) => (
             <mesh key={x} position={[x, 0.17, 0]}><boxGeometry args={[0.1, 0.34, 0.66]} /><meshStandardMaterial color="#222" roughness={0.9} /></mesh>
           ))}
           {/* torso: a chrome barrel with a tomato bib */}
           <mesh castShadow position={[0, 0.95, 0]}><cylinderGeometry args={[0.34, 0.42, 1.2, 20]} /><meshStandardMaterial {...chrome} /></mesh>
-          <mesh position={[0, 1.1, 0.36]}><boxGeometry args={[0.36, 0.5, 0.04]} /><meshStandardMaterial color={P.tomato} roughness={0.7} /></mesh>
-          {[0.9, 1.25].map((y) => <mesh key={y} position={[0, y, 0.39]}><sphereGeometry args={[0.025, 8, 8]} /><meshStandardMaterial color={P.mustard} /></mesh>)}
+          <mesh position={[0, 1.1, 0.36]}><boxGeometry args={[0.38, 0.5, 0.04]} /><meshStandardMaterial {...chrome} /></mesh>
+          {/* the chest plate: an enamelled control panel with a gauge, lamps and a speaker */}
+          <mesh position={[0, 1.1, 0.3815]}><planeGeometry args={[0.36, 0.48]} /><meshStandardMaterial map={chest} roughness={0.45} metalness={0.15} emissive="#ffffff" emissiveMap={chest} emissiveIntensity={0.14} /></mesh>
           {/* chest dials */}
           <mesh position={[-0.2, 0.75, 0.4]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.05, 0.05, 0.03, 12]} /><meshStandardMaterial color={P.mustard} /></mesh>
           <mesh position={[0.2, 0.75, 0.4]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.05, 0.05, 0.03, 12]} /><meshStandardMaterial color={P.cream} /></mesh>
@@ -132,10 +137,12 @@ export function RobotChef() {
             </group>
           ))}
           {/* the dough */}
-          <mesh ref={dough} position={[0, 1.55, 0.75]} scale={1}>
-            <cylinderGeometry args={[0.22, 0.22, 0.05, 20]} />
-            <meshStandardMaterial color="#f0d9a8" roughness={0.9} />
-          </mesh>
+          <group ref={dough} position={[0, 1.55, 0.75]} scale={1}>
+            <mesh><cylinderGeometry args={[0.22, 0.22, 0.04, 28]} /><meshStandardMaterial color="#ead2a2" roughness={0.9} /></mesh>
+            {[1, -1].map((s) => (
+              <mesh key={s} position={[0, s * 0.0205, 0]} rotation={[-s * Math.PI / 2, 0, 0]}><circleGeometry args={[0.219, 32]} /><meshStandardMaterial map={doughTop} roughness={0.9} /></mesh>
+            ))}
+          </group>
         </group>
       </Hoverable>
       {/* pineapple pizza appears on the counter when summoned */}

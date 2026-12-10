@@ -31,11 +31,60 @@ Search for `TODO` to find the placeholders.
 
 Replace `public/cv.pdf` with the real CV (the current file is a one-page placeholder).
 
+`src/content.ts` holds the defaults. The operator console below changes the same data from the
+browser, without touching the code.
+
+## Operator console (the hidden admin)
+
+Open **Data Lab** in the scene: the last line of its terminal is an idle shell prompt,
+`operator@datalab:~$`. Click it. Adding `#operator` to any address (also `/cv#operator`) opens
+the same console. Its interface is in Russian.
+
+What it edits: everything in `content.ts` except the zone list. Profile and links, the products
+(add, remove, reorder, with a poster and a pizza picture each), stats, stack, reactor rods, the AI
+Chef lines, Data Lab, About, experience, education and the text on the signs.
+
+**How it works.** The site has no server, so the console keeps content in the repository:
+
+1. On each device, the first visit asks for a GitHub **fine-grained personal access token** limited
+   to this repository with *Contents: Read and write*, and for a password of your choice.
+   The console proves the token can write (it stores one orphan blob, which changes nothing) and
+   then saves it in that browser, encrypted with the password (PBKDF2-SHA-256, 310,000 rounds, then
+   AES-GCM). After that the password alone unlocks the console on that device.
+2. **Сохранить и посмотреть** keeps a draft in the browser and reloads the site with it. Only that
+   browser sees a draft; a yellow bar says so.
+3. **Опубликовать** makes one commit to the branch the site was built from: `public/content.json`
+   plus any new pictures in `public/art/uploads/`. The hosting rebuilds, and visitors get the
+   change. Until the rebuild lands, the publishing browser keeps showing what was published.
+
+What the password does and does not do: it protects the token on your device. It is never sent
+anywhere and is not stored. What stops a stranger is GitHub, which accepts writes only with your
+token: someone who finds the prompt on their own device sees a form asking for a token they do
+not have. **Забыть устройство** wipes the token from a browser; revoking the token on GitHub
+locks every device at once. If the password is forgotten, wipe and enter a token again.
+
+Loaded content is never trusted: every value is fitted to the type of the default it replaces,
+links may only be `http(s)`, `mailto:` or site paths, pictures may only come from `/art/`, and a
+broken or missing `content.json` leaves the defaults in place. The kiosk seats at most seven
+products.
+
+Build-time settings, both optional:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `VITE_CONTENT_REPO` | `zhanxdani/zhanxdani` | repository the console commits to |
+| `VITE_CONTENT_BRANCH` | the branch being built (`CF_PAGES_BRANCH`, `VERCEL_GIT_COMMIT_REF`, else git) | branch the console commits to |
+
+Files: `src/content-overrides.ts` (loading and fitting), `src/admin/` (console, vault, GitHub
+calls), `public/content.json` (the published overrides; `{ "rev": 0, "data": {} }` means none).
+
 ## Project layout
 
 ```
 src/
-  content.ts               all text and data (edit this)
+  content.ts               all text and data: the defaults (edit this)
+  content-overrides.ts     published content.json and local drafts, fitted to the defaults
+  admin/                   operator console: password vault, form editor, GitHub publishing
   state/store.ts           zustand store: phase, zone, easter-egg flags
   audio/sound.ts           Howler: loops, one-shots, mute (M), auto-mute on hidden tab
   experience/
@@ -160,8 +209,9 @@ The sheets are mapped in `src/scene/materials.tsx`. `useMat(name, repeatX, repea
 tiling copy of a sheet (mirrored repeats hide the joins), and `TiledBox` lays a box's UVs out in
 metres so a sheet keeps one scale on every face.
 
-A product's poster is set by `art` / `artAlt` in `src/content.ts`; its pizza is
-`public/art/pizza-<id>.webp`. To add a product, add both images next to the others.
+A product's poster is set by `art` / `artAlt` in `src/content.ts` and its pizza by `pizza`
+(the shipped products default to `public/art/pizza-<id>.webp`, new ones to the house pizza).
+The operator console uploads both: it crops a poster to 1024×768 and a pizza to 512×512 WebP.
 
 ## Sounds
 
@@ -171,6 +221,9 @@ No third-party samples are used, so there is nothing to license. Fonts are VT323
 Righteous and IBM Plex Mono, all under the SIL Open Font License (`public/fonts/OFL.txt`).
 
 ## Deploy
+
+The operator console publishes to the branch the hosting builds, so point the hosting at the
+branch this folder lives on.
 
 **Cloudflare Pages**: create a project from this repository with
 root directory `site`, build command `npm run build`, output directory `dist`.

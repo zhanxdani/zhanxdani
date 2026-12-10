@@ -15,6 +15,8 @@ type State = {
   reducedMotion: boolean;
   mobile: boolean;
   debug: boolean;
+  /** The operator console is open. */
+  admin: boolean;
   /** Pizza ids the visitor has opened in the Menu zone. */
   viewedPizzas: string[];
   selectedPizza: string | null;
@@ -50,6 +52,7 @@ export const useStore = create<State>((set, get) => ({
   reducedMotion: reduced,
   mobile,
   debug: typeof window !== 'undefined' && window.location.hash === '#debug',
+  admin: typeof window !== 'undefined' && window.location.hash === '#operator',
   viewedPizzas: [],
   selectedPizza: null,
   overload: false,

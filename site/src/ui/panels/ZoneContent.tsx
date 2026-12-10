@@ -45,9 +45,9 @@ export function MenuContent() {
       <Typed as="h2" text={`${p.name.toUpperCase()}  ·  ${p.status.toUpperCase()}`} cps={40} />
       <p className="dim">{p.kind}</p>
       <Typed text={p.blurb} cps={90} delay={300} />
-      <p><b>My role:</b> {p.role}</p>
-      <p><b>Proud of:</b> {p.proud}</p>
-      <p className="tags">{p.stack.map((s) => <span key={s}>{s}</span>)}</p>
+      {p.role && <p><b>My role:</b> {p.role}</p>}
+      {p.proud && <p><b>Proud of:</b> {p.proud}</p>}
+      {p.stack.length > 0 && <p className="tags">{p.stack.map((s) => <span key={s}>{s}</span>)}</p>}
       <p className="row">
         {p.url && <a className="btn" href={p.url} target="_blank" rel="noreferrer">OPEN ↗</a>}
         <button className="btn ghost" onClick={() => viewPizza(null)}>ALL PIZZAS</button>
@@ -100,6 +100,8 @@ export function DataContent() {
         <div className="stat"><b><CountUp value={dataScience.series.reduce((a, b) => a + b, 0)} /></b><span>rain events in the sample</span></div>
         <div className="stat"><b><CountUp value={100} suffix="%" /></b><span>uptime on fallback data</span></div>
       </div>
+      {/* the way into the operator console: reads as an idle shell prompt */}
+      <button type="button" className="op-prompt" aria-label="Operator console" onClick={() => useStore.getState().set({ admin: true })}>operator@datalab:~$ <span className="cursor">▌</span></button>
     </>
   );
 }

@@ -45,8 +45,8 @@ export function CvPage() {
             <div>
               <h3>{p.name} <span className="cv-kind">{p.kind} · {p.status}</span> {p.url && <a href={p.url}>{p.url.replace('https://', '')}</a>}</h3>
               <p>{p.blurb}</p>
-              <p><b>Role:</b> {p.role} <b>Highlights:</b> {p.proud}</p>
-              <p className="cv-tags">{p.stack.join(' · ')}</p>
+              {(p.role || p.proud) && <p>{p.role && <><b>Role:</b> {p.role} </>}{p.proud && <><b>Highlights:</b> {p.proud}</>}</p>}
+              {p.stack.length > 0 && <p className="cv-tags">{p.stack.join(' · ')}</p>}
             </div>
           </article>
         ))}

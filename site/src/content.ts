@@ -2,9 +2,18 @@
  * All human-readable content for the site lives here.
  * Both the 3D pizzeria and the plain /cv page read from this file.
  * Anything marked TODO is a placeholder waiting for real data.
+ *
+ * These are the defaults. The operator console (hidden in the Data Lab terminal) can
+ * replace any of them without a code change: see `content-overrides.ts` and the README.
  */
+import { pick } from './content-overrides';
 
-export const person = {
+/** Links may only go where a link should: no script URLs from loaded content. */
+const safeUrl = (u: string, fallback = '') => (/^(https?:\/\/|mailto:|\/)/i.test(u) || u.startsWith('TODO') ? u : fallback);
+/** Pictures are files under /art, or images embedded by the console while a draft is being previewed. */
+const safeArt = (u: string, fallback: string) => (/^\/art\/[\w./-]+$/.test(u) || /^data:image\/(webp|png|jpeg);base64,/.test(u) ? u : fallback);
+
+const personRaw = pick('person', {
   name: 'Zhantai Dan',
   nickname: 'Zhantonio',
   title: 'Full-stack / AI Product Engineer',
@@ -30,6 +39,18 @@ export const person = {
   ],
   current: 'Currently deep in data science.',
   openTo: ['Product companies looking for a one-person idea-to-production engineer', 'Co-founding AI ventures'],
+});
+
+export const person = {
+  ...personRaw,
+  links: {
+    ...personRaw.links,
+    github: safeUrl(personRaw.links.github, 'https://github.com'),
+    linkedin: safeUrl(personRaw.links.linkedin, 'TODO'),
+    x: safeUrl(personRaw.links.x, 'https://x.com'),
+    oldSite: safeUrl(personRaw.links.oldSite, '/'),
+    cvPdf: safeUrl(personRaw.links.cvPdf, '/cv.pdf'),
+  },
 };
 
 export type Product = {
@@ -45,12 +66,14 @@ export type Product = {
   /** Poster artwork in /public/art, shown on the kiosk lightbox and in the Menu panel. */
   art: string;
   artAlt: string;
+  /** Top-down picture of the pizza itself. Optional: products without one are served the house pizza. */
+  pizza?: string;
   /** "Toppings" shown falling onto the pizza in the Menu zone. */
   toppings: string[];
   secret?: boolean;
 };
 
-export const products: Product[] = [
+const productsDefault: Product[] = [
   {
     id: 'tourricon',
     art: '/art/tourricon.webp',
@@ -126,21 +149,62 @@ export const products: Product[] = [
   },
 ];
 
-export const stats = [
+/** Every field a product can have, so the optional ones survive loading and the console can offer them. */
+export const PRODUCT_SHAPE = {
+  id: '', name: '', kind: '', status: 'live', url: '', blurb: '', role: '', proud: '',
+  stack: [''], art: '', artAlt: '', pizza: '', toppings: [''], secret: false,
+};
+/** Shown for a product that has no poster of its own yet. */
+export const DEFAULT_ART = '/art/testcard.webp';
+export const HOUSE_PIZZA = '/art/pizza-house.webp';
+/** The kiosk has room for this many cloches. */
+export const MAX_PRODUCTS = 7;
+
+const shippedPizzas = new Set(productsDefault.map((p) => p.id));
+/** The form of an id: lowercase latin, digits and dashes. */
+export const slug = (v: string) => v.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '');
+
+function tidyProducts(list: (typeof PRODUCT_SHAPE)[]): Product[] {
+  const seen = new Set<string>();
+  const out: Product[] = [];
+  for (const p of list) {
+    const id = slug(p.id || p.name);
+    if (!id || !p.name.trim() || seen.has(id)) continue;
+    seen.add(id);
+    out.push({
+      ...p,
+      id,
+      status: p.status === 'idea' ? 'idea' : 'live',
+      url: safeUrl(p.url) || undefined,
+      art: safeArt(p.art, DEFAULT_ART),
+      pizza: safeArt(p.pizza, shippedPizzas.has(id) ? `/art/pizza-${id}.webp` : HOUSE_PIZZA),
+      secret: p.secret || undefined,
+    });
+  }
+  return out.slice(0, MAX_PRODUCTS);
+}
+
+const loadedProducts = tidyProducts(pick('products', productsDefault.map((p) => ({ ...PRODUCT_SHAPE, ...p })), { products: PRODUCT_SHAPE }));
+/** Never an empty menu: the scene is built around at least one cloche. */
+export const products: Product[] = loadedProducts.length ? loadedProducts : tidyProducts(productsDefault.map((p) => ({ ...PRODUCT_SHAPE, ...p })));
+
+const statsRaw = pick('stats', [
   { id: 'commits', value: 594, suffix: '', label: 'commits shipped to production' },
   { id: 'tests', value: 240, suffix: '+', label: 'end-to-end tests guarding every change' },
   { id: 'ai', value: 72, suffix: '%', label: 'of commits written by AI agents under my direction' },
   { id: 'weeks', value: 8, suffix: '', label: 'weeks from first commit to a live marketplace' },
-];
+]);
+/** Every stat has an id: lists are keyed by it. */
+export const stats = statsRaw.map((s, i) => ({ ...s, id: s.id || `stat-${i + 1}` }));
 
-export const stack = {
+export const stack = pick('stack', {
   current: ['TypeScript', 'React', 'Postgres', 'Supabase', 'Cloudflare', 'Telegram Mini Apps', 'Playwright', 'Claude Code'],
   earlier: ['Swift / iOS', 'Python', 'R'],
   design: ['UX/UI design', 'Graphic design', 'Prototyping'],
-};
+});
 
 /** Fuel rods in the reactor oven: one per technology, with a short caption. */
-export const fuelRods = [
+const fuelRodsRaw = pick('fuelRods', [
   { name: 'TypeScript', note: 'the whole stack, one language' },
   { name: 'React', note: 'UI from design to production' },
   { name: 'Postgres', note: 'the data lives here' },
@@ -149,9 +213,12 @@ export const fuelRods = [
   { name: 'Telegram Mini Apps', note: 'products inside the messenger' },
   { name: 'Playwright', note: '240+ end-to-end tests' },
   { name: 'Claude Code', note: 'AI agents under my direction' },
-];
+]);
 
-export const aiWorkflow = {
+/** The oven holds between one and twelve rods. */
+export const fuelRods = (fuelRodsRaw.filter((r) => r.name.trim()).length ? fuelRodsRaw.filter((r) => r.name.trim()) : [{ name: 'TypeScript', note: '' }]).slice(0, 12);
+
+const aiWorkflowRaw = pick('aiWorkflow', {
   headline: 'One founder, a team of AI agents.',
   steps: [
     { name: 'Spec', text: 'I decide what to build and write it down.' },
@@ -167,9 +234,12 @@ export const aiWorkflow = {
     'Spec in, product out. Fission does the rest.',
   ],
   pineappleLine: 'Controversial… but I ship what users want.',
-};
+});
 
-export const dataScience = {
+/** The robot always has something to say. */
+export const aiWorkflow = { ...aiWorkflowRaw, robotLines: aiWorkflowRaw.robotLines.length ? aiWorkflowRaw.robotLines : ['Greetings, human.'] };
+
+const dataScienceRaw = pick('dataScience', {
   headline: 'Data Lab',
   intro: 'Python pipelines, ETL that survives bad days, and charts that tell the truth.',
   projects: [
@@ -183,9 +253,16 @@ export const dataScience = {
   tools: ['Python', 'pandas', 'R', 'SQL'],
   /** Sample series drawn on the oscilloscope and the chart recorder (decorative). */
   series: [3, 5, 4, 8, 7, 11, 9, 14, 12, 17, 15, 21, 19, 24, 22, 28],
+});
+
+export const dataScience = {
+  ...dataScienceRaw,
+  projects: dataScienceRaw.projects.map((p) => ({ ...p, url: safeUrl(p.url, '/') })),
+  // the oscilloscope needs a line to draw
+  series: dataScienceRaw.series.length >= 2 ? dataScienceRaw.series : [3, 5, 4, 8, 7, 11, 9, 14],
 };
 
-export const about = {
+export const about = pick('about', {
   headline: 'From pixels to production.',
   paragraphs: [
     'I started as a graphic designer, moved into UX/UI, then taught myself to build what I designed. Today I run my own AI products end to end: idea, design, code, data, launch.',
@@ -206,11 +283,11 @@ export const about = {
       text: 'I built jpass so agents can sign in and store API keys for me without a password ever appearing in the chat, the logs or the terminal.',
     },
   ],
-};
+});
 
 export type Job = { company: string; role: string; period: string; text: string };
 
-export const experience: Job[] = [
+export const experience: Job[] = pick('experience', [
   {
     company: 'Own AI products (Tourricon, Fit-Fresh, Mobile Jarvis, jpass)',
     role: 'Founder, Full-stack / AI Product Engineer',
@@ -229,13 +306,13 @@ export const experience: Job[] = [
     period: 'TODO: years',
     text: 'Graphic design and websites, then freelance web and digital projects.',
   },
-];
+]);
 
-export const education = [
+export const education = pick('education', [
   { school: 'Czech University of Life Sciences Prague', note: 'Graduate', period: 'TODO: years' },
   { school: 'Brno University of Technology', note: 'Information technology', period: 'TODO: years' },
   { school: 'Kyrgyz-Russian Slavic University, Bishkek', note: 'Organization management course', period: 'TODO: years' },
-];
+]);
 
 export const zones = [
   { id: 'menu', label: 'Menu', hint: 'Products' },
@@ -248,7 +325,7 @@ export const zones = [
 
 export type ZoneId = (typeof zones)[number]['id'];
 
-export const sceneText = {
+export const sceneText = pick('sceneText', {
   sign: "Zhantonio's Pizza",
   roadSign: 'NEXT PIZZA\n300 MILES',
   billboardChef: 'Atomo the Chef',
@@ -258,4 +335,7 @@ export const sceneText = {
   lever: 'PULL TO START',
   stable: 'Reactor stable. Pizza saved.',
   bugFixed: 'Bug fixed ✅',
-};
+});
+
+/** What the operator console edits: the current value of every section. */
+export const EDITABLE = { person, products, stats, stack, fuelRods, aiWorkflow, dataScience, about, experience, education, sceneText };

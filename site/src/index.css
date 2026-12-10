@@ -167,3 +167,11 @@ details summary { cursor: pointer; color: var(--cream); margin-top: 8px; }
   .pcard { transition: none; }
   .loader, .hud { transition: none; }
 }
+
+/* ---------- operator console entry points ---------- */
+/* an idle shell prompt at the foot of the Data Lab terminal: the way into the console */
+.op-prompt { display: block; margin-top: 12px; padding: 0; background: none; border: 0; color: var(--ph); font: inherit; font-size: 17px; opacity: 0.4; cursor: text; text-shadow: none; }
+.op-prompt:hover, .op-prompt:focus-visible { opacity: 0.95; }
+.draft-bar { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 70; display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-radius: 999px; background: #1f1209; border: 1px solid var(--hazard); color: var(--hazard); font: 600 12px/1 'IBM Plex Mono', ui-monospace, monospace; letter-spacing: 0.4px; box-shadow: 0 6px 18px rgba(0,0,0,0.5); white-space: nowrap; max-width: 96vw; }
+.draft-bar button { font: inherit; background: none; border: 1px solid currentColor; color: inherit; border-radius: 999px; padding: 5px 10px; cursor: pointer; }
+.draft-bar button:hover { background: var(--hazard); color: #1f1209; }

@@ -4,7 +4,7 @@ import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { P } from '../../lib/palette';
 import { textPlate } from '../../lib/textures';
-import { products, sceneText } from '../../content';
+import { HOUSE_PIZZA, products, sceneText } from '../../content';
 import { useStore, allPizzasViewed } from '../../state/store';
 import { Hoverable, Lamp, Label, LightPool, chrome } from '../common';
 import { powerAt } from '../../lib/power';
@@ -21,10 +21,9 @@ const setupPizza = (t: THREE.Texture | THREE.Texture[]) => {
     x.center.set(0.5, 0.5); x.repeat.set(0.975, 0.975);
   }
 };
-export const pizzaArt = (id: string) => `/art/pizza-${id}.webp`;
 
 /** A pizza: a crust disc with a painted top. `art` is a square top-down painting of a whole pizza. */
-export function Pizza({ radius = 0.26, art = pizzaArt('house') }: { radius?: number; art?: string }) {
+export function Pizza({ radius = 0.26, art = HOUSE_PIZZA }: { radius?: number; art?: string }) {
   const top = useTexture(art, setupPizza);
   return (
     <group>
@@ -87,7 +86,7 @@ function Cloche({ product, index, x, locked }: { product: (typeof products)[numb
             <>
               {/* shown on a tilted stand, the way a display pizza is, so its top faces the street */}
               <mesh position={[0, 0.05, -0.04]}><cylinderGeometry args={[0.025, 0.04, 0.12, 10]} /><meshStandardMaterial {...chrome} /></mesh>
-              <group position={[0, 0.115, 0]} rotation={[0.5, 0, 0]}><group ref={spin}><Pizza art={pizzaArt(product.id)} /></group></group>
+              <group position={[0, 0.115, 0]} rotation={[0.5, 0, 0]}><group ref={spin}><Pizza art={product.pizza ?? HOUSE_PIZZA} /></group></group>
             </>
           ) : (
             <mesh position={[0, 0.05, 0]}><cylinderGeometry args={[0.26, 0.26, 0.08, 24]} /><meshStandardMaterial color="#111" roughness={0.9} /></mesh>
@@ -127,7 +126,7 @@ function Cloche({ product, index, x, locked }: { product: (typeof products)[numb
 }
 
 /** The outdoor vending display: each product is an "atomic pizza" under a glass cloche. */
-useTexture.preload([...products.map((p) => p.art), ...products.map((p) => pizzaArt(p.id)), pizzaArt('house')]);
+useTexture.preload([...products.map((p) => p.art), ...products.map((p) => p.pizza ?? HOUSE_PIZZA), HOUSE_PIZZA]);
 
 export function MenuKiosk() {
   const viewed = useStore((s) => s.viewedPizzas);

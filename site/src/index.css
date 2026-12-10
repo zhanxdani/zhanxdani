@@ -247,3 +247,91 @@ details summary { cursor: pointer; color: var(--cream); margin-top: 8px; }
 .draft-bar { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 70; display: flex; align-items: center; gap: 10px; padding: 6px 8px 6px 14px; border-radius: 999px; background: #1f1209; border: 1px solid var(--hazard); color: var(--hazard); font: 600 12px/1 'IBM Plex Mono', ui-monospace, monospace; letter-spacing: 0.4px; box-shadow: 0 6px 18px rgba(0,0,0,0.5); white-space: nowrap; max-width: 96vw; }
 .draft-bar button { font: inherit; background: none; border: 1px solid currentColor; color: inherit; border-radius: 999px; padding: 5px 10px; cursor: pointer; }
 .draft-bar button:hover { background: var(--hazard); color: #1f1209; }
+
+/* ---------- driving ---------- */
+.walk-open.second { bottom: 140px; }
+.speedo { position: fixed; left: 50%; bottom: 74px; transform: translateX(-50%); width: 136px; padding: 6px 8px 2px; border-radius: 18px 18px 12px 12px; background: rgba(26,16,11,0.84); border: 1px solid rgba(184,137,63,0.6); backdrop-filter: blur(6px); box-shadow: 0 6px 22px rgba(0,0,0,0.45); pointer-events: none; }
+.speedo svg { display: block; width: 100%; }
+.speedo-rim { fill: none; stroke: rgba(184,137,63,0.7); stroke-width: 2; stroke-linecap: round; }
+.speedo-tick { stroke: var(--cream); stroke-width: 1.6; stroke-linecap: round; }
+.speedo-tick.hot { stroke: var(--tomato); }
+.speedo-88 { fill: var(--hazard); }
+.speedo-needle { fill: var(--tomato); filter: drop-shadow(0 0 3px rgba(217,69,58,0.8)); }
+.speedo-hub { fill: var(--brass); stroke: #1a100b; stroke-width: 1.5; }
+.speedo-num { fill: var(--cream); font: 22px/1 'VT323', monospace; text-anchor: middle; font-variant-numeric: tabular-nums; }
+.speedo-unit { fill: var(--dim); font: 9px/1 'IBM Plex Mono', monospace; letter-spacing: 2px; text-anchor: middle; }
+.walk-open.drive-out { left: calc(50% + 86px); bottom: 96px; transform: none; font-size: 20px; padding: 6px 14px; border-width: 1px; white-space: nowrap; }
+.hud.driving .game-start, .hud.driving .nav { display: none; }
+
+/* ---------- loyalty card ---------- */
+.pill.card-toggle { position: fixed; right: 14px; bottom: 154px; }
+.pill.card-toggle b { font-weight: 400; color: var(--lamp-hot); }
+.pill.card-toggle.full { border-color: #ffd34d; }
+.pill.card-toggle.fresh { animation: card-hop 0.7s ease-out 2; border-color: var(--lamp-hot); box-shadow: 0 0 18px rgba(255,177,74,0.55); }
+@keyframes card-hop { 30% { transform: translateY(-7px) rotate(-3deg); } 60% { transform: translateY(0) rotate(2deg); } }
+.hud.playing .card-toggle { display: none; }
+.loyalty-veil { position: fixed; inset: 0; z-index: 65; display: grid; place-items: center; padding: 12px; background: rgba(14,8,5,0.62); backdrop-filter: blur(3px); animation: veil-in 0.25s ease-out; }
+@keyframes veil-in { from { opacity: 0; } }
+/* a punch card: cream stock, a red band across the top, everything printed in two inks */
+.loyalty { --ink: #3a2212; --red: #b9342b; position: relative; width: min(560px, 100%); max-height: calc(100vh - 24px); overflow: auto; padding: 0 22px 18px; color: var(--ink); background: radial-gradient(ellipse at 30% 0%, #fbf1d6 0%, #f1e0b6 70%, #e7d3a4 100%); border-radius: 16px; box-shadow: 0 0 0 1px #c9b27e, 0 22px 60px rgba(0,0,0,0.6); font-family: 'IBM Plex Mono', ui-monospace, monospace; animation: card-in 0.35s cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+@keyframes card-in { from { opacity: 0; transform: translateY(18px) rotate(-1.5deg) scale(0.97); } }
+.loyalty header { display: flex; align-items: center; gap: 12px; margin: 0 -22px; padding: 12px 22px; background: var(--red); color: #fbf1d6; border-radius: 16px 16px 0 0; border-bottom: 3px double #fbf1d6; }
+.loyalty header img { border-radius: 50%; box-shadow: 0 0 0 2px #fbf1d6; }
+.loyalty header div { flex: 1; min-width: 0; }
+.loyalty h2 { margin: 0; font: 400 30px/1 'Righteous', sans-serif; letter-spacing: 1px; text-transform: uppercase; }
+.loyalty header p { margin: 3px 0 0; font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; opacity: 0.9; }
+.loyalty-close { flex: none; width: 34px; height: 34px; border-radius: 50%; background: none; border: 1px solid rgba(251,241,214,0.7); color: #fbf1d6; font-size: 15px; cursor: pointer; }
+.loyalty-close:hover { background: #fbf1d6; color: var(--red); }
+.loyalty-deal { margin: 12px 0 10px; font-size: 13px; text-align: center; letter-spacing: 0.3px; }
+.loyalty-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px 6px; }
+.loyalty-grid li { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 3px; min-width: 0; }
+.loyalty-ring { display: grid; place-items: center; width: 62px; height: 62px; border-radius: 50%; border: 2px dashed rgba(58,34,18,0.45); font: 400 24px/1 'Righteous', sans-serif; color: rgba(58,34,18,0.35); }
+.loyalty-grid li.got .loyalty-ring { border: 2px solid var(--red); box-shadow: inset 0 0 0 3px #f1e0b6, inset 0 0 0 4px var(--red); }
+.loyalty-ring img { width: 50px; height: 50px; border-radius: 50%; filter: saturate(1.15) contrast(1.05); mix-blend-mode: multiply; animation: stamp-in 0.4s ease-out; }
+@keyframes stamp-in { from { opacity: 0; transform: scale(1.7); } }
+.loyalty-grid b { font-weight: 600; font-size: 11.5px; line-height: 1.15; }
+.loyalty-grid small { font-size: 10px; line-height: 1.2; opacity: 0.72; }
+.loyalty-grid li.got small { text-decoration: line-through; opacity: 0.45; }
+.loyalty h3 { display: flex; align-items: baseline; gap: 8px; margin: 16px 0 8px; padding-top: 12px; border-top: 2px dashed rgba(58,34,18,0.35); font: 400 19px/1 'Righteous', sans-serif; letter-spacing: 1px; text-transform: uppercase; color: var(--red); }
+.loyalty h3 span { font: 600 12px/1 'IBM Plex Mono', monospace; color: var(--ink); opacity: 0.7; }
+.loyalty-secrets { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 6px 14px; }
+.loyalty-secrets li { display: flex; align-items: flex-start; gap: 8px; min-width: 0; }
+.loyalty-secrets li > span { flex: none; display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; border: 1.5px dashed rgba(58,34,18,0.45); font-size: 15px; color: rgba(58,34,18,0.45); }
+.loyalty-secrets li.got > span { border: 1.5px solid var(--red); background: rgba(185,52,43,0.1); }
+.loyalty-secrets b { display: block; font-weight: 600; font-size: 12px; letter-spacing: 0.3px; }
+.loyalty-secrets li:not(.got) b { opacity: 0.45; letter-spacing: 2px; }
+.loyalty-secrets small { display: block; font-size: 10.5px; line-height: 1.25; opacity: 0.75; }
+.loyalty-gold { display: flex; align-items: center; justify-content: center; gap: 8px; margin: 12px 0 0; font-size: 12px; text-align: center; opacity: 0.85; }
+label.loyalty-gold { cursor: pointer; opacity: 1; font-weight: 600; }
+.loyalty-gold input { width: 16px; height: 16px; accent-color: var(--red); }
+.loyalty a { color: var(--red); }
+.loyalty :focus-visible { outline-color: var(--red); }
+/* the coupon: torn from the card along a dotted line */
+.coupon { margin: 14px 0 0; padding: 12px 14px 14px; text-align: center; background: #fbf1d6; border: 2px dashed var(--red); border-radius: 10px; animation: stamp-in 0.5s ease-out; }
+.coupon small { display: block; font-size: 10px; letter-spacing: 1.2px; text-transform: uppercase; opacity: 0.7; }
+.coupon b { display: block; margin: 4px 0 2px; font: 400 30px/1.05 'Righteous', sans-serif; text-transform: uppercase; color: var(--red); }
+.coupon p { margin: 0 0 10px; font-size: 12.5px; line-height: 1.35; }
+.coupon-links { display: flex; flex-wrap: wrap; gap: 8px 14px; align-items: center; justify-content: center; font-size: 13px; font-weight: 600; }
+.coupon-links .btn-go { font: 22px/1 'VT323', monospace; padding: 8px 18px; text-decoration: none; color: var(--cream); }
+
+@media (max-width: 760px) {
+  .pill.card-toggle { top: 168px; bottom: auto; right: 10px; }
+  .hud.sheet-open .card-toggle { display: none; }
+  .speedo { bottom: 22px; width: 112px; }
+  .walk-open.drive-out { left: 50%; bottom: 150px; transform: translateX(-50%); }
+  .walk-open.second { bottom: 228px; }
+  .loyalty { padding: 0 14px 14px; }
+  .loyalty header { margin: 0 -14px; padding: 10px 14px; }
+  .loyalty h2 { font-size: 24px; }
+  /* on a phone the stamps run down the card in two columns, each with its hint beside it */
+  .loyalty-grid { grid-template-columns: 1fr 1fr; gap: 8px 10px; }
+  .loyalty-grid li { display: grid; grid-template-columns: 42px 1fr; align-items: center; column-gap: 8px; row-gap: 0; text-align: left; }
+  .loyalty-ring { grid-row: span 2; width: 42px; height: 42px; font-size: 17px; }
+  .loyalty-ring img { width: 34px; height: 34px; }
+  .loyalty-grid b { align-self: end; }
+  .loyalty-grid small { align-self: start; }
+  .loyalty-secrets { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .loyalty, .loyalty-veil, .loyalty-ring img, .coupon, .pill.card-toggle.fresh { animation: none; }
+}

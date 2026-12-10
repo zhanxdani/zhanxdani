@@ -74,6 +74,45 @@ wav('melody.wav', gen(16, (t) => {
   return s;
 }));
 
+// The delivery car. Engine: a lumpy idle of pulses at the firing rate, a seamless 2s loop whose pitch the game bends with speed.
+const saw = (ph) => 2 * (ph - Math.floor(ph + 0.5));
+let elp = 0;
+wav('engine.wav', gen(2, (t) => {
+  const fire = 36; // pulses a second: a whole number of them fits the loop
+  const ph = (t * fire) % 1;
+  const thump = Math.exp(-ph * 7) * (1 + 0.25 * Math.sin(2 * Math.PI * t * 9));
+  const body = saw(t * fire) * 0.35 + saw(t * fire * 2) * 0.18 + Math.sin(2 * Math.PI * t * fire * 0.5) * 0.5;
+  elp += (rnd() - elp) * 0.12;
+  return body * (0.55 + 0.45 * thump) + elp * 0.25 * thump;
+}));
+// Horn: two brassy notes a minor third apart, the way a fifties two-tone horn sounds
+wav('horn.wav', gen(0.42, (t) => {
+  const a = Math.min(1, t / 0.015) * Math.min(1, (0.42 - t) / 0.05);
+  let s = 0;
+  for (const f of [349, 415]) for (let h = 1; h <= 7; h += 2) s += Math.sin(2 * Math.PI * f * h * t) / h;
+  return Math.tanh(s * 1.4) * a * 0.6;
+}));
+// Flying saucer: a wobbling pair of tones, loop 2s
+wav('ufo.wav', gen(2, (t) => {
+  const wob = Math.sin(2 * Math.PI * 6 * t) * 26;
+  return (Math.sin(2 * Math.PI * (310 + wob) * t + Math.sin(2 * Math.PI * 3 * t) * 2) * 0.5 + Math.sin(2 * Math.PI * (466 + wob * 1.5) * t) * 0.3) * (0.75 + 0.25 * Math.sin(2 * Math.PI * 1 * t));
+}));
+// Cat: a short mew, the pitch rising and falling away
+let mph = 0;
+wav('meow.wav', gen(0.5, (t) => {
+  const k = t / 0.5;
+  mph += (2 * Math.PI * (520 + 420 * Math.sin(Math.PI * Math.pow(k, 0.6)) - 160 * k)) / SR;
+  const a = Math.sin(Math.PI * Math.min(1, k * 1.05)) ** 0.7;
+  return (Math.sin(mph) * 0.6 + Math.sin(mph * 2) * 0.28 + Math.sin(mph * 3) * 0.16) * a * (0.9 + 0.1 * Math.sin(2 * Math.PI * 28 * t));
+}));
+// Rubber duck: a squeak out and a squeak back
+wav('quack.wav', gen(0.3, (t) => {
+  const half = t < 0.14 ? t / 0.14 : (t - 0.16) / 0.14;
+  if (half < 0 || half > 1) return 0;
+  const f = t < 0.14 ? lerp(1500, 2300, half) : lerp(2100, 1300, half);
+  return Math.sign(Math.sin(2 * Math.PI * f * t)) * 0.3 * Math.sin(Math.PI * half) + Math.sin(2 * Math.PI * f * t) * 0.4 * Math.sin(Math.PI * half);
+}));
+
 // Encode to OGG (smaller than WAV) when ffmpeg is available; the WAVs are removed afterwards.
 import { execSync } from 'node:child_process';
 import { readdirSync, unlinkSync } from 'node:fs';

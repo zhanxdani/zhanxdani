@@ -6,9 +6,9 @@ import { P } from '../../lib/palette';
 import { useStore } from '../../state/store';
 import { TiledBox, useSheet } from '../materials';
 import { SPEED, clearance, floorY, indoors, input, nearZone, resolve, walker } from './walk';
+import { useLook } from './useLook';
 
 const WALK = SPEED.walk, RUN = SPEED.run, JUMP = 4.4, GRAVITY = 13;
-const MIN_PITCH = 0.06, MAX_PITCH = 1.15, MIN_DIST = 2.4, MAX_DIST = 10;
 
 // scratch vectors for the one courier there is
 const want = new THREE.Vector3(), eye = new THREE.Vector3();
@@ -17,7 +17,7 @@ const want = new THREE.Vector3(), eye = new THREE.Vector3();
 const turn = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
 /** A soft round shadow for phones, where the sun's shadow map is not redrawn as the courier moves. */
-function blob() {
+export function blob() {
   const c = document.createElement('canvas');
   c.width = c.height = 64;
   const ctx = c.getContext('2d')!;
@@ -83,9 +83,8 @@ function Courier({ legL, legR, armL, armR, body }: Record<'legL' | 'legR' | 'arm
  */
 export function Walker() {
   const camera = useThree((s) => s.camera);
-  const dom = useThree((s) => s.gl.domElement);
   const mobile = useStore((s) => s.mobile);
-  const active = useStore((s) => s.walk && s.phase === 'scene' && !s.zone && !s.admin);
+  const active = useStore((s) => s.walk && s.phase === 'scene' && !s.zone && !s.admin && !s.driving);
   const root = useRef<THREE.Group>(null);
   const legL = useRef<THREE.Group>(null), legR = useRef<THREE.Group>(null), armL = useRef<THREE.Group>(null), armR = useRef<THREE.Group>(null), body = useRef<THREE.Group>(null);
   const shade = useRef<THREE.Mesh>(null);
@@ -94,7 +93,6 @@ export function Walker() {
   const vy = useRef(0);
   const air = useRef(0);
   const blend = useRef(0);
-  const dragged = useRef(-10);
   const near = useRef<string | null>(null);
   const soft = useMemo(() => (mobile ? blob() : null), [mobile]);
 
@@ -105,43 +103,7 @@ export function Walker() {
     if (!active) { input.keys.clear(); input.jx = input.jy = 0; useStore.setState({ near: null }); near.current = null; }
   }, [active]);
 
-  // drag to look, wheel or pinch to move the camera in and out
-  useEffect(() => {
-    if (!active) return;
-    const touches = new Map<number, [number, number]>();
-    let spread = 0;
-    const down = (e: PointerEvent) => { touches.set(e.pointerId, [e.clientX, e.clientY]); spread = 0; };
-    const up = (e: PointerEvent) => { touches.delete(e.pointerId); spread = 0; };
-    const move = (e: PointerEvent) => {
-      const last = touches.get(e.pointerId);
-      if (!last) return;
-      const dx = e.clientX - last[0], dy = e.clientY - last[1];
-      touches.set(e.pointerId, [e.clientX, e.clientY]);
-      if (touches.size === 2) {
-        const [a, b] = [...touches.values()];
-        const d = Math.hypot(a[0] - b[0], a[1] - b[1]);
-        if (spread) walker.dist = THREE.MathUtils.clamp(walker.dist * (spread / d), MIN_DIST, MAX_DIST);
-        spread = d;
-        return;
-      }
-      walker.yaw -= dx * 0.0052;
-      walker.pitch = THREE.MathUtils.clamp(walker.pitch + dy * 0.004, MIN_PITCH, MAX_PITCH);
-      dragged.current = performance.now() / 1000;
-    };
-    const wheel = (e: WheelEvent) => { walker.dist = THREE.MathUtils.clamp(walker.dist * (1 + Math.sign(e.deltaY) * 0.1), MIN_DIST, MAX_DIST); };
-    dom.addEventListener('pointerdown', down);
-    window.addEventListener('pointermove', move);
-    window.addEventListener('pointerup', up);
-    window.addEventListener('pointercancel', up);
-    dom.addEventListener('wheel', wheel, { passive: true });
-    return () => {
-      dom.removeEventListener('pointerdown', down);
-      window.removeEventListener('pointermove', move);
-      window.removeEventListener('pointerup', up);
-      window.removeEventListener('pointercancel', up);
-      dom.removeEventListener('wheel', wheel);
-    };
-  }, [active, dom]);
+  useLook(active);
 
   useFrame((_, delta) => {
     const g = root.current;
@@ -174,7 +136,7 @@ export function Walker() {
       p.z += (wz / push) * speed.current * dt;
       // with no hand on the camera it swings round behind the courier, unless it is walking toward us
       const behind = turn(walker.yaw, walker.heading + Math.PI);
-      if (performance.now() / 1000 - dragged.current > 1.2 && Math.abs(behind) < 2.2) walker.yaw += behind * (1 - Math.exp(-dt * 0.9));
+      if (performance.now() / 1000 - walker.dragged > 1.2 && Math.abs(behind) < 2.2) walker.yaw += behind * (1 - Math.exp(-dt * 0.9));
     }
 
     resolve(p);

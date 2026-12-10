@@ -6,6 +6,7 @@ import { Crt } from './panels/Crt';
 import { CONTENT } from './panels/ZonePanels';
 import { WalkUi } from './WalkUi';
 import { GameUi } from './GameUi';
+import { LoyaltyUi } from './LoyaltyUi';
 
 /** Everything on top of the canvas: name card, nav, back, sound, toast, the landing glitch, the phone panel. */
 export function Hud() {
@@ -19,6 +20,7 @@ export function Hud() {
   const reduced = useStore((s) => s.reducedMotion);
   const walk = useStore((s) => s.walk);
   const playing = useStore((s) => s.game.status === 'playing');
+  const driving = useStore((s) => s.driving);
   const [glitch, setGlitch] = useState(false);
 
   useEffect(() => {
@@ -42,7 +44,7 @@ export function Hud() {
   const title = zone ? zones.find((z) => z.id === zone)!.label : '';
 
   return (
-    <div className={`hud ${inScene ? 'show' : ''} ${mobile && zone ? 'sheet-open' : ''} ${walk && !zone ? 'walking' : ''} ${playing && !zone ? 'playing' : ''}`}>
+    <div className={`hud ${inScene ? 'show' : ''} ${mobile && zone ? 'sheet-open' : ''} ${walk && !zone ? 'walking' : ''} ${playing && !zone ? 'playing' : ''} ${driving && !zone ? 'driving' : ''}`}>
       <a className="skip" href="/cv">Skip to plain CV →</a>
       <div className="card">
         <img className="card-badge" src="/art/emblem.webp" alt="" width={44} height={44} />
@@ -68,10 +70,13 @@ export function Hud() {
       {glitch && <div className="glitch" aria-hidden />}
       <WalkUi />
       <GameUi />
+      <LoyaltyUi />
       <p className="hint">{playing && !zone
         ? 'Pizza from the diner to the beam · Shift to run · Space to hop tumbleweeds · Esc to quit'
+        : driving && !zone
+        ? 'W and S for gas and brake · A and D to steer · Space is the handbrake · H for the horn · F to get out'
         : walk && !zone
-        ? 'WASD or arrows to walk · Shift to run · Space to hop · drag to look · E to open · Esc to stop'
+        ? 'WASD or arrows to walk · Shift to run · Space to hop · drag to look · E to open · F to drive the car · Esc to stop'
         : 'Drag to look around · click the signpost · G to walk around · Esc to go back'}</p>
     </div>
   );

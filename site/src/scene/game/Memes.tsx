@@ -1,4 +1,5 @@
 import { P } from '../../lib/palette';
+import { useSheet } from '../materials';
 import type { Look } from './looks';
 import { Coat, Legs, Mat, Rest, Wave } from './parts';
 
@@ -25,26 +26,26 @@ export function Shiba(l: Look) {
   const tan = '#d99a4e', cream = '#f6e6c8';
   return (
     <>
-      <mesh position={[0, 0.5, -0.06]} rotation={[-0.3, 0, 0]}><capsuleGeometry args={[0.26, 0.34, 6, 14]} /><Mat c={tan} /></mesh>
-      <mesh position={[0, 0.5, 0.12]} scale={[0.85, 1.1, 0.7]}><sphereGeometry args={[0.22, 14, 12]} /><Mat c={cream} /></mesh>
-      {[-1, 1].map((s) => <mesh key={s} position={[s * 0.21, 0.17, -0.1]}><sphereGeometry args={[0.17, 12, 10]} /><Mat c={tan} /></mesh>)}
-      <mesh position={[-0.12, 0.2, 0.2]}><capsuleGeometry args={[0.06, 0.28, 4, 8]} /><Mat c={cream} /></mesh>
-      <mesh position={[0, 0.56, -0.34]} rotation={[0, Math.PI / 2, 0]}><torusGeometry args={[0.1, 0.05, 8, 16]} /><Mat c={cream} /></mesh>
+      <mesh position={[0, 0.5, -0.06]} rotation={[-0.3, 0, 0]}><capsuleGeometry args={[0.26, 0.34, 6, 14]} /><Mat c={tan} t="fur" /></mesh>
+      <mesh position={[0, 0.5, 0.12]} scale={[0.85, 1.1, 0.7]}><sphereGeometry args={[0.22, 14, 12]} /><Mat c={cream} t="fur" /></mesh>
+      {[-1, 1].map((s) => <mesh key={s} position={[s * 0.21, 0.17, -0.1]}><sphereGeometry args={[0.17, 12, 10]} /><Mat c={tan} t="fur" /></mesh>)}
+      <mesh position={[-0.12, 0.2, 0.2]}><capsuleGeometry args={[0.06, 0.28, 4, 8]} /><Mat c={cream} t="fur" /></mesh>
+      <mesh position={[0, 0.56, -0.34]} rotation={[0, Math.PI / 2, 0]}><torusGeometry args={[0.1, 0.05, 8, 16]} /><Mat c={cream} t="fur" /></mesh>
       <Collar look={l} at={[0, 0.8, 0.02]} r={0.19} tilt={-0.25} />
       <group position={[0, 1.02, 0.07]} rotation={[0, -0.25, 0.16]}>
-        <mesh><sphereGeometry args={[0.24, 18, 14]} /><Mat c={tan} /></mesh>
-        <mesh position={[0, -0.06, 0.18]} scale={[1, 0.78, 1]}><sphereGeometry args={[0.135, 14, 10]} /><Mat c={cream} /></mesh>
+        <mesh><sphereGeometry args={[0.24, 18, 14]} /><Mat c={tan} t="fur" /></mesh>
+        <mesh position={[0, -0.06, 0.18]} scale={[1, 0.78, 1]}><sphereGeometry args={[0.135, 14, 10]} /><Mat c={cream} t="fur" /></mesh>
         <Dot at={[0, -0.02, 0.31]} r={0.035} />
         {[-1, 1].map((s) => (
           <group key={s}>
-            <mesh position={[s * 0.15, 0.22, -0.01]} rotation={[0, 0, s * -0.25]}><coneGeometry args={[0.08, 0.17, 4]} /><Mat c={tan} /></mesh>
+            <mesh position={[s * 0.15, 0.22, -0.01]} rotation={[0, 0, s * -0.25]}><coneGeometry args={[0.08, 0.17, 4]} /><Mat c={tan} t="fur" /></mesh>
             {/* eyes cut to the side, and the pale brows that make the face */}
             <Dot at={[s * 0.09 + 0.025, 0.06, 0.215]} r={0.026} />
             <Dot at={[s * 0.09, 0.135, 0.2]} r={0.024} c={cream} />
           </group>
         ))}
       </group>
-      <Wave arm={l.arm} at={[0.14, 0.42, 0.2]} sleeve={<Mat c={tan} />} hand={cream} r={0.06} len={0.22} />
+      <Wave arm={l.arm} at={[0.14, 0.42, 0.2]} sleeve={<Mat c={tan} t="fur" />} hand={cream} r={0.06} len={0.22} />
     </>
   );
 }
@@ -54,24 +55,24 @@ export function Capybara(l: Look) {
   const fur = '#9a6a3c', deep = '#6f4a28';
   return (
     <group rotation={[0, 0.65, 0]}>
-      <mesh position={[0, 0.52, -0.05]} rotation={[Math.PI / 2, 0, 0]}><capsuleGeometry args={[0.31, 0.5, 6, 14]} /><Mat c={fur} r={1} /></mesh>
+      <mesh position={[0, 0.52, -0.05]} rotation={[Math.PI / 2, 0, 0]}><capsuleGeometry args={[0.31, 0.5, 6, 14]} /><Mat c={fur} r={1} t="fur" /></mesh>
       {[[-1, -1], [1, -1], [-1, 1]].map(([x, z]) => (
-        <mesh key={`${x}${z}`} position={[x * 0.18, 0.15, z * 0.27 - 0.05]}><cylinderGeometry args={[0.075, 0.065, 0.3, 10]} /><Mat c={deep} r={1} /></mesh>
+        <mesh key={`${x}${z}`} position={[x * 0.18, 0.15, z * 0.27 - 0.05]}><cylinderGeometry args={[0.075, 0.065, 0.3, 10]} /><Mat c={deep} r={1} t="fur" /></mesh>
       ))}
-      <mesh position={[0, 0.76, 0.5]} scale={[0.9, 0.82, 1.1]}><sphereGeometry args={[0.25, 16, 12]} /><Mat c={fur} r={1} /></mesh>
-      <mesh position={[0, 0.7, 0.72]} scale={[1, 0.85, 0.8]}><sphereGeometry args={[0.16, 14, 10]} /><Mat c={fur} r={1} /></mesh>
+      <mesh position={[0, 0.76, 0.5]} scale={[0.9, 0.82, 1.1]}><sphereGeometry args={[0.25, 16, 12]} /><Mat c={fur} r={1} t="fur" /></mesh>
+      <mesh position={[0, 0.7, 0.72]} scale={[1, 0.85, 0.8]}><sphereGeometry args={[0.16, 14, 10]} /><Mat c={fur} r={1} t="fur" /></mesh>
       <Dot at={[-0.05, 0.74, 0.845]} r={0.018} /><Dot at={[0.05, 0.74, 0.845]} r={0.018} />
       {/* half-closed eyes: nothing here is worth opening them for */}
       {[-1, 1].map((s) => (
         <group key={s}>
           <mesh position={[s * 0.17, 0.85, 0.6]} scale={[1, 0.45, 1]}><sphereGeometry args={[0.03, 8, 6]} /><Mat c={dark} r={0.3} /></mesh>
-          <mesh position={[s * 0.15, 0.97, 0.4]}><sphereGeometry args={[0.05, 8, 6]} /><Mat c={deep} r={1} /></mesh>
+          <mesh position={[s * 0.15, 0.97, 0.4]}><sphereGeometry args={[0.05, 8, 6]} /><Mat c={deep} r={1} t="fur" /></mesh>
         </group>
       ))}
       <mesh position={[0, 1.04, 0.47]}><sphereGeometry args={[0.1, 14, 10]} /><Mat c="#f08a1c" r={0.5} /></mesh>
       <mesh position={[0.02, 1.15, 0.47]} rotation={[0, 0, 0.6]} scale={[1, 0.3, 0.6]}><sphereGeometry args={[0.05, 8, 6]} /><Mat c="#4f8a3a" /></mesh>
       <Collar look={l} at={[0, 0.62, 0.3]} r={0.27} t={0.04} tilt={0.35} />
-      <Wave arm={l.arm} at={[0.2, 0.4, 0.26]} sleeve={<Mat c={deep} r={1} />} hand={deep} r={0.065} len={0.16} />
+      <Wave arm={l.arm} at={[0.2, 0.4, 0.26]} sleeve={<Mat c={deep} r={1} t="fur" />} hand={deep} r={0.065} len={0.16} />
     </group>
   );
 }
@@ -104,23 +105,23 @@ export function Loaf(l: Look) {
   const fur = '#8f8f96', pale = '#eceae4';
   return (
     <group rotation={[0, 0.7, 0]}>
-      <mesh position={[0, 0.3, -0.05]} rotation={[Math.PI / 2, 0, 0]} scale={[1.18, 1, 1]}><capsuleGeometry args={[0.27, 0.42, 6, 14]} /><Mat c={fur} r={1} /></mesh>
-      <mesh position={[0, 0.12, 0.2]} scale={[1.5, 0.5, 0.7]}><sphereGeometry args={[0.16, 12, 8]} /><Mat c={pale} r={1} /></mesh>
-      <mesh position={[0, 0.6, 0.36]}><sphereGeometry args={[0.23, 18, 14]} /><Mat c={fur} r={1} /></mesh>
-      <mesh position={[0, 0.53, 0.54]} scale={[1.2, 0.8, 0.7]}><sphereGeometry args={[0.08, 10, 8]} /><Mat c={pale} r={1} /></mesh>
+      <mesh position={[0, 0.3, -0.05]} rotation={[Math.PI / 2, 0, 0]} scale={[1.18, 1, 1]}><capsuleGeometry args={[0.27, 0.42, 6, 14]} /><Mat c={fur} r={1} t="fur" /></mesh>
+      <mesh position={[0, 0.12, 0.2]} scale={[1.5, 0.5, 0.7]}><sphereGeometry args={[0.16, 12, 8]} /><Mat c={pale} r={1} t="fur" /></mesh>
+      <mesh position={[0, 0.6, 0.36]}><sphereGeometry args={[0.23, 18, 14]} /><Mat c={fur} r={1} t="fur" /></mesh>
+      <mesh position={[0, 0.53, 0.54]} scale={[1.2, 0.8, 0.7]}><sphereGeometry args={[0.08, 10, 8]} /><Mat c={pale} r={1} t="fur" /></mesh>
       <Dot at={[0, 0.57, 0.6]} r={0.02} c="#e08a8a" />
       {[-1, 1].map((s) => (
         <group key={s}>
-          <mesh position={[s * 0.14, 0.81, 0.34]} rotation={[0, 0, s * -0.2]}><coneGeometry args={[0.085, 0.16, 4]} /><Mat c={fur} r={1} /></mesh>
+          <mesh position={[s * 0.14, 0.81, 0.34]} rotation={[0, 0, s * -0.2]}><coneGeometry args={[0.085, 0.16, 4]} /><Mat c={fur} r={1} t="fur" /></mesh>
           {/* flat lids over yellow eyes */}
           <mesh position={[s * 0.095, 0.64, 0.555]} scale={[1, 0.5, 0.5]}><sphereGeometry args={[0.045, 10, 8]} /><Mat c="#e6c544" r={0.3} /></mesh>
           <mesh position={[s * 0.095, 0.64, 0.575]} scale={[0.3, 0.5, 0.4]}><sphereGeometry args={[0.04, 8, 6]} /><Mat c={dark} r={0.3} /></mesh>
-          <mesh position={[s * 0.095, 0.675, 0.56]} rotation={[0, 0, s * -0.25]}><boxGeometry args={[0.11, 0.025, 0.05]} /><Mat c={fur} r={1} /></mesh>
+          <mesh position={[s * 0.095, 0.675, 0.56]} rotation={[0, 0, s * -0.25]}><boxGeometry args={[0.11, 0.025, 0.05]} /><Mat c={fur} r={1} t="fur" /></mesh>
         </group>
       ))}
       <Collar look={l} at={[0, 0.46, 0.3]} r={0.2} t={0.03} tilt={0.5} />
       <mesh position={[0, 0.37, 0.47]}><sphereGeometry args={[0.035, 8, 6]} /><meshStandardMaterial color={P.brass} metalness={0.9} roughness={0.3} /></mesh>
-      <Wave arm={l.arm} at={[0, 0.34, -0.48]} sleeve={<Mat c={fur} r={1} />} hand={fur} r={0.05} len={0.36} />
+      <Wave arm={l.arm} at={[0, 0.34, -0.48]} sleeve={<Mat c={fur} r={1} t="fur" />} hand={fur} r={0.05} len={0.36} />
     </group>
   );
 }
@@ -152,18 +153,18 @@ export function Ghost(l: Look) {
   const sheet = '#f4f1ea';
   return (
     <group position={[0, 0.22, 0]}>
-      <mesh position={[0, 0.98, 0]}><capsuleGeometry args={[0.33, 0.5, 8, 18]} /><Mat c={sheet} r={0.9} /></mesh>
-      <mesh position={[0, 0.5, 0]}><cylinderGeometry args={[0.33, 0.41, 0.46, 18, 1, true]} /><meshStandardMaterial color={sheet} roughness={0.9} side={2} /></mesh>
+      <mesh position={[0, 0.98, 0]}><capsuleGeometry args={[0.33, 0.5, 8, 18]} /><Mat c={sheet} r={0.9} t="cloth" /></mesh>
+      <mesh position={[0, 0.5, 0]}><cylinderGeometry args={[0.33, 0.41, 0.46, 18, 1, true]} /><Mat c={sheet} r={0.9} t="cloth" /></mesh>
       {Array.from({ length: 7 }, (_, i) => {
         const a = (i / 7) * Math.PI * 2;
-        return <mesh key={i} position={[Math.sin(a) * 0.36, 0.28, Math.cos(a) * 0.36]}><sphereGeometry args={[0.11, 10, 8]} /><Mat c={sheet} r={0.9} /></mesh>;
+        return <mesh key={i} position={[Math.sin(a) * 0.36, 0.28, Math.cos(a) * 0.36]}><sphereGeometry args={[0.11, 10, 8]} /><Mat c={sheet} r={0.9} t="cloth" /></mesh>;
       })}
       {[-1, 1].map((s) => <mesh key={s} position={[s * 0.12, 1.2, 0.295]} scale={[1, 1.5, 0.4]}><sphereGeometry args={[0.06, 10, 8]} /><Mat c={dark} r={0.4} /></mesh>)}
       <mesh position={[0, 1.02, 0.32]} scale={[1, 1.2, 0.4]}><sphereGeometry args={[0.05, 10, 8]} /><Mat c={dark} r={0.4} /></mesh>
       <mesh position={[0.06, 1.66, 0]} rotation={[0, 0, -0.22]}><coneGeometry args={[0.13, 0.32, 14]} /><Coat look={l} /></mesh>
       <mesh position={[0.1, 1.83, 0]}><sphereGeometry args={[0.04, 8, 6]} /><Mat c={P.cream} /></mesh>
-      <mesh position={[-0.37, 0.88, 0.05]} rotation={[0, 0, 0.9]}><capsuleGeometry args={[0.075, 0.14, 4, 8]} /><Mat c={sheet} r={0.9} /></mesh>
-      <Wave arm={l.arm} at={[0.32, 0.95, 0.05]} sleeve={<Mat c={sheet} r={0.9} />} hand={sheet} r={0.075} len={0.14} />
+      <mesh position={[-0.37, 0.88, 0.05]} rotation={[0, 0, 0.9]}><capsuleGeometry args={[0.075, 0.14, 4, 8]} /><Mat c={sheet} r={0.9} t="cloth" /></mesh>
+      <Wave arm={l.arm} at={[0.32, 0.95, 0.05]} sleeve={<Mat c={sheet} r={0.9} t="cloth" />} hand={sheet} r={0.075} len={0.14} />
     </group>
   );
 }
@@ -171,7 +172,7 @@ export function Ghost(l: Look) {
 /** Ordered in 1955 and still waiting: a skeleton in a cowboy hat. */
 export function Skeleton(l: Look) {
   const bone = '#ece6d6';
-  const B = <Mat c={bone} r={0.7} />;
+  const B = <Mat c="#fff6e6" r={0.7} t="bone" />;
   return (
     <>
       {[-1, 1].map((s) => (
@@ -192,8 +193,8 @@ export function Skeleton(l: Look) {
       {[-1, 1].map((s) => <mesh key={s} position={[s * 0.07, 1.54, 0.145]} scale={[1, 1.15, 0.6]}><sphereGeometry args={[0.052, 10, 8]} /><Mat c={dark} r={1} /></mesh>)}
       <mesh position={[0, 1.46, 0.17]} scale={[0.7, 1, 0.5]}><sphereGeometry args={[0.025, 8, 6]} /><Mat c={dark} r={1} /></mesh>
       {[-0.06, -0.02, 0.02, 0.06].map((x) => <mesh key={x} position={[x, 1.38, 0.127]}><boxGeometry args={[0.008, 0.06, 0.005]} /><Mat c={dark} r={1} /></mesh>)}
-      <mesh position={[0, 1.66, 0]}><cylinderGeometry args={[0.4, 0.4, 0.03, 24]} /><Mat c="#5a3a22" /></mesh>
-      <mesh position={[0, 1.76, 0]}><cylinderGeometry args={[0.17, 0.2, 0.19, 16]} /><Mat c="#5a3a22" /></mesh>
+      <mesh position={[0, 1.66, 0]}><cylinderGeometry args={[0.4, 0.4, 0.03, 24]} /><Mat c="#5a3a22" t="cloth" /></mesh>
+      <mesh position={[0, 1.76, 0]}><cylinderGeometry args={[0.17, 0.2, 0.19, 16]} /><Mat c="#5a3a22" t="cloth" /></mesh>
       <mesh position={[0, 1.685, 0]}><cylinderGeometry args={[0.205, 0.205, 0.04, 16]} /><Coat look={l} /></mesh>
       <Collar look={l} at={[0, 1.31, 0.02]} r={0.1} t={0.04} tilt={0.3} />
       <Rest at={[-0.25, 1.05, 0]} sleeve={B} r={0.028} len={0.42} tilt={0.05} />
@@ -204,7 +205,8 @@ export function Skeleton(l: Look) {
 
 /** Banana for scale: about one banana tall, in sunglasses. */
 export function Banana(l: Look) {
-  const peel = '#ffe04a', stem = '#5a4a1c';
+  const stem = '#5a4a1c';
+  const peel = <Mat c="#ffffff" r={0.5} t="peel" />;
   return (
     <>
       {[-1, 1].map((s) => (
@@ -214,9 +216,9 @@ export function Banana(l: Look) {
           <mesh position={[s * 0.09, 0.012, 0.05]}><boxGeometry args={[0.14, 0.025, 0.25]} /><Mat c={P.cream} /></mesh>
         </group>
       ))}
-      <mesh position={[0.07, 0.58, 0]} rotation={[0, 0, 0.22]}><capsuleGeometry args={[0.165, 0.3, 6, 14]} /><Mat c={peel} r={0.5} /></mesh>
-      <mesh position={[0, 0.98, 0]}><capsuleGeometry args={[0.19, 0.32, 6, 14]} /><Mat c={peel} r={0.5} /></mesh>
-      <mesh position={[0.08, 1.38, 0]} rotation={[0, 0, -0.26]}><capsuleGeometry args={[0.145, 0.26, 6, 14]} /><Mat c={peel} r={0.5} /></mesh>
+      <mesh position={[0.07, 0.58, 0]} rotation={[0, 0, 0.22]}><capsuleGeometry args={[0.165, 0.3, 6, 14]} />{peel}</mesh>
+      <mesh position={[0, 0.98, 0]}><capsuleGeometry args={[0.19, 0.32, 6, 14]} />{peel}</mesh>
+      <mesh position={[0.08, 1.38, 0]} rotation={[0, 0, -0.26]}><capsuleGeometry args={[0.145, 0.26, 6, 14]} />{peel}</mesh>
       <mesh position={[0.19, 1.68, 0]} rotation={[0, 0, -0.5]}><cylinderGeometry args={[0.03, 0.045, 0.14, 8]} /><Mat c={stem} /></mesh>
       {/* sunglasses and a grin */}
       <mesh position={[0, 1.1, 0.175]}><boxGeometry args={[0.34, 0.03, 0.03]} /><Mat c={dark} r={0.2} /></mesh>
@@ -230,8 +232,8 @@ export function Banana(l: Look) {
 
 /** A wind-up tin robot off a Saturday-morning cartoon. */
 export function TinRobot(l: Look) {
-  const tin = '#b9c0c6';
-  const T = <meshStandardMaterial color={tin} metalness={0.7} roughness={0.35} />;
+  const hammered = useSheet('hammer', 2, 2);
+  const T = <meshStandardMaterial color="#c9d0d6" map={hammered} bumpMap={hammered} bumpScale={0.8} metalness={0.7} roughness={0.35} />;
   return (
     <>
       {[-1, 1].map((s) => (
@@ -241,7 +243,7 @@ export function TinRobot(l: Look) {
           <mesh position={[s * 0.24, 1.28, 0]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.06, 0.06, 0.08, 10]} />{T}</mesh>
         </group>
       ))}
-      <mesh position={[0, 0.76, 0]}><boxGeometry args={[0.56, 0.6, 0.4]} /><meshStandardMaterial color={l.coat} metalness={0.4} roughness={0.45} emissive={l.glow ? '#6a4a00' : '#000000'} /></mesh>
+      <mesh position={[0, 0.76, 0]}><boxGeometry args={[0.56, 0.6, 0.4]} /><meshStandardMaterial color={l.coat} map={hammered} bumpMap={hammered} bumpScale={0.8} metalness={0.4} roughness={0.45} emissive={l.glow ? '#6a4a00' : '#000000'} /></mesh>
       <mesh position={[0, 0.8, 0.203]}><boxGeometry args={[0.34, 0.26, 0.02]} /><Mat c={P.cream} r={0.5} /></mesh>
       <Glow at={[-0.1, 0.86, 0.215]} r={0.03} c="#ff5a3a" /><Glow at={[0, 0.86, 0.215]} r={0.03} c={P.lamp} /><Glow at={[0.1, 0.86, 0.215]} r={0.03} c="#5cff7a" />
       <mesh position={[0, 0.74, 0.215]}><boxGeometry args={[0.24, 0.05, 0.01]} /><Mat c={dark} /></mesh>
@@ -267,31 +269,31 @@ export function Raccoon(l: Look) {
   const fur = '#9a9ca3', mask = '#26262c', pale = '#ece8de';
   return (
     <>
-      {[-1, 1].map((s) => <mesh key={s} position={[s * 0.13, 0.1, 0.03]} scale={[1, 0.7, 1.3]}><sphereGeometry args={[0.11, 10, 8]} /><Mat c={mask} r={1} /></mesh>)}
-      <mesh position={[0, 0.52, 0]}><capsuleGeometry args={[0.24, 0.34, 6, 14]} /><Mat c={fur} r={1} /></mesh>
-      <mesh position={[0, 0.5, 0.13]} scale={[0.9, 1.2, 0.75]}><sphereGeometry args={[0.2, 14, 12]} /><Mat c={pale} r={1} /></mesh>
+      {[-1, 1].map((s) => <mesh key={s} position={[s * 0.13, 0.1, 0.03]} scale={[1, 0.7, 1.3]}><sphereGeometry args={[0.11, 10, 8]} /><Mat c={mask} r={1} t="fur" /></mesh>)}
+      <mesh position={[0, 0.52, 0]}><capsuleGeometry args={[0.24, 0.34, 6, 14]} /><Mat c={fur} r={1} t="fur" /></mesh>
+      <mesh position={[0, 0.5, 0.13]} scale={[0.9, 1.2, 0.75]}><sphereGeometry args={[0.2, 14, 12]} /><Mat c={pale} r={1} t="fur" /></mesh>
       {/* the ringed tail, swept out to one side where it can be seen */}
       {Array.from({ length: 6 }, (_, i) => (
         <mesh key={i} position={[-0.22 - i * 0.065, 0.2 + i * 0.125 + (i > 3 ? 0.02 : 0), -0.14]}><sphereGeometry args={[0.125 - i * 0.007, 12, 10]} /><Mat c={i % 2 ? fur : mask} r={1} /></mesh>
       ))}
-      <mesh position={[0, 1.02, 0.03]} scale={[1.18, 0.92, 1]}><sphereGeometry args={[0.23, 18, 14]} /><Mat c={fur} r={1} /></mesh>
+      <mesh position={[0, 1.02, 0.03]} scale={[1.18, 0.92, 1]}><sphereGeometry args={[0.23, 18, 14]} /><Mat c={fur} r={1} t="fur" /></mesh>
       {[-1, 1].map((s) => (
         <group key={s}>
           {/* the bandit mask: a dark patch round each eye, swept back to the cheek */}
-          <mesh position={[s * 0.115, 1.05, 0.2]} rotation={[0, 0, s * 0.3]} scale={[1.45, 0.9, 0.6]}><sphereGeometry args={[0.08, 12, 10]} /><Mat c={mask} r={1} /></mesh>
+          <mesh position={[s * 0.115, 1.05, 0.2]} rotation={[0, 0, s * 0.3]} scale={[1.45, 0.9, 0.6]}><sphereGeometry args={[0.08, 12, 10]} /><Mat c={mask} r={1} t="fur" /></mesh>
           <Dot at={[s * 0.095, 1.06, 0.248]} r={0.027} c="#ffffff" />
           <Dot at={[s * 0.095, 1.06, 0.27]} r={0.013} />
-          <mesh position={[s * 0.1, 1.14, 0.2]} rotation={[0, 0, s * 0.3]} scale={[1.3, 0.35, 0.5]}><sphereGeometry args={[0.07, 10, 8]} /><Mat c={pale} r={1} /></mesh>
-          <mesh position={[s * 0.18, 1.23, 0]} rotation={[0, 0, s * -0.35]}><coneGeometry args={[0.08, 0.16, 8]} /><Mat c={mask} r={1} /></mesh>
-          <mesh position={[s * 0.175, 1.215, 0.035]} rotation={[0, 0, s * -0.35]}><coneGeometry args={[0.045, 0.1, 8]} /><Mat c={pale} r={1} /></mesh>
+          <mesh position={[s * 0.1, 1.14, 0.2]} rotation={[0, 0, s * 0.3]} scale={[1.3, 0.35, 0.5]}><sphereGeometry args={[0.07, 10, 8]} /><Mat c={pale} r={1} t="fur" /></mesh>
+          <mesh position={[s * 0.18, 1.23, 0]} rotation={[0, 0, s * -0.35]}><coneGeometry args={[0.08, 0.16, 8]} /><Mat c={mask} r={1} t="fur" /></mesh>
+          <mesh position={[s * 0.175, 1.215, 0.035]} rotation={[0, 0, s * -0.35]}><coneGeometry args={[0.045, 0.1, 8]} /><Mat c={pale} r={1} t="fur" /></mesh>
         </group>
       ))}
-      <mesh position={[0, 0.96, 0.2]} scale={[1, 0.8, 1.1]}><sphereGeometry args={[0.095, 12, 10]} /><Mat c={pale} r={1} /></mesh>
+      <mesh position={[0, 0.96, 0.2]} scale={[1, 0.8, 1.1]}><sphereGeometry args={[0.095, 12, 10]} /><Mat c={pale} r={1} t="fur" /></mesh>
       <Dot at={[0, 0.985, 0.305]} r={0.03} />
       <Collar look={l} at={[0, 0.82, 0.02]} r={0.19} t={0.04} tilt={-0.2} />
       <mesh position={[0, 0.74, 0.22]} rotation={[Math.PI, 0, 0]}><coneGeometry args={[0.1, 0.16, 3]} /><Coat look={l} /></mesh>
-      <Rest at={[-0.27, 0.56, 0.06]} sleeve={<Mat c={fur} r={1} />} r={0.05} len={0.2} tilt={0.3} />
-      <Wave arm={l.arm} at={[0.26, 0.66, 0.04]} sleeve={<Mat c={fur} r={1} />} hand={mask} r={0.05} len={0.2} />
+      <Rest at={[-0.27, 0.56, 0.06]} sleeve={<Mat c={fur} r={1} t="fur" />} r={0.05} len={0.2} tilt={0.3} />
+      <Wave arm={l.arm} at={[0.26, 0.66, 0.04]} sleeve={<Mat c={fur} r={1} t="fur" />} hand={mask} r={0.05} len={0.2} />
     </>
   );
 }

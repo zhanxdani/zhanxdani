@@ -23,6 +23,17 @@ export const MAT = {
   strata: '/art/mat/strata.webp',
   scrub: '/art/mat/scrub.webp',
   weed: '/art/mat/weed.webp',
+  cloth: '/art/mat/cloth.webp',
+  fur: '/art/mat/fur.webp',
+  vinyl: '/art/mat/vinyl.webp',
+  bone: '/art/mat/bone.webp',
+  peel: '/art/mat/peel.webp',
+  bag: '/art/mat/bag.webp',
+  card: '/art/mat/card.webp',
+  tread: '/art/mat/tread.webp',
+  wheel: '/art/mat/wheel.webp',
+  boxlid: '/art/mat/boxlid.webp',
+  solar: '/art/mat/solar.webp',
   sand: '/art/sand.webp',
 } as const;
 export type MatName = keyof typeof MAT;
@@ -43,6 +54,27 @@ export function useMat(name: MatName, rx = 1, ry = rx, mirror = true) {
     t.needsUpdate = true;
     return t;
   }, [base, rx, ry, mirror]);
+}
+
+const sheets = new Map<string, THREE.Texture>();
+/**
+ * The same as useMat, but one copy per sheet and scale for the whole scene. For the things that
+ * come and go (the delivery game's customers), so that a new clone is not made every time one appears.
+ */
+export function useSheet(name: MatName, rx = 1, ry = rx, mirror = true) {
+  const base = useTexture(MAT[name]);
+  const key = `${name}:${rx}:${ry}:${mirror}`;
+  let t = sheets.get(key);
+  if (!t) {
+    t = base.clone();
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.wrapS = t.wrapT = mirror ? THREE.MirroredRepeatWrapping : THREE.RepeatWrapping;
+    t.repeat.set(rx, ry);
+    t.anisotropy = 8;
+    t.needsUpdate = true;
+    sheets.set(key, t);
+  }
+  return t;
 }
 
 /** A square top-down picture of a round thing, cropped a hair inside its rim, for a circleGeometry. */

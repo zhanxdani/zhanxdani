@@ -6,7 +6,7 @@ import { P } from '../../lib/palette';
 import { aiWorkflow } from '../../content';
 import { useStore } from '../../state/store';
 import { Hoverable, chrome } from '../common';
-import { useDisc, useMat, usePicture } from '../materials';
+import { useDisc, useMat, usePicture, useSheet } from '../materials';
 import { Z } from '../layout';
 import { play } from '../../audio/sound';
 import { Pizza } from './MenuKiosk';
@@ -44,6 +44,7 @@ export function RobotChef() {
   const chest = usePicture('chest');
   const doughTop = useDisc('dough', 0.95);
   const tread = useMat('hammer', 1, 1);
+  const track = useSheet('tread', 1, 2), linen = useSheet('cloth', 3, 2);
   const [lineIdx, setLineIdx] = useState(0);
   const line = pineapple ? aiWorkflow.pineappleLine : aiWorkflow.robotLines[lineIdx % aiWorkflow.robotLines.length];
   const typed = useTyped(line, active || pineapple);
@@ -90,7 +91,7 @@ export function RobotChef() {
           {/* tracked base */}
           <mesh position={[0, 0.18, 0]}><boxGeometry args={[0.8, 0.3, 0.6]} /><meshStandardMaterial map={tread} bumpMap={tread} bumpScale={0.8} color="#8f959c" metalness={0.6} roughness={0.45} /></mesh>
           {[-0.42, 0.42].map((x) => (
-            <mesh key={x} position={[x, 0.17, 0]}><boxGeometry args={[0.1, 0.34, 0.66]} /><meshStandardMaterial color="#222" roughness={0.9} /></mesh>
+            <mesh key={x} position={[x, 0.17, 0]}><boxGeometry args={[0.1, 0.34, 0.66]} /><meshStandardMaterial color="#8a8683" map={track} bumpMap={track} bumpScale={2} roughness={0.9} /></mesh>
           ))}
           {/* torso: a chrome barrel with a tomato bib */}
           <mesh castShadow position={[0, 0.95, 0]}><cylinderGeometry args={[0.34, 0.42, 1.2, 20]} /><meshStandardMaterial {...chrome} /></mesh>
@@ -115,8 +116,8 @@ export function RobotChef() {
           <mesh position={[-0.1, 1.98, 0.26]}><sphereGeometry args={[0.045, 10, 10]} />{eyeMat(0)}</mesh>
           <mesh position={[0.1, 1.98, 0.26]}><sphereGeometry args={[0.045, 10, 10]} />{eyeMat(1)}</mesh>
           {/* a tiny chef's hat on the jar */}
-          <mesh position={[0, 2.28, 0]}><cylinderGeometry args={[0.16, 0.14, 0.1, 16]} /><meshStandardMaterial color={P.cream} /></mesh>
-          <mesh position={[0, 2.4, 0]}><sphereGeometry args={[0.17, 12, 10]} /><meshStandardMaterial color={P.cream} /></mesh>
+          <mesh position={[0, 2.28, 0]}><cylinderGeometry args={[0.16, 0.14, 0.1, 16]} /><meshStandardMaterial color={P.cream} map={linen} bumpMap={linen} bumpScale={1} roughness={0.9} /></mesh>
+          <mesh position={[0, 2.4, 0]}><sphereGeometry args={[0.17, 12, 10]} /><meshStandardMaterial color={P.cream} map={linen} bumpMap={linen} bumpScale={1} roughness={0.9} /></mesh>
           {/* antennae */}
           <group ref={antenna} position={[0.18, 2.2, 0]} rotation={[0, 0, 0]}>
             <mesh position={[0, 0.15, 0]} rotation={[0, 0, -0.3]}><cylinderGeometry args={[0.01, 0.01, 0.35, 6]} /><meshStandardMaterial {...chrome} /></mesh>

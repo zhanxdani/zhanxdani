@@ -6,7 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { P } from '../../lib/palette';
 import { useStore } from '../../state/store';
 import { PICKUP, run, tick } from '../../game/delivery';
-import { MAT } from '../materials';
+import { MAT, usePicture, useSheet } from '../materials';
 import { floorY, walker } from '../walk/walk';
 import { Figure } from './Figures';
 
@@ -35,7 +35,7 @@ function Beam({ color, height = 20 }: { color: string; height?: number }) {
  * game/delivery.ts; this ticks them and draws what they say.
  */
 export function DeliveryGame() {
-  const emblem = useTexture('/art/emblem.webp');
+  const boxTop = usePicture('boxlid'), kraft = useSheet('card', 1, 1);
   const weedTex = useTexture(MAT.weed, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; });
   const weedGeo = useMemo(() => mergeGeometries([0, 1, 2].map((i) => {
     const card = new THREE.PlaneGeometry(1.15, 1.15);
@@ -48,7 +48,7 @@ export function DeliveryGame() {
   const customer = useRef<THREE.Group>(null), customerBeam = useRef<THREE.Group>(null), star = useRef<THREE.Mesh>(null);
   const arm = useRef<THREE.Group>(null);
   const kind = useStore((s) => s.game.kind), hue = useStore((s) => s.game.hue), gold = useStore((s) => s.game.gold);
-  const carried = useRef<THREE.Group>(null), lid = useRef<THREE.MeshStandardMaterial>(null);
+  const carried = useRef<THREE.Group>(null), lid = useRef<THREE.MeshStandardMaterial>(null), lidTop = useRef<THREE.MeshStandardMaterial>(null);
   const weeds = useRef<(THREE.Mesh | null)[]>([]);
   const shown = useRef<object | null>(null);
 
@@ -92,7 +92,9 @@ export function DeliveryGame() {
         const h = walker.heading, p = walker.pos;
         carried.current.position.set(p.x - Math.sin(h) * 0.29, p.y + walker.air + 1.42, p.z - Math.cos(h) * 0.29);
         carried.current.rotation.y = h;
-        lid.current?.emissive.setRGB(1, 0.42, 0.08).multiplyScalar(1.6 * Math.max(0, run.heat / o.hot));
+        const glow = Math.max(0, run.heat / o.hot);
+        lid.current?.emissive.setRGB(1, 0.42, 0.08).multiplyScalar(1.6 * glow);
+        lidTop.current?.emissive.setRGB(1, 0.42, 0.08).multiplyScalar(0.45 * glow);
       }
     }
 
@@ -111,8 +113,8 @@ export function DeliveryGame() {
       <group ref={pickup} position={[PICKUP[0], 0, PICKUP[1]]} visible={false}>
         <group ref={pickupBeam}><Beam color={P.lampHot} height={9} /></group>
         <group ref={tray}>
-          <mesh><boxGeometry args={[0.56, 0.07, 0.56]} /><meshStandardMaterial color="#e9d6ae" roughness={0.8} emissive={P.lamp} emissiveIntensity={0.35} /></mesh>
-          <mesh position={[0, 0.037, 0]} rotation={[-Math.PI / 2, 0, 0]}><circleGeometry args={[0.2, 24]} /><meshBasicMaterial map={emblem} transparent toneMapped={false} /></mesh>
+          <mesh><boxGeometry args={[0.56, 0.07, 0.56]} /><meshStandardMaterial color="#f2dcb8" map={kraft} roughness={0.8} emissive={P.lamp} emissiveIntensity={0.35} /></mesh>
+          <mesh position={[0, 0.0355, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.56, 0.56]} /><meshStandardMaterial color="#e6d8c4" map={boxTop} roughness={0.8} emissive={P.lamp} emissiveMap={boxTop} emissiveIntensity={0.18} /></mesh>
         </group>
       </group>
 
@@ -126,7 +128,8 @@ export function DeliveryGame() {
       </group>
 
       <group ref={carried} visible={false}>
-        <mesh><boxGeometry args={[0.44, 0.06, 0.44]} /><meshStandardMaterial ref={lid} color="#e9d6ae" roughness={0.8} /></mesh>
+        <mesh><boxGeometry args={[0.44, 0.06, 0.44]} /><meshStandardMaterial ref={lid} color="#f2dcb8" map={kraft} roughness={0.8} /></mesh>
+        <mesh position={[0, 0.0305, 0]} rotation={[-Math.PI / 2, 0, 0]}><planeGeometry args={[0.44, 0.44]} /><meshStandardMaterial ref={lidTop} color="#dccbb4" map={boxTop} emissiveMap={boxTop} roughness={0.8} /></mesh>
       </group>
 
       {Array.from({ length: MAX_WEEDS }, (_, i) => (

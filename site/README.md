@@ -247,10 +247,19 @@ and converted to WebP. No stock or third-party images are used.
 | `mat/road.webp` | the two-lane highway, tiled along its length | Higgsfield |
 | `mat/strata.webp` | red sandstone for the buttes and the boulders | Higgsfield |
 | `mat/scrub.webp`, `mat/weed.webp` | sagebrush and tumbleweed cut-outs (transparent WebP, keyed from a black background) | Higgsfield |
+| `mat/cloth.webp`, `mat/fur.webp` | woven twill and short fur, near-white so a material's colour tints them: the courier's jumpsuit, the customers' clothes, hats, hair, beards and coats, the robot's hat | Higgsfield |
+| `mat/vinyl.webp` | tuck-and-roll upholstery (also near-white): the car's bench, the scooter's seat | Higgsfield |
+| `mat/bone.webp`, `mat/peel.webp` | the skeleton customer; the banana customer | Higgsfield |
+| `mat/bag.webp` | quilted nylon of the courier's pizza bag | Higgsfield |
+| `mat/tread.webp`, `mat/wheel.webp` | tyre tread (car, scooter, tyre stack, the robot's tracks); the car wheel's face: whitewall and chrome hub cap | Higgsfield |
+| `mat/card.webp`, `mat/boxlid.webp` | kraft cardboard and the printed lid of the pizza boxes in the delivery game | Higgsfield |
+| `mat/solar.webp` | the cells of the roof's solar panels | Higgsfield |
 
 The sheets are mapped in `src/scene/materials.tsx`. `useMat(name, repeatX, repeatY)` returns a
 tiling copy of a sheet (mirrored repeats hide the joins), and `TiledBox` lays a box's UVs out in
-metres so a sheet keeps one scale on every face.
+metres so a sheet keeps one scale on every face. `useSheet` is the same with one shared copy per
+sheet and scale, for things that come and go (the delivery game's customers). The near-white
+sheets double as their own bump map, which is what gives cloth and fur their nap in the low sun.
 
 A product's poster is set by `art` / `artAlt` in `src/content.ts` and its pizza by `pizza`
 (the shipped products default to `public/art/pizza-<id>.webp`, new ones to the house pizza).

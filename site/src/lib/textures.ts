@@ -245,22 +245,3 @@ export function highwayShield(top: string, number: string) {
   return t;
 }
 
-/** The face of a solar panel: dark cells between silver busbars. */
-export function solarCells() {
-  return make('solar', 256, (ctx) => {
-    ctx.fillStyle = '#c8ccd0';
-    ctx.fillRect(0, 0, 256, 256);
-    for (let y = 0; y < 4; y++) {
-      for (let x = 0; x < 4; x++) {
-        const g = ctx.createLinearGradient(x * 64, y * 64, x * 64 + 64, y * 64 + 64);
-        g.addColorStop(0, '#16263f');
-        g.addColorStop(1, '#0d1626');
-        ctx.fillStyle = g;
-        ctx.fillRect(x * 64 + 3, y * 64 + 3, 58, 58);
-        ctx.fillStyle = 'rgba(200, 210, 220, 0.35)';
-        ctx.fillRect(x * 64 + 21, y * 64 + 3, 1.5, 58);
-        ctx.fillRect(x * 64 + 42, y * 64 + 3, 1.5, 58);
-      }
-    }
-  });
-}

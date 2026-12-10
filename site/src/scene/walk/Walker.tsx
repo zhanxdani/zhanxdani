@@ -4,6 +4,7 @@ import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { P } from '../../lib/palette';
 import { useStore } from '../../state/store';
+import { TiledBox, useSheet } from '../materials';
 import { SPEED, clearance, floorY, indoors, input, nearZone, resolve, walker } from './walk';
 
 const WALK = SPEED.walk, RUN = SPEED.run, JUMP = 4.4, GRAVITY = 13;
@@ -34,7 +35,8 @@ function blob() {
  */
 function Courier({ legL, legR, armL, armR, body }: Record<'legL' | 'legR' | 'armL' | 'armR' | 'body', React.RefObject<THREE.Group | null>>) {
   const emblem = useTexture('/art/emblem.webp');
-  const suit = { color: P.tomato, roughness: 0.62 };
+  const cloth = useSheet('cloth', 3, 2), bag = useSheet('bag', 1, 1, false);
+  const suit = { color: P.tomato, roughness: 0.72, map: cloth, bumpMap: cloth, bumpScale: 1 };
   const trim = { color: P.cream, roughness: 0.5 };
   const limb = (ref: React.RefObject<THREE.Group | null>, x: number) => (
     <group ref={ref} position={[x, 0.86, 0]}>
@@ -67,7 +69,7 @@ function Courier({ legL, legR, armL, armR, body }: Record<'legL' | 'legR' | 'arm
       <mesh position={[0.13, 1.93, -0.04]} rotation={[0, 0, -0.25]}><cylinderGeometry args={[0.005, 0.007, 0.2, 6]} /><meshStandardMaterial color={P.chrome} metalness={0.9} roughness={0.3} /></mesh>
       <mesh position={[0.157, 2.03, -0.04]}><sphereGeometry args={[0.026, 10, 8]} /><meshStandardMaterial color={P.lampHot} emissive={P.lamp} emissiveIntensity={2.2} toneMapped={false} /></mesh>
       {/* the insulated pizza bag */}
-      <mesh castShadow position={[0, 1.2, -0.3]}><boxGeometry args={[0.4, 0.4, 0.2]} /><meshStandardMaterial color={P.mustard} roughness={0.75} /></mesh>
+      <TiledBox castShadow position={[0, 1.2, -0.3]} size={[0.4, 0.4, 0.2]} tile={0.4}><meshStandardMaterial map={bag} bumpMap={bag} bumpScale={1.2} roughness={0.6} /></TiledBox>
       <mesh position={[0, 1.2, -0.402]} rotation={[0, Math.PI, 0]}><circleGeometry args={[0.13, 28]} /><meshStandardMaterial map={emblem} transparent roughness={0.6} /></mesh>
       <mesh position={[0, 1.405, -0.3]}><boxGeometry args={[0.41, 0.02, 0.21]} /><meshStandardMaterial color={P.tomato} roughness={0.6} /></mesh>
     </group>

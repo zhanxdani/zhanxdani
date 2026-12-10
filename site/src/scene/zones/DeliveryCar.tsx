@@ -8,6 +8,7 @@ import { person } from '../../content';
 import { useStore } from '../../state/store';
 import { Hoverable, chrome, useGlow } from '../common';
 import { Z } from '../layout';
+import { TiledBox, useDisc, useSheet } from '../materials';
 import { play } from '../../audio/sound';
 
 /** Overall width of the body, door skin to door skin. */
@@ -53,13 +54,14 @@ function finGeometry() {
 }
 
 function Wheel({ x, side }: { x: number; side: 1 | -1 }) {
+  const tread = useSheet('tread', 5, 2), face = useDisc('wheel', 0.875);
   return (
     <group position={[x, 0.33, side * 0.7]}>
-      <mesh><torusGeometry args={[0.23, 0.1, 12, 26]} /><meshStandardMaterial color="#1b1a1c" roughness={0.92} /></mesh>
-      {/* whitewall, hub cap and its dome */}
-      <mesh position={[0, 0, side * 0.085]} rotation={[0, side > 0 ? 0 : Math.PI, 0]}><ringGeometry args={[0.165, 0.255, 28]} /><meshStandardMaterial color="#efe6d2" roughness={0.75} /></mesh>
-      <mesh rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.165, 0.165, 0.17, 20]} /><meshStandardMaterial {...chrome} /></mesh>
-      <mesh position={[0, 0, side * 0.085]} scale={[1, 1, 0.45]}><sphereGeometry args={[0.09, 14, 10]} /><meshStandardMaterial {...chrome} /></mesh>
+      {/* the tyre is squeezed a little narrower than it is tall, so its face stands proud of the sidewall */}
+      <mesh scale={[1, 1, 0.72]}><torusGeometry args={[0.23, 0.1, 12, 26]} /><meshStandardMaterial color="#8a8683" map={tread} bumpMap={tread} bumpScale={2} roughness={0.92} /></mesh>
+      {/* the wheel's face is a picture: whitewall, chrome hub cap; a dome over the middle gives it a real glint */}
+      <mesh position={[0, 0, side * 0.076]} rotation={[0, side > 0 ? 0 : Math.PI, 0]}><circleGeometry args={[0.289, 32]} /><meshStandardMaterial map={face} roughness={0.4} metalness={0.25} /></mesh>
+      <mesh position={[0, 0, side * 0.076]} scale={[1, 1, 0.4]}><sphereGeometry args={[0.05, 14, 10]} /><meshStandardMaterial {...chrome} /></mesh>
     </group>
   );
 }
@@ -96,6 +98,7 @@ export function DeliveryCar() {
     }
   });
 
+  const vinyl = useSheet('vinyl', 1, 1, false), kraft = useSheet('card', 1, 1);
   const paint = { color: '#c22a22', roughness: 0.34, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.12 };
   return (
     <group position={[Z.delivery.x, 0, Z.delivery.z]} rotation={[0, CAR_TURN, 0]}>
@@ -127,8 +130,9 @@ export function DeliveryCar() {
         <mesh position={[1.95, 0.87, 0]} rotation={[0, 0, -Math.PI / 2 - 0.15]}><coneGeometry args={[0.035, 0.26, 10]} /><meshStandardMaterial {...chrome} /></mesh>
         {/* the cockpit: a dark tub, a two-tone bench, the dash and the wheel */}
         <mesh position={[-0.12, 0.868, 0]}><boxGeometry args={[1.34, 0.02, WIDE - 0.3]} /><meshStandardMaterial color="#231712" roughness={0.95} /></mesh>
-        <mesh position={[-0.3, 0.94, 0]}><boxGeometry args={[0.52, 0.14, WIDE - 0.4]} /><meshStandardMaterial color={P.cream} roughness={0.6} /></mesh>
-        <mesh position={[-0.62, 1.06, 0]} rotation={[0, 0, 0.16]}><boxGeometry args={[0.16, 0.4, WIDE - 0.4]} /><meshStandardMaterial color={P.cream} roughness={0.6} /></mesh>
+        {/* the bench is laid out sideways and turned, so the pleats run front to back on the cushion */}
+        <TiledBox position={[-0.3, 0.94, 0]} rotation={[0, Math.PI / 2, 0]} size={[WIDE - 0.4, 0.14, 0.52]} tile={[0.93, 0.52]}><meshStandardMaterial color={P.cream} map={vinyl} bumpMap={vinyl} bumpScale={2} roughness={0.5} /></TiledBox>
+        <TiledBox position={[-0.62, 1.06, 0]} rotation={[0, 0, 0.16]} size={[0.16, 0.4, WIDE - 0.4]} tile={[0.93, 0.8]}><meshStandardMaterial color={P.cream} map={vinyl} bumpMap={vinyl} bumpScale={2} roughness={0.5} /></TiledBox>
         <mesh position={[-0.655, 1.27, 0]} rotation={[0, 0, 0.16]}><boxGeometry args={[0.18, 0.05, WIDE - 0.38]} /><meshStandardMaterial color={P.tomato} roughness={0.5} /></mesh>
         <mesh position={[0.5, 0.93, 0]}><boxGeometry args={[0.16, 0.12, WIDE - 0.34]} /><meshStandardMaterial color={P.tomato} roughness={0.45} /></mesh>
         <mesh position={[0.3, 1.04, 0.36]} rotation={[0, Math.PI / 2, 0.35]}><torusGeometry args={[0.16, 0.016, 8, 24]} /><meshStandardMaterial color={P.cream} roughness={0.5} /></mesh>
@@ -143,7 +147,7 @@ export function DeliveryCar() {
         <mesh position={[-1.55, 1.3, 0.55]} rotation={[0, 0, 0.12]}><cylinderGeometry args={[0.005, 0.008, 0.95, 6]} /><meshStandardMaterial {...chrome} /></mesh>
         {/* the pizza box on the hood: hinged on the windscreen side, so it opens toward whoever walks up */}
         <group position={[1.32, 0.955, 0]} rotation={[0, Math.PI / 2, 0]}>
-          <mesh><boxGeometry args={[0.5, 0.12, 0.5]} /><meshStandardMaterial color="#caa36d" roughness={0.9} /></mesh>
+          <mesh><boxGeometry args={[0.5, 0.12, 0.5]} /><meshStandardMaterial color="#f2dcb8" map={kraft} roughness={0.9} /></mesh>
           <mesh position={[0, 0, 0.251]}><planeGeometry args={[0.48, 0.1]} /><meshStandardMaterial color="#b58d55" /></mesh>
           <group position={[0, 0.06, -0.25]}>
             <mesh ref={lid} position={[0, 0, 0.25]}>

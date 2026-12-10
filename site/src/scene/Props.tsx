@@ -2,8 +2,8 @@ import { useMemo } from 'react';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { P } from '../lib/palette';
-import { highwayShield, rust, solarCells, textPlate } from '../lib/textures';
-import { TiledBox, useMat, usePicture } from './materials';
+import { highwayShield, rust, textPlate } from '../lib/textures';
+import { TiledBox, useMat, usePicture, useSheet } from './materials';
 import { rng } from './terrain';
 
 /** A 55-gallon drum: two rolled hoops, a rim, a recessed lid. */
@@ -24,6 +24,7 @@ function Drum({ position, color, turn = 0, tilt = 0, worn }: { position: [number
 
 /** Bald tyres, stacked and leaning: every desert lot has a pile. */
 function Tyres({ position }: { position: [number, number, number] }) {
+  const tread = useSheet('tread', 5, 2);
   const geo = useMemo(() => {
     const tyre = () => new THREE.TorusGeometry(0.27, 0.115, 10, 22).rotateX(Math.PI / 2);
     return mergeGeometries([
@@ -34,7 +35,7 @@ function Tyres({ position }: { position: [number, number, number] }) {
       new THREE.TorusGeometry(0.27, 0.115, 10, 22).rotateY(0.5).rotateZ(0.32).translate(0.62, 0.36, 0.1),
     ])!;
   }, []);
-  return <mesh geometry={geo} position={position}><meshStandardMaterial color="#232124" roughness={0.95} /></mesh>;
+  return <mesh geometry={geo} position={position}><meshStandardMaterial color="#8a8683" map={tread} bumpMap={tread} bumpScale={2} roughness={0.95} /></mesh>;
 }
 
 /** Slatted shipping crates with a stencil on the front one. */
@@ -129,7 +130,7 @@ function OpenBoard({ position, turn = 0 }: { position: [number, number, number];
 
 /** Two panels on the roof, tipped toward the evening sun: the reactor has a backup. */
 function Solar({ position }: { position: [number, number, number] }) {
-  const cells = useMemo(() => solarCells(), []);
+  const cells = useSheet('solar', 0.75, 0.5, false);
   return (
     <group position={position} rotation={[-0.16, 0.25, 0.42]}>
       {[-0.56, 0.56].map((z) => (

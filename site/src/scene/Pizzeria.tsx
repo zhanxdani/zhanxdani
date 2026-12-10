@@ -27,6 +27,7 @@ import { HoloPizza } from './ambient/HoloPizza';
 import { DustDevil, FlyingScooter, Tumbleweed, Steam, PizzaRain } from './ambient/Ambient';
 import { Dust } from './Atmosphere';
 import { NightLife } from './ambient/NightLife';
+import { CarBeams } from './zones/CarBeams';
 import { Traffic } from './ambient/Traffic';
 import { Birds } from './ambient/Birds';
 import { Mirage } from './ambient/Mirage';
@@ -105,6 +106,7 @@ export function Pizzeria() {
       <PizzaRain />
       <Dust />
       <NightLife />
+      <CarBeams />
       <Traffic />
       <Birds />
       <Mirage />

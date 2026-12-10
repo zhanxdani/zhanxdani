@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // Small things the lamps, the dust and the headlamps share: one beam shader and two soft textures.
 
@@ -68,4 +69,16 @@ export function poolTexture() {
   ctx.fillRect(0, 0, 128, 128);
   poolTex = new THREE.CanvasTexture(c);
   return poolTex;
+}
+
+/** Two headlamp beams as one geometry: cones lying along +x from `x`, at height `y`, `half` apart either side. */
+export function beamGeometry(x: number, y: number, half: number, length: number, radius: number) {
+  return mergeGeometries([1, -1].map((side) => {
+    const g = new THREE.CylinderGeometry(0.06, radius, length, 20, 1, true);
+    // the cone is built standing on its mouth: laid down with its apex at the lamp, dipped toward the road
+    g.translate(0, -length / 2, 0);
+    g.rotateZ(Math.PI / 2 - 0.05);
+    g.translate(x, y, side * half);
+    return g;
+  }))!;
 }

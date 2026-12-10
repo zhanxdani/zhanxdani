@@ -1,47 +1,66 @@
-import { useMemo, useRef } from 'react';
-import { useFrame } from '@react-three/fiber';
+import { useEffect, useRef } from 'react';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { P } from '../../lib/palette';
 import { powerAt } from '../../lib/power';
 import { useStore } from '../../state/store';
-import { BEAM } from '../fx';
-import { LightPool } from '../common';
+import { BEAM, beamGeometry, poolTexture } from '../fx';
 import { day } from '../daylight';
 
-/** Two headlamp beams as one geometry: cones lying along +x from `x`, at height `y`, `half` apart either side. */
-export function beamGeometry(x: number, y: number, half: number, length: number, radius: number) {
-  return mergeGeometries([1, -1].map((side) => {
-    const g = new THREE.CylinderGeometry(0.06, radius, length, 20, 1, true);
-    // the cone is built standing on its mouth: laid down with its apex at the lamp, dipped toward the road
-    g.translate(0, -length / 2, 0);
-    g.rotateZ(Math.PI / 2 - 0.05);
-    g.translate(x, y, side * half);
-    return g;
-  }))!;
+/** Where the delivery car's headlamps are, in the car's own frame (nose along +x), and how far they reach. */
+const LAMP = { x: 2.2, y: 0.7, half: 0.58, reach: 6.5 };
+/** The car's place in the power-on sequence. */
+const OFFSET = 2.4;
+
+/** The beams and the pool of light ahead of them, as one group in the car's frame. */
+function makeRig() {
+  const beam = new THREE.Mesh(
+    beamGeometry(LAMP.x, LAMP.y, LAMP.half, LAMP.reach, 0.95),
+    new THREE.ShaderMaterial({ vertexShader: BEAM.vertex, fragmentShader: BEAM.fragment, uniforms: { uColor: { value: new THREE.Color(P.lampHot) }, uPower: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }),
+  );
+  beam.renderOrder = 3;
+  const pool = new THREE.Mesh(
+    new THREE.PlaneGeometry(LAMP.reach * 1.25, 3.6),
+    new THREE.MeshBasicMaterial({ map: poolTexture(), color: P.lampHot, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }),
+  );
+  pool.rotation.x = -Math.PI / 2;
+  pool.position.set(LAMP.x + LAMP.reach * 0.55, 0.035, 0);
+  pool.renderOrder = 2;
+  const group = new THREE.Group();
+  group.add(beam, pool);
+  group.visible = false;
+  group.userData.noCast = true;
+  return { group, beam, pool };
 }
 
 /**
- * Headlamps after dark, for a car whose nose points along +x: the two beams in the dusty air and
- * the light they throw on the ground ahead. No light source: by day there is nothing to draw.
+ * The delivery car's headlamps after dark: two beams in the dusty air and the light they throw on
+ * the ground ahead. No light source, and by day there is nothing to draw. The beams are hung on
+ * the car's own group, found by the name its hover target carries, so they go wherever the car
+ * goes without the car's model knowing about them.
  */
-export function CarBeams({ x = 2.2, y = 0.7, half = 0.58, reach = 6.5, offset = 2.4 }: { x?: number; y?: number; half?: number; reach?: number; offset?: number }) {
-  const mat = useRef<THREE.ShaderMaterial>(null);
-  const mesh = useRef<THREE.Mesh>(null);
+export function CarBeams() {
+  const scene = useThree((s) => s.scene);
   const reduced = useStore((s) => s.reducedMotion);
-  const geo = useMemo(() => beamGeometry(x, y, half, reach, 0.95), [x, y, half, reach]);
-  const uniforms = useMemo(() => ({ uColor: { value: new THREE.Color(P.lampHot) }, uPower: { value: 0 } }), []);
+  const rig = useRef<ReturnType<typeof makeRig> | null>(null);
+  useEffect(() => {
+    const r = (rig.current = makeRig());
+    return () => {
+      rig.current = null;
+      r.group.removeFromParent();
+      r.beam.geometry.dispose(); r.beam.material.dispose();
+      r.pool.geometry.dispose(); r.pool.material.dispose();
+    };
+  }, []);
   useFrame(() => {
-    const p = powerAt(useStore.getState().powerT, offset, 0.5, reduced) * day.night;
-    if (mesh.current) mesh.current.visible = p > 0.01;
-    if (mat.current) mat.current.uniforms.uPower.value = p * 0.34;
+    if (!rig.current) return;
+    const { group, beam, pool } = rig.current;
+    // the car mounts when it mounts: look for it until it is there
+    if (!group.parent) scene.getObjectByName('delivery')?.parent?.add(group);
+    const p = powerAt(useStore.getState().powerT, OFFSET, 0.5, reduced) * day.night;
+    group.visible = p > 0.01;
+    beam.material.uniforms.uPower.value = p * 0.34;
+    pool.material.opacity = p * 0.22;
   });
-  return (
-    <group userData={{ noCast: true }}>
-      <mesh ref={mesh} geometry={geo} renderOrder={3} visible={false}>
-        <shaderMaterial ref={mat} vertexShader={BEAM.vertex} fragmentShader={BEAM.fragment} uniforms={uniforms} transparent depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} />
-      </mesh>
-      <LightPool dark position={[x + reach * 0.55, 0.035, 0]} size={[reach * 1.25, 3.6]} strength={0.55} offset={offset} color={P.lampHot} />
-    </group>
-  );
+  return null;
 }

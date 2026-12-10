@@ -96,7 +96,6 @@ src/
   state/store.ts           zustand store: phase, zone, easter-egg flags, walk mode, the game's score sheet
   game/delivery.ts         Half-Life Delivery: the rules, the order generator, the record and found files (localStorage)
   audio/sound.ts           Howler: loops, one-shots, mute (M), auto-mute on hidden tab
-  audio/jukebox.ts         the jukebox's records and the cross-fade from one to the next
   experience/
     Experience.tsx         <Canvas>, post-processing (bloom, vignette, grain, aberration)
     CameraRig.tsx          OrbitControls limits + GSAP camera flights between zones; stands down in walk mode
@@ -115,7 +114,7 @@ src/
     Desert.tsx             everything beyond the lot: sand and dunes, highway, buttes, rocks, scrub, telephone line, radio mast
     wires.ts               where the telephone poles stand and how the wires hang (the birds sit on them)
     Atmosphere.tsx         light cones under the lamps and dust in the lamp light
-    fx.ts                  what the lamps share: the beam shader, the soft dot and the pool-of-light textures
+    fx.ts                  what the lamps share: the beam shader, headlamp cones, the soft dot and the pool-of-light textures
     Billboard.tsx          Atomo the chef mascot (painted artwork) + slogan
     Signpost.tsx           main navigation: one tin plate per zone
     Ground.tsx             packed-dirt lot with tyre tracks, instanced cacti, "Next pizza: 300 miles" sign, street lamp, festoons
@@ -133,20 +132,22 @@ src/
     zones/                 MenuKiosk, ReactorOven, RobotChef, DataLab, TvAbout, DeliveryCar (DeliveryScooter.tsx holds the scooter model)
     zones/kitchen.ts       the kitchen's clock: where the cook is in a round, how hot the oven runs, whether a pizza is served
     zones/Patrons.tsx      two of the sixteen customers on the counter stools while no shift is running
-    zones/Jukebox.tsx      the jukebox by the back wall: click it (or press J) for the next record
+    zones/Jukebox.tsx      the jukebox by the back wall: click it (or press J) for the next record; the records
+                           and the cross-fade between them are in audio/jukebox.ts
     zones/Wisps.tsx        steam: over the served pizza, the oven's stack and its window
-    zones/CarBeams.tsx     the delivery car's headlamp beams after dark
+    zones/CarBeams.tsx     the delivery car's headlamp beams after dark, hung on the car's group at run time
     ambient/Ambient.tsx    HoloPizza, FlyingScooter, tumbleweeds on four runs, the dust devil, Steam, PizzaRain
     ambient/Traffic.tsx    the highway's traffic: a sedan, a pickup and a freight truck of the period, headlamps at night
+    ambient/highway.ts     what is on the highway just now, for the birds
     ambient/Birds.tsx      birds on the telephone wire that take off when a truck goes by, and a few circling by day
     ambient/Mirage.tsx     heat shimmer over the asphalt (a shader on one plane)
     ambient/NightLife.tsx  moths round the lamps and fireflies at the rim of the lot
   ui/
     Loader.tsx             reactor warm-up gauge + "PULL TO START" lever (unlocks audio)
     Hud.tsx                name card, nav, back, mute, toast, landing glitch, phone sheet
-    TimeUi.tsx             the clock: four hours to pick from and a switch that lets the day run (one pill on phones)
     WalkUi.tsx             walk mode's keys, toggle, "open" prompt and the thumb stick for touch screens
     GameUi.tsx             the game's HUD: shift clock, score, streak, warmth bar, arrow to the next stop, golden file card, summary
+    TimeUi.tsx             the clock: four hours to pick from and a switch that lets the day run (one pill on phones)
     panels/                CRT info panels per zone (drei <Html> in the scene on desktop)
   cv/CvPage.tsx            the plain CV route
   easter/                  Konami overload, "pineapple", console greeting, #debug lil-gui
@@ -180,11 +181,11 @@ GSAP (camera flights) · Howler.js (sound) · lil-gui (`#debug`) · zustand · r
   lose footing and a quarter of the warmth. Every third customer is a golden one: triple points, and
   they hand over a line from the CV (a stat, a story, a product). `Esc` quits; an open zone pauses
   the clock. The record and the files found are kept in the browser's `localStorage`.
+- `M` toggles sound. Sound mutes itself when the tab is hidden.
 - `T` or the clock under "Skip to plain CV": golden hour, dusk, night, dawn. Picking an hour holds
   it; the ▶ button lets the day run again. On phones the clock is one pill that steps to the next hour.
   `?time=night` (or `dusk`, `dawn`, `golden`) opens the scene at that hour and keeps it there.
 - Click the jukebox by the back wall, or press `J`: the next of four records.
-- `M` toggles sound. Sound mutes itself when the tab is hidden.
 - Konami code (↑↑↓↓←→←→BA): reactor overload, siren, pizza rain, then "Reactor stable. Pizza saved."
 - Type `pineapple`: a pineapple pizza appears and the robot comments.
 - Click the flaky letter on the marquee five times: it burns out, gets fixed, "Bug fixed ✅".
@@ -309,13 +310,15 @@ The operator console uploads both: it crops a poster to 1024×768 and a pizza to
 
 Every sound is synthesized by `scripts/gen-sounds.mjs` (reactor hum, neon buzz, Geiger clicks,
 switch, whoosh, TV power-on, siren, glitch, pops, and a 16-second 50s-style diner loop).
+No third-party samples are used, so there is nothing to license. Fonts are VT323, Monoton,
+Righteous and IBM Plex Mono, all under the SIL Open Font License (`public/fonts/OFL.txt`).
+
 The jukebox's other three records come from `scripts/gen-tunes.mjs`, which `gen-sounds.mjs` runs
 and which can be run alone: a boogie shuffle, a slow dance and a twist, 22 to 27 seconds each,
 written as notes in the script and played by synthesized instruments (a plucked string, an
 electric piano, a bass, a crooning lead, brushes, a kick). They are our own tunes, not arrangements of existing
 songs. `audio/jukebox.ts` lists the four records and cross-fades between them; a record is
-downloaded the first time it is put on. No third-party samples are used, so there is nothing to license. Fonts are VT323, Monoton,
-Righteous and IBM Plex Mono, all under the SIL Open Font License (`public/fonts/OFL.txt`).
+downloaded the first time it is put on.
 
 ## Deploy
 

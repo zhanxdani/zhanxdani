@@ -93,6 +93,7 @@ export function Hoverable({ hid: id, onActivate, children, disabled, glow, ...re
   return (
     <group
       ref={group}
+      name={id}
       {...rest}
       onPointerOver={(e) => {
         if (disabled) return;

@@ -41,7 +41,10 @@ export function NightLife() {
       const a = -0.5 + rand() * 4.1, r = 10.5 + rand() * 6.5;
       return { x: Math.cos(a) * r, z: Math.sin(a) * r * 0.82 + 2, y: 0.35 + rand() * 1.3, ph: rand() * 6.28, rate: 0.5 + rand() * 0.7 };
     });
-    return { moth, fly, mothPos: new Float32Array(M * 3), flyPos: new Float32Array(F * 3), flyCol: new Float32Array(F * 3) };
+    const buffer = (n: number) => new THREE.BufferAttribute(new Float32Array(n * 3), 3);
+    const mothGeo = new THREE.BufferGeometry().setAttribute('position', buffer(M));
+    const flyGeo = new THREE.BufferGeometry().setAttribute('position', buffer(F)).setAttribute('color', buffer(F));
+    return { moth, fly, mothGeo, flyGeo };
   }, [M, F]);
   const amber = useMemo(() => new THREE.Color('#ffc861'), []);
 
@@ -53,7 +56,12 @@ export function NightLife() {
     if (flies.current) flies.current.visible = show;
     if (!show) return;
     const t = reduced ? 0 : clock.elapsedTime;
-    const { moth, fly, mothPos, flyPos, flyCol } = data;
+    if (!moths.current || !flies.current) return;
+    const { moth, fly } = data;
+    // the points' own buffers, reached through the meshes
+    const mothAt = moths.current.geometry.attributes.position as THREE.BufferAttribute, mothPos = mothAt.array as Float32Array;
+    const flyAt = flies.current.geometry.attributes.position as THREE.BufferAttribute, flyPos = flyAt.array as Float32Array;
+    const flyTint = flies.current.geometry.attributes.color as THREE.BufferAttribute, flyCol = flyTint.array as Float32Array;
     for (let i = 0; i < M; i++) {
       const m = moth[i], L = LAMPS[m.lamp];
       // a wobbling, tilted loop that keeps closing in on the bulb and being thrown back out
@@ -71,23 +79,17 @@ export function NightLife() {
       const glow = reduced ? 0.7 : Math.pow(Math.max(0, Math.sin(t * f.rate * 1.4 + f.ph)), 3);
       flyCol[i * 3] = amber.r * glow; flyCol[i * 3 + 1] = amber.g * glow; flyCol[i * 3 + 2] = amber.b * glow;
     }
-    if (moths.current) moths.current.geometry.attributes.position.needsUpdate = true;
-    if (flies.current) { flies.current.geometry.attributes.position.needsUpdate = true; flies.current.geometry.attributes.color.needsUpdate = true; }
+    mothAt.needsUpdate = flyAt.needsUpdate = flyTint.needsUpdate = true;
     if (mothMat.current) mothMat.current.opacity = Math.min(1, dark * 1.6) * on * 0.85;
     if (flyMat.current) flyMat.current.opacity = Math.max(0, dark * 1.5 - 0.5) * on;
   });
 
   return (
     <group userData={{ noCast: true }}>
-      <points ref={moths} frustumCulled={false} visible={false} renderOrder={4}>
-        <bufferGeometry><bufferAttribute attach="attributes-position" args={[data.mothPos, 3]} /></bufferGeometry>
+      <points ref={moths} geometry={data.mothGeo} frustumCulled={false} visible={false} renderOrder={4}>
         <pointsMaterial ref={mothMat} map={tex} color={P.lampHot} size={0.085} sizeAttenuation transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
       </points>
-      <points ref={flies} frustumCulled={false} visible={false} renderOrder={4}>
-        <bufferGeometry>
-          <bufferAttribute attach="attributes-position" args={[data.flyPos, 3]} />
-          <bufferAttribute attach="attributes-color" args={[data.flyCol, 3]} />
-        </bufferGeometry>
+      <points ref={flies} geometry={data.flyGeo} frustumCulled={false} visible={false} renderOrder={4}>
         <pointsMaterial ref={flyMat} map={tex} vertexColors size={0.16} sizeAttenuation transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
       </points>
     </group>

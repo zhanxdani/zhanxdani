@@ -6,7 +6,7 @@ import { useStore } from '../../state/store';
 import { day } from '../daylight';
 import { WIRES, wireCurve } from '../wires';
 import { rng } from '../terrain';
-import { traffic } from './Traffic';
+import { traffic } from './highway';
 
 /** A bird with its beak along +z: a body, a head, a beak and a tail in one small geometry. */
 function birdGeometry() {
@@ -31,6 +31,10 @@ const SPAN = 1;
 const FLIGHT = 9;
 
 type Bird = { perch: THREE.Vector3; yaw: number; delay: number; wide: number; high: number; out: number; ph: number };
+
+/** Scratch objects for laying out one bird and its wings. */
+const o = new THREE.Object3D(), w = new THREE.Object3D(), m = new THREE.Matrix4(), p = new THREE.Vector3(), q = new THREE.Vector3();
+o.rotation.order = 'YXZ';
 
 /**
  * Birds: a row of them on the telephone wire beside the lot, which takes off when a freight
@@ -61,14 +65,11 @@ export function Birds() {
   }, [N, HIGH]);
   // when the flock last took off, and when it will next do so of its own accord
   const state = useRef({ since: 1e9, next: 26 });
-  const tmp = useMemo(() => ({ o: new THREE.Object3D(), w: new THREE.Object3D(), m: new THREE.Matrix4(), p: new THREE.Vector3(), q: new THREE.Vector3() }), []);
 
   useFrame(({ clock }, delta) => {
     const bm = bodies.current, wm = wings.current;
     if (!bm || !wm) return;
     const dt = Math.min(delta, 0.1), t = clock.elapsedTime;
-    const { o, w, m, p, q } = tmp;
-    o.rotation.order = 'YXZ';
     const st = state.current;
     const lit = useStore.getState().powerT > 4;
     if (!reduced && lit) {

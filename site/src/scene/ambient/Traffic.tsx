@@ -4,11 +4,11 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { P } from '../../lib/palette';
 import { useStore } from '../../state/store';
-import { BEAM, poolTexture } from '../fx';
+import { BEAM, beamGeometry, poolTexture } from '../fx';
+import { traffic } from './highway';
 import { day } from '../daylight';
 import { ROAD, roadPoint } from '../terrain';
 import { walker } from '../walk/walk';
-import { beamGeometry } from '../zones/CarBeams';
 
 /**
  * The highway's traffic: now and then a sedan, a pickup or a freight truck comes down the road,
@@ -116,9 +116,6 @@ const LANE = 1.65;
 /** They come into being beyond the near end and are gone in the haze past the far one. */
 const FROM = -16, TO = LENGTH + 8;
 
-/** What is on the road just now, for whatever else wants to know (the birds on the wire do). */
-export const traffic = [0, 1].map(() => ({ on: false, x: 0, z: 0, big: false }));
-
 const DIRS = [1, -1] as const;
 type Slot = { dir: 1 | -1; on: boolean; u: number; v: number; cruise: number; wait: number; kind: number };
 
@@ -129,24 +126,31 @@ const SLOTS: Slot[] = [
 ];
 if (import.meta.env.DEV) (window as unknown as { __traffic: Slot[] }).__traffic = SLOTS;
 
+type Livery = ReturnType<typeof makeLivery>;
+const makeLivery = () => ({
+  trim: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.15 }),
+  paints: [0, 1].map(() => new THREE.MeshStandardMaterial({ roughness: 0.42, metalness: 0.3 })),
+  head: new THREE.MeshBasicMaterial({ color: P.lampHot, toneMapped: false }),
+  tail: new THREE.MeshBasicMaterial({ color: '#ff2a1a', toneMapped: false }),
+  beam: new THREE.ShaderMaterial({ vertexShader: BEAM.vertex, fragmentShader: BEAM.fragment, uniforms: { uColor: { value: new THREE.Color(P.lampHot) }, uPower: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }),
+  pool: new THREE.MeshBasicMaterial({ map: poolTexture(), color: P.lampHot, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }),
+  hot: new THREE.Color(P.lampHot), red: new THREE.Color('#ff2a1a'),
+});
+let made: Livery | null = null;
+/** The paint and the lamps every vehicle shares, made once: the frame loop dims and lights them by the hour. */
+const livery = () => (made ??= makeLivery());
+
 export function Traffic() {
   const reduced = useStore((s) => s.reducedMotion);
   const models = useMemo<Record<Kind, Model>>(() => ({ sedan: sedan(), pickup: pickup(), truck: truck() }), []);
   const groups = useRef<(THREE.Group | null)[]>([]);
-  const shared = useMemo(() => ({
-    trim: new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6, metalness: 0.15 }),
-    paints: [0, 1].map(() => new THREE.MeshStandardMaterial({ roughness: 0.42, metalness: 0.3 })),
-    head: new THREE.MeshBasicMaterial({ color: P.lampHot, toneMapped: false }),
-    tail: new THREE.MeshBasicMaterial({ color: '#ff2a1a', toneMapped: false }),
-    beam: new THREE.ShaderMaterial({ vertexShader: BEAM.vertex, fragmentShader: BEAM.fragment, uniforms: { uColor: { value: new THREE.Color(P.lampHot) }, uPower: { value: 0 } }, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide }),
-    pool: new THREE.MeshBasicMaterial({ map: poolTexture(), color: P.lampHot, transparent: true, opacity: 0, depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false }),
-    hot: new THREE.Color(P.lampHot), red: new THREE.Color('#ff2a1a'),
-  }), []);
+  const mats = useMemo(() => livery(), []);
   useFrame(({ clock }, delta) => {
     const dt = Math.min(delta, 0.1);
     const s = useStore.getState();
     const running = s.phase === 'scene' && s.powerT > 5 && !reduced;
     const dark = Math.min(1, day.night * 1.6);
+    const shared = livery();
     shared.head.color.copy(shared.hot).multiplyScalar(0.5 + 2.6 * dark);
     shared.tail.color.copy(shared.red).multiplyScalar(0.35 + 1.5 * dark);
     shared.beam.uniforms.uPower.value = dark * 0.3;
@@ -198,12 +202,12 @@ export function Traffic() {
             const m = models[k];
             return (
               <group key={k} visible={false}>
-                <mesh geometry={m.paint} material={shared.paints[i]} />
-                <mesh geometry={m.trim} material={shared.trim} />
-                <mesh geometry={m.head} material={shared.head} />
-                <mesh geometry={m.tail} material={shared.tail} />
-                <mesh geometry={m.beam} material={shared.beam} renderOrder={3} />
-                <mesh position={[m.nose + 5.4, 0.035, 0]} rotation={[-Math.PI / 2, 0, 0]} material={shared.pool} renderOrder={2}><planeGeometry args={[12, 4.4]} /></mesh>
+                <mesh geometry={m.paint} material={mats.paints[i]} />
+                <mesh geometry={m.trim} material={mats.trim} />
+                <mesh geometry={m.head} material={mats.head} />
+                <mesh geometry={m.tail} material={mats.tail} />
+                <mesh geometry={m.beam} material={mats.beam} renderOrder={3} />
+                <mesh position={[m.nose + 5.4, 0.035, 0]} rotation={[-Math.PI / 2, 0, 0]} material={mats.pool} renderOrder={2}><planeGeometry args={[12, 4.4]} /></mesh>
               </group>
             );
           })}

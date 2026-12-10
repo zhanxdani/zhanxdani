@@ -11,7 +11,7 @@ import { Hoverable, chrome } from '../common';
 import { useSheet } from '../materials';
 
 /** Where the machine stands: against the back wall, between the cook and the lab bench. */
-export const JUKEBOX: [number, number, number] = [1.85, 0, -2.2];
+const JUKEBOX: [number, number, number] = [1.85, 0, -2.2];
 
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 

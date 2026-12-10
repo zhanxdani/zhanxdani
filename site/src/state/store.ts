@@ -15,8 +15,10 @@ export type Game = {
   bestCombo: number;
   deliveries: number;
   carrying: boolean;
-  /** Who the current order is for, and whether it is a golden one. */
+  /** Who the current order is for, which figure and colours they are drawn with, and whether it is a golden one. */
   customer: string;
+  kind: number;
+  hue: number;
   gold: boolean;
   best: number;
   newBest: boolean;
@@ -86,7 +88,7 @@ export const useStore = create<State>((set, get) => ({
   admin: typeof window !== 'undefined' && window.location.hash === '#operator',
   walk: false,
   near: null,
-  game: { status: 'idle', score: 0, combo: 0, bestCombo: 0, deliveries: 0, carrying: false, customer: '', gold: false, best: 0, newBest: false, found: [], fact: null, known: 0, flash: null, atPickup: false },
+  game: { status: 'idle', score: 0, combo: 0, bestCombo: 0, deliveries: 0, carrying: false, customer: '', kind: 0, hue: 0, gold: false, best: 0, newBest: false, found: [], fact: null, known: 0, flash: null, atPickup: false },
   viewedPizzas: [],
   selectedPizza: null,
   overload: false,

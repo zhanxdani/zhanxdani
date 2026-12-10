@@ -17,7 +17,7 @@ const START_CLOCK = 35, MAX_CLOCK = 60;
 const REACH_PICKUP = 1.3, REACH_CUSTOMER = 1.5, WEED_R = 0.9;
 const KEY = 'zp-delivery';
 
-export type Order = { x: number; z: number; name: string; gold: boolean; par: number; hot: number; hue: number };
+export type Order = { x: number; z: number; name: string; kind: number; gold: boolean; par: number; hot: number; hue: number };
 export type Weed = { x: number; z: number; vx: number; vz: number; life: number; cool: number; turn: number };
 
 /** The frame-by-frame state. Not reactive: the scene and the HUD read it every frame. */
@@ -30,13 +30,22 @@ export const run = {
   order: null as Order | null,
   n: 0,
   angle: 0,
+  kind: -1,
   weeds: [] as Weed[],
   weedIn: 0,
   beep: 0,
   atPickup: false,
 };
 
-const NAMES = ['Sheriff Gamma', 'Mrs. Fission', 'Dr. Isotope', 'Trucker Neutron', 'Miss Geiger', 'Old Man Quark', 'Deputy Proton', 'Madame Curium', 'Ranger Photon', 'Cousin Muon', 'Aunt Tritium', 'Professor Half-Life'];
+/** The regulars, by the figure they are drawn as (scene/game/Figures.tsx keeps the same order). */
+export const REGULARS: string[][] = [
+  ['Sheriff Gamma', 'Deputy Proton', 'Ranger Photon'],
+  ['Mrs. Fission', 'Miss Geiger', 'Madame Curium', 'Aunt Tritium'],
+  ['Dr. Isotope', 'Professor Half-Life'],
+  ['Trucker Neutron', 'Cousin Muon'],
+  ['Old Man Quark', 'Grandpa Boson'],
+  ['Tourist Zorp', 'Visitor Blip'],
+];
 
 const real = (s: string) => s.trim().length > 0 && !/TODO/i.test(s);
 /** Everything a golden order can hand over, drawn from the same content the zones show. */
@@ -85,9 +94,13 @@ function makeOrder(n: number): Order {
   }
   run.angle = a;
   const par = Math.hypot(x - PICKUP[0], z - PICKUP[1]) / SPEED.run;
+  // never the same kind of customer twice running
+  let kind = Math.floor(Math.random() * REGULARS.length);
+  if (kind === run.kind) kind = (kind + 1 + Math.floor(Math.random() * (REGULARS.length - 1))) % REGULARS.length;
+  run.kind = kind;
   return {
-    x, z, par,
-    name: NAMES[Math.floor(Math.random() * NAMES.length)],
+    x, z, par, kind,
+    name: REGULARS[kind][Math.floor(Math.random() * REGULARS[kind].length)],
     gold: n % 3 === 2,
     // how long the pizza stays warm: generous at first, then barely more than a clean run
     hot: par * Math.max(1.12, 1.9 - 0.07 * n) + 2,
@@ -105,7 +118,7 @@ export function start() {
   walker.sprint = true;
   walker.stun = 0;
   s.set({ walk: true, zone: null, selectedPizza: null });
-  patch({ status: 'playing', score: 0, combo: 0, bestCombo: 0, deliveries: 0, carrying: false, customer: run.order.name, gold: run.order.gold, newBest: false, found: [], fact: null, flash: null, atPickup: false });
+  patch({ status: 'playing', score: 0, combo: 0, bestCombo: 0, deliveries: 0, carrying: false, customer: run.order.name, kind: run.order.kind, hue: run.order.hue, gold: run.order.gold, newBest: false, found: [], fact: null, flash: null, atPickup: false });
   play('switch');
 }
 
@@ -160,7 +173,7 @@ function deliver() {
   run.order = makeOrder(run.n);
   patch({
     score: g.score + points, combo, bestCombo: Math.max(g.bestCombo, combo), deliveries: run.n, carrying: false,
-    customer: run.order.name, gold: run.order.gold, found, known: saved.facts.length, ...(fact ? { fact } : {}),
+    customer: run.order.name, kind: run.order.kind, hue: run.order.hue, gold: run.order.gold, found, known: saved.facts.length, ...(fact ? { fact } : {}),
   });
   flash(hot ? `+${points}${combo > 1 ? `  ×${combo}` : ''}  ·  +${Math.round(bonus)}s` : `Cold pizza  +${points}  ·  +${Math.round(bonus)}s`, o.gold && hot ? 'gold' : hot ? 'good' : 'bad');
   play('ding', o.gold ? 1.35 : 1);

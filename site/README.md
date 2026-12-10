@@ -112,6 +112,7 @@ src/
     materials.tsx          generated material sheets: useMat (tiling), useDisc, usePicture, TiledBox
     walk/                  walk mode: walk.ts (courier state, colliders, zone reach), Walker.tsx (the courier, its walk cycle, the follow camera)
     game/DeliveryGame.tsx  the game in the scene: pickup spot, customers under a beam, the carried box, tumbleweeds
+    game/Figures.tsx       the customers: sheriff, lady, scientist, trucker, prospector, out-of-town visitor
     zones/                 MenuKiosk, ReactorOven, RobotChef, DataLab, TvAbout, DeliveryCar (DeliveryScooter.tsx holds the scooter model)
     ambient/               HoloPizza, FlyingScooter, Tumbleweed, Steam, PizzaRain
   ui/
@@ -145,7 +146,7 @@ GSAP (camera flights) · Howler.js (sound) · lil-gui (`#debug`) · zustand · r
   and once more leaves walk mode. On touch screens a thumb stick and a jump button appear.
 - "Play delivery", or `E` on the glowing spot in front of the diner while walking: **Half-Life
   Delivery**. Take a pizza from the spot, run it to the customer under the beam, come back for the
-  next. The shift clock starts at 35 s; every delivery pays some back, a smaller share each round,
+  next. There are six kinds of customer, never the same kind twice running. The shift clock starts at 35 s; every delivery pays some back, a smaller share each round,
   and customers stand further out each round. The bar under the score is the pizza's warmth: the
   warmer it arrives the more it scores, hot deliveries in a row build a streak multiplier (up to ×9),
   a cold one resets it and pays half the time. Tumbleweeds roll across the run: hop them (`Space`) or

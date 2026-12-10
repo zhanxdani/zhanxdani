@@ -8,9 +8,9 @@ import { useStore } from '../../state/store';
 import { PICKUP, run, tick } from '../../game/delivery';
 import { MAT } from '../materials';
 import { floorY, walker } from '../walk/walk';
+import { Figure } from './Figures';
 
 const MAX_WEEDS = 7;
-const COATS = ['#3f8f86', '#c9762c', '#6a4c93', '#2f6f9f', '#8a9a3a'];
 const GOLD = '#ffcf4a';
 
 /** A column of light that marks where to go, bright enough to find from across the desert. */
@@ -29,25 +29,9 @@ function Beam({ color, height = 20 }: { color: string; height?: number }) {
   );
 }
 
-/** A customer out in the desert: a poncho, a wide hat and an arm waving the courier over. */
-function Customer({ coat, hat, arm }: { coat: React.RefObject<THREE.MeshStandardMaterial | null>; hat: React.RefObject<THREE.MeshStandardMaterial | null>; arm: React.RefObject<THREE.Group | null> }) {
-  return (
-    <>
-      <mesh position={[0, 0.62, 0]}><coneGeometry args={[0.42, 1.2, 16]} /><meshStandardMaterial ref={coat} color={COATS[0]} roughness={0.85} /></mesh>
-      <mesh position={[0, 0.12, 0.1]}><boxGeometry args={[0.4, 0.2, 0.4]} /><meshStandardMaterial color="#3a2418" roughness={0.9} /></mesh>
-      <mesh position={[0, 1.36, 0]}><sphereGeometry args={[0.2, 18, 14]} /><meshStandardMaterial color="#e2b48c" roughness={0.7} /></mesh>
-      <mesh position={[0, 1.52, 0]}><cylinderGeometry args={[0.46, 0.46, 0.03, 24]} /><meshStandardMaterial ref={hat} color={P.cream} roughness={0.8} /></mesh>
-      <mesh position={[0, 1.61, 0]}><cylinderGeometry args={[0.17, 0.2, 0.17, 16]} /><meshStandardMaterial color={P.cream} roughness={0.8} /></mesh>
-      <group ref={arm} position={[0.3, 1.12, 0]}>
-        <mesh position={[0, 0.26, 0]}><capsuleGeometry args={[0.055, 0.42, 4, 8]} /><meshStandardMaterial color="#e2b48c" roughness={0.7} /></mesh>
-      </group>
-    </>
-  );
-}
-
 /**
  * The delivery game in the scene: the pickup spot outside the diner, the customer under a beam,
- * the box on the courier's bag, and the tumbleweeds that roll across the run. The rules are in
+ * (one of the regulars in Figures.tsx), the box on the courier's bag, and the tumbleweeds that roll across the run. The rules are in
  * game/delivery.ts; this ticks them and draws what they say.
  */
 export function DeliveryGame() {
@@ -62,7 +46,8 @@ export function DeliveryGame() {
 
   const pickup = useRef<THREE.Group>(null), pickupBeam = useRef<THREE.Group>(null), tray = useRef<THREE.Group>(null);
   const customer = useRef<THREE.Group>(null), customerBeam = useRef<THREE.Group>(null), star = useRef<THREE.Mesh>(null);
-  const coat = useRef<THREE.MeshStandardMaterial>(null), hat = useRef<THREE.MeshStandardMaterial>(null), arm = useRef<THREE.Group>(null);
+  const arm = useRef<THREE.Group>(null);
+  const kind = useStore((s) => s.game.kind), hue = useStore((s) => s.game.hue), gold = useStore((s) => s.game.gold);
   const carried = useRef<THREE.Group>(null), lid = useRef<THREE.MeshStandardMaterial>(null);
   const weeds = useRef<(THREE.Mesh | null)[]>([]);
   const shown = useRef<object | null>(null);
@@ -92,9 +77,6 @@ export function DeliveryGame() {
         if (shown.current !== o) {
           shown.current = o;
           customer.current.position.set(o.x, floorY(o.x, o.z), o.z);
-          coat.current?.color.set(o.gold ? GOLD : COATS[o.hue]);
-          hat.current?.color.set(o.gold ? '#fff0b8' : P.cream);
-          coat.current?.emissive.set(o.gold ? '#6a4a00' : '#000000');
         }
         customer.current.rotation.y = Math.atan2(walker.pos.x - o.x, walker.pos.z - o.z);
         if (arm.current) arm.current.rotation.z = -0.5 + Math.sin(t * 7) * 0.45;
@@ -135,7 +117,7 @@ export function DeliveryGame() {
       </group>
 
       <group ref={customer} visible={false}>
-        <Customer coat={coat} hat={hat} arm={arm} />
+        <Figure kind={kind} hue={hue} gold={gold} arm={arm} />
         <group ref={customerBeam}><Beam color={P.lamp} /></group>
         <mesh ref={star} position={[0, 2.25, 0]}>
           <octahedronGeometry args={[0.2, 0]} />

@@ -1,0 +1,196 @@
+import * as THREE from 'three';
+import { products, type ZoneId } from '../../content';
+import { Z } from '../layout';
+import { CACTI, LOT_R, groundY } from '../terrain';
+
+/**
+ * Walk mode: the shared, non-reactive state of the courier (where it stands, where the
+ * follow camera sits) and what the visitor is pressing. The scene and the HUD both read it
+ * every frame, so it lives outside React.
+ */
+export const START: [number, number, number] = [0, 0, 8];
+export const walker = {
+  pos: new THREE.Vector3(...START),
+  /** Turn about y; the model faces +z at 0. */
+  heading: Math.PI,
+  /** The point the follow camera looks at, eased. Camera flights to and from a zone start and end on it. */
+  look: new THREE.Vector3(START[0], 1.3, START[2]),
+  /** Follow camera: turn about the courier, elevation, distance. */
+  yaw: 0,
+  pitch: 0.3,
+  dist: 6,
+  /** Set when the courier has moved, so the sun's shadow map is drawn again. */
+  dirty: false,
+  /** Set when the courier appears, so its meshes are enrolled as shadow casters. */
+  remark: false,
+  /** Height above the ground while hopping. */
+  air: 0,
+  /** Seconds of stumbling left: the delivery game trips the courier on tumbleweeds. */
+  stun: 0,
+  /** In the delivery game the touch stick runs at full tilt, since a phone has no Shift. */
+  sprint: false,
+};
+
+/** Metres a second. */
+export const SPEED = { walk: 3.3, run: 5.8 };
+
+export const input = {
+  keys: new Set<string>(),
+  /** Touch stick, each axis -1..1 (x right, y forward). */
+  jx: 0,
+  jy: 0,
+  jump: false,
+};
+
+export const WALK_R = 33;
+const BODY = 0.3;
+
+type Circle = [x: number, z: number, r: number];
+type Capsule = [ax: number, az: number, bx: number, bz: number, r: number];
+
+const kioskHalf = (products.length * 0.72 + 0.5) / 2 - 0.45;
+// the car stands at Z.delivery, turned -0.9 rad: nose toward (0.62, 0.78)
+const carDir: [number, number] = [Math.cos(0.9), Math.sin(0.9)];
+
+/** The two buttes within walking distance: the courier, the follow camera and the game's customers all keep off them. */
+export const BUTTES: Circle[] = [[-32, -23, 8.2], [27, -27, 6.6]];
+
+const CIRCLES: Circle[] = [
+  [Z.reactor.x, Z.reactor.z, 1.05],
+  [Z.chef.x, Z.chef.z, 0.5],
+  [Z.about.x, Z.about.z, 0.55],
+  // stools, front columns
+  [-2.4, 1.7, 0.25], [-1.3, 1.7, 0.25], [-0.2, 1.7, 0.25],
+  [-4.0, 2.9, 0.16], [4.0, 2.9, 0.16],
+  // signpost, street lamp pole, billboard posts, road sign, highway shield, sandwich board
+  [-6.3, 3.6, 0.4], [8.5, 6.5, 0.2], [10.49, 0.36, 0.16], [8.04, -1.71, 0.16], [9.5, -6, 0.14], [-11.2, 9.6, 0.12], [2.5, 5.9, 0.45],
+  // drums, tyres, crates
+  [-5.75, 0.3, 0.32], [-6.45, -0.1, 0.32], [-5.95, -0.75, 0.32], [-7.9, 1.3, 0.42], [-7.3, 1.4, 0.3], [8.3, 1.9, 0.62], [9.15, 1.55, 0.45],
+  ...BUTTES,
+  ...CACTI.map(([x, z, s]): Circle => [x, z, 0.42 * s]),
+];
+
+const CAPSULES: Capsule[] = [
+  // diner walls: back, left, right
+  [-4.3, -2.7, 4.3, -2.7, 0.14], [-4.2, -2.8, -4.2, 2.8, 0.14], [4.2, -2.8, 4.2, 2.8, 0.14],
+  // counter (the stools stand off its front edge)
+  [-2.9, 0.8, 0.9, 0.8, 0.46],
+  // lab bench along the right wall
+  [3.6, -1.9, 3.6, 0.3, 0.5],
+  // menu kiosk
+  [Z.menu.x - kioskHalf, Z.menu.z, Z.menu.x + kioskHalf, Z.menu.z, 0.52],
+  // the car, bumper to bumper
+  [Z.delivery.x - carDir[0] * 1.45, Z.delivery.z - carDir[1] * 1.45, Z.delivery.x + carDir[0] * 1.45, Z.delivery.z + carDir[1] * 1.45, 0.88],
+  // ranch fence
+  [-13.6, 3.2, -9.4, -10.6, 0.12],
+];
+
+/** Pushes a point out of everything solid, and keeps it inside the walkable desert. */
+export function resolve(p: THREE.Vector3) {
+  for (let pass = 0; pass < 2; pass++) {
+    for (const [x, z, r] of CIRCLES) {
+      const dx = p.x - x, dz = p.z - z, min = r + BODY;
+      const d2 = dx * dx + dz * dz;
+      if (d2 >= min * min) continue;
+      const d = Math.sqrt(d2) || 1e-4;
+      p.x = x + (dx / d) * min;
+      p.z = z + (dz / d) * min;
+    }
+    for (const [ax, az, bx, bz, r] of CAPSULES) {
+      const ex = bx - ax, ez = bz - az;
+      const t = Math.min(1, Math.max(0, ((p.x - ax) * ex + (p.z - az) * ez) / (ex * ex + ez * ez)));
+      const cx = ax + ex * t, cz = az + ez * t;
+      const dx = p.x - cx, dz = p.z - cz, min = r + BODY;
+      const d2 = dx * dx + dz * dz;
+      if (d2 >= min * min) continue;
+      const d = Math.sqrt(d2) || 1e-4;
+      p.x = cx + (dx / d) * min;
+      p.z = cz + (dz / d) * min;
+    }
+  }
+  const r = Math.hypot(p.x, p.z);
+  if (r > WALK_R) { p.x *= WALK_R / r; p.z *= WALK_R / r; }
+}
+
+/** Height of whatever is underfoot: the lot and the diner floor are level, the sand is not. */
+export function floorY(x: number, z: number) {
+  const g = groundY(x, z);
+  return Math.hypot(x, z) < LOT_R ? Math.max(0, g) : g;
+}
+
+/** True under the diner's roof, where the camera has to come in close. */
+export const indoors = (x: number, z: number) => Math.abs(x) < 4.2 && z > -2.7 && z < 3.4;
+
+/** Where a visitor stands to use each zone, and from how far the prompt shows. */
+const REACH: [ZoneId, number, number, number][] = [
+  ['menu', Z.menu.x, Z.menu.z + 1.2, 2.7],
+  ['reactor', -2.4, 1.2, 2.1],
+  ['chef', 0.4, 1.0, 1.9],
+  ['datalab', 2.9, -0.6, 2.0],
+  ['about', Z.about.x, Z.about.z + 0.4, 1.4],
+  ['delivery', Z.delivery.x + carDir[0] * 1.6, Z.delivery.z + carDir[1] * 1.6, 3.0],
+];
+
+/** The zone the courier is standing at, if any: the one it is deepest inside the reach of. */
+export function nearZone(x: number, z: number): ZoneId | null {
+  let best: ZoneId | null = null, score = 1;
+  for (const [id, zx, zz, r] of REACH) {
+    const k = Math.hypot(x - zx, z - zz) / r;
+    if (k < score) { score = k; best = id; }
+  }
+  return best;
+}
+
+// what the follow camera must not pass through: the roof slab (a tilted plane) and the three walls
+const ROOF_N = new THREE.Vector3(0, Math.cos(0.16), -Math.sin(0.16));
+const ROOF_C = new THREE.Vector3(0, 3.42, 0.4);
+const WALLS: [min: [number, number, number], max: [number, number, number]][] = [
+  [[-4.34, 0, -2.84], [4.34, 3.25, -2.56]],
+  [[-4.34, 0, -2.84], [-4.06, 3.25, 2.84]],
+  [[4.06, 0, -2.84], [4.34, 3.25, 2.84]],
+];
+const seg = new THREE.Vector3();
+
+/**
+ * How far along the line from the courier to where the camera wants to be it can go
+ * before something solid is in the way, as a fraction of that line.
+ */
+export function clearance(from: THREE.Vector3, to: THREE.Vector3) {
+  let t = 1;
+  seg.subVectors(to, from);
+  const s0 = ROOF_N.dot(from) - ROOF_N.dot(ROOF_C), s1 = ROOF_N.dot(to) - ROOF_N.dot(ROOF_C);
+  if (s0 < 0 && s1 > -0.25) {
+    // stop a hand's width under the slab, if that point is under the slab at all
+    const k = (-0.25 - s0) / (s1 - s0);
+    const x = from.x + seg.x * k, z = from.z + seg.z * k;
+    if (Math.abs(x) < 5.3 && z > -3.3 && z < 4.1) t = Math.min(t, Math.max(0, k));
+  }
+  for (const [min, max] of WALLS) {
+    let t0 = 0, t1 = 1, hit = true;
+    for (let i = 0; i < 3; i++) {
+      const o = from.getComponent(i), d = seg.getComponent(i);
+      if (Math.abs(d) < 1e-6) { if (o < min[i] || o > max[i]) { hit = false; break; } continue; }
+      let a = (min[i] - o) / d, b = (max[i] - o) / d;
+      if (a > b) [a, b] = [b, a];
+      t0 = Math.max(t0, a); t1 = Math.min(t1, b);
+      if (t0 > t1) { hit = false; break; }
+    }
+    if (hit && t0 > 0) t = Math.min(t, t0 - 0.04);
+  }
+  // the buttes, as upright cylinders: where the line first crosses one
+  const a = seg.x * seg.x + seg.z * seg.z;
+  if (a > 1e-6) for (const [x, z, r] of BUTTES) {
+    const ox = from.x - x, oz = from.z - z, rr = r + 0.4;
+    const b = ox * seg.x + oz * seg.z, c = ox * ox + oz * oz - rr * rr;
+    // hard up against the rock: the camera may back away from it, never into it
+    if (c < 0) { if (b < 0) t = 0; continue; }
+    const disc = b * b - a * c;
+    if (disc <= 0) continue;
+    const k = (-b - Math.sqrt(disc)) / a;
+    if (k > 0 && k < t) t = k - 0.03;
+  }
+  return Math.max(0.14, t);
+}
+
+declare global { interface Window { __walker: typeof walker } }
+if (typeof window !== 'undefined') window.__walker = walker;

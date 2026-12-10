@@ -1,0 +1,78 @@
+import { useEffect, useState } from 'react';
+import { useStore } from '../state/store';
+import { person, zones } from '../content';
+import { toggleMute } from '../audio/sound';
+import { Crt } from './panels/Crt';
+import { CONTENT } from './panels/ZonePanels';
+import { WalkUi } from './WalkUi';
+import { GameUi } from './GameUi';
+
+/** Everything on top of the canvas: name card, nav, back, sound, toast, the landing glitch, the phone panel. */
+export function Hud() {
+  const phase = useStore((s) => s.phase);
+  const zone = useStore((s) => s.zone);
+  const setZone = useStore((s) => s.setZone);
+  const soundOn = useStore((s) => s.soundOn);
+  const toast = useStore((s) => s.toast);
+  const mobile = useStore((s) => s.mobile);
+  const glitchAt = useStore((s) => s.glitchAt);
+  const reduced = useStore((s) => s.reducedMotion);
+  const walk = useStore((s) => s.walk);
+  const playing = useStore((s) => s.game.status === 'playing');
+  const [glitch, setGlitch] = useState(false);
+
+  useEffect(() => {
+    if (!glitchAt || reduced) return;
+    setGlitch(true);
+    const t = window.setTimeout(() => setGlitch(false), 320);
+    return () => window.clearTimeout(t);
+  }, [glitchAt, reduced]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (e.key.toLowerCase() === 'm' && !e.metaKey && !e.ctrlKey && !(t && /^(INPUT|TEXTAREA)$/.test(t.tagName))) toggleMute();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const inScene = phase === 'scene' || phase === 'entering';
+  const Content = zone ? CONTENT[zone] : null;
+  const title = zone ? zones.find((z) => z.id === zone)!.label : '';
+
+  return (
+    <div className={`hud ${inScene ? 'show' : ''} ${mobile && zone ? 'sheet-open' : ''} ${walk && !zone ? 'walking' : ''} ${playing && !zone ? 'playing' : ''}`}>
+      <a className="skip" href="/cv">Skip to plain CV →</a>
+      <div className="card">
+        <img className="card-badge" src="/art/emblem.webp" alt="" width={44} height={44} />
+        <div className="card-name">{person.name} <span className="dim">· {person.nickname}</span></div>
+        <div className="card-title">{person.title}</div>
+        <div className="card-meta">{person.location} · <a href={person.links.github} target="_blank" rel="noreferrer">GitHub</a> · <a href="/cv">CV</a> · <a href={person.links.cvPdf} download>PDF</a></div>
+      </div>
+      <nav className="nav" aria-label="Zones">
+        {zones.map((z) => (
+          <button key={z.id} className={zone === z.id ? 'on' : ''} onClick={() => setZone(zone === z.id ? null : z.id)} title={z.hint}>{z.label}</button>
+        ))}
+      </nav>
+      <div className="corner">
+        {zone && <button className="pill" onClick={() => setZone(null)}>◀ Back</button>}
+        <button className="pill" onClick={toggleMute} aria-pressed={soundOn} title="Toggle sound (M)">{soundOn ? '🔊 Sound' : '🔇 Muted'}</button>
+      </div>
+      {mobile && zone && Content && (
+        <div className="sheet">
+          <Crt title={title} tone={zone === 'reactor' ? 'green' : 'amber'} onBack={() => setZone(null)}><Content key={zone} /></Crt>
+        </div>
+      )}
+      {toast && <div className="toast" role="status">{toast}</div>}
+      {glitch && <div className="glitch" aria-hidden />}
+      <WalkUi />
+      <GameUi />
+      <p className="hint">{playing && !zone
+        ? 'Pizza from the diner to the beam · Shift to run · Space to hop tumbleweeds · Esc to quit'
+        : walk && !zone
+        ? 'WASD or arrows to walk · Shift to run · Space to hop · drag to look · E to open · Esc to stop'
+        : 'Drag to look around · click the signpost · G to walk around · Esc to go back'}</p>
+    </div>
+  );
+}

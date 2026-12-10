@@ -1,0 +1,63 @@
+import { useEffect } from 'react';
+import { useStore } from '../state/store';
+import { sceneText, person } from '../content';
+import { play, sounds } from '../audio/sound';
+
+const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
+
+/** Keyboard easter eggs: the Konami code (reactor overload) and typing "pineapple". */
+export function useEasterEggs() {
+  useEffect(() => {
+    let k = 0;
+    let typed = '';
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
+      const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
+      k = key === KONAMI[k] ? k + 1 : key === KONAMI[0] ? 1 : 0;
+      if (k === KONAMI.length) { k = 0; overload(); }
+      if (e.key.length === 1) {
+        typed = (typed + e.key.toLowerCase()).slice(-9);
+        if (typed === 'pineapple') { typed = ''; pineapple(); }
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+}
+
+function overload() {
+  const s = useStore.getState();
+  if (s.overload) return;
+  s.set({ overload: true });
+  if (s.soundOn) { sounds.siren.play(); sounds.melody.volume(0.05); }
+  window.setTimeout(() => {
+    useStore.getState().set({ overload: false });
+    sounds.siren.stop();
+    sounds.melody.volume(0.22);
+    play('switch');
+    useStore.getState().toast$(sceneText.stable, 4000);
+  }, 6500);
+}
+
+function pineapple() {
+  const s = useStore.getState();
+  s.set({ pineapple: true });
+  play('ding', 0.8);
+  window.setTimeout(() => useStore.getState().set({ pineapple: false }), 9000);
+}
+
+/** A note for curious developers in the browser console. */
+export function consoleGreeting() {
+  const art = `
+        _.-"""""-._
+      .'  ${'\u2022'}  o   ${'\u2022'} '.        ${'\u2022'}  ${'\u2022'}
+     /  o  (@)   o   \\     ${'\u2022'} (o) ${'\u2022'}   Zhantonio's Pizza
+    |  ${'\u2022'}   / \\  o  ${'\u2022'}  |       ${'\u2022'}  ${'\u2022'}     atomic-powered since 1955
+     \\  o   \\_/   o  /
+      '._   o  ${'\u2022'}   _.'
+         '-.....-'
+`;
+  console.log(`%c${art}`, 'color:#5cff7a;font-family:monospace;');
+  console.log(`%cHey dev 👋 Want to see how this was built? → ${person.links.github}`, 'color:#ffb356;font-size:14px;font-family:monospace;');
+  console.log('%cTry: Konami code · type "pineapple" · click the flaky letter on the sign 5× · add #debug to the URL', 'color:#ffc267;font-family:monospace;');
+}

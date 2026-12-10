@@ -1,0 +1,289 @@
+# Zhantonio's Pizza — a 3D résumé
+
+An interactive atomic-age pizzeria that doubles as the résumé of Zhantai Dan ("Zhantonio"),
+Full-stack / AI Product Engineer. Drag to look around, click the signpost, pull the lever.
+The plain, ATS-friendly CV lives at `/cv`.
+
+It stands in the desert at golden hour: a low sun throws long shadows across the dirt lot, and
+the diner itself is lit like a real one, with tungsten bulbs, pendant lamps and a bulb marquee,
+not neon. The only cold light in the scene is the reactor oven's green core.
+
+## Run it
+
+```bash
+npm install
+npm run dev        # http://localhost:5173
+npm run build      # production build in dist/
+npm run preview    # serve dist/ on http://localhost:4173
+```
+
+Regenerate the synthesized sounds or the placeholder PDF:
+
+```bash
+node scripts/gen-sounds.mjs          # public/sounds/*.ogg (needs ffmpeg; keeps .wav without it)
+python3 scripts/gen-placeholder-pdf.py
+```
+
+## Edit the content
+
+Everything a recruiter reads is in **`src/content.ts`**: name, links, products, stack, stats,
+experience, education, zone labels and the text on the signs. The 3D scene and `/cv` both read it.
+Search for `TODO` to find the placeholders.
+
+Replace `public/cv.pdf` with the real CV (the current file is a one-page placeholder).
+
+`src/content.ts` holds the defaults. The operator console below changes the same data from the
+browser, without touching the code.
+
+## Operator console (the hidden admin)
+
+Open **Data Lab** in the scene: the last line of its terminal is an idle shell prompt,
+`operator@datalab:~$`. Click it. Adding `#operator` to any address (also `/cv#operator`) opens
+the same console. Its interface is in Russian.
+
+What it edits: everything in `content.ts` except the zone list. Profile and links, the products
+(add, remove, reorder, with a poster and a pizza picture each), stats, stack, reactor rods, the AI
+Chef lines, Data Lab, About, experience, education and the text on the signs.
+
+**How it works.** The site has no server, so the console keeps content in the repository:
+
+1. On each device, the first visit asks for a GitHub **fine-grained personal access token** limited
+   to this repository with *Contents: Read and write*, and for a password of your choice.
+   The console proves the token can write (it stores one orphan blob, which changes nothing) and
+   then saves it in that browser, encrypted with the password (PBKDF2-SHA-256, 310,000 rounds, then
+   AES-GCM). After that the password alone unlocks the console on that device.
+2. **Сохранить и посмотреть** keeps a draft in the browser and reloads the site with it. Only that
+   browser sees a draft; a yellow bar says so.
+3. **Опубликовать** makes one commit to the branch the site was built from: `public/content.json`
+   plus any new pictures in `public/art/uploads/`. The hosting rebuilds, and visitors get the
+   change. Until the rebuild lands, the publishing browser keeps showing what was published.
+
+What the password does and does not do: it protects the token on your device. It is never sent
+anywhere and is not stored. What stops a stranger is GitHub, which accepts writes only with your
+token: someone who finds the prompt on their own device sees a form asking for a token they do
+not have. **Забыть устройство** wipes the token from a browser; revoking the token on GitHub
+locks every device at once. If the password is forgotten, wipe and enter a token again.
+
+Loaded content is never trusted: every value is fitted to the type of the default it replaces,
+links may only be `http(s)`, `mailto:` or site paths, pictures may only come from `/art/`, and a
+broken or missing `content.json` leaves the defaults in place. The kiosk seats at most seven
+products.
+
+Build-time settings, both optional:
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `VITE_CONTENT_REPO` | `zhanxdani/zhanxdani` | repository the console commits to |
+| `VITE_CONTENT_BRANCH` | the branch being built (`CF_PAGES_BRANCH`, `VERCEL_GIT_COMMIT_REF`, else git) | branch the console commits to |
+
+Files: `src/content-overrides.ts` (loading and fitting), `src/admin/` (console, vault, GitHub
+calls), `public/content.json` (the published overrides; `{ "rev": 0, "data": {} }` means none).
+
+## Project layout
+
+```
+src/
+  content.ts               all text and data: the defaults (edit this)
+  content-overrides.ts     published content.json and local drafts, fitted to the defaults
+  admin/                   operator console: password vault, form editor, GitHub publishing
+  state/store.ts           zustand store: phase, zone, easter-egg flags, walk mode, the game's score sheet
+  game/delivery.ts         Half-Life Delivery: the rules, the order generator, the record and found files (localStorage)
+  audio/sound.ts           Howler: loops, one-shots, mute (M), auto-mute on hidden tab
+  experience/
+    Experience.tsx         <Canvas>, post-processing (bloom, vignette, grain, aberration)
+    CameraRig.tsx          OrbitControls limits + GSAP camera flights between zones; stands down in walk mode
+  scene/
+    layout.ts              zone positions and camera presets (tune framing here)
+    Pizzeria.tsx           assembles the diorama; power-on timer; Geiger counter
+    Building.tsx           Googie building: boomerang roof, counter, stools, pendant lamps, wallpaper
+    AtomSign.tsx           rooftop atom with orbiting electrons
+    MarqueeSign.tsx        bulb marquee with chasing lamps; the final "s" is the flaky letter
+    sun.tsx                the low sun and its baked shadow map; decides what casts and receives
+    Sky.tsx                painted golden-hour backdrop on a cylinder, turned to face the sun
+    terrain.ts             the desert's height function, the highway's line, a seeded random
+    Desert.tsx             everything beyond the lot: sand and dunes, highway, buttes, rocks, scrub, telephone line, radio mast
+    Atmosphere.tsx         light cones under the lamps (a small shader) and dust in the lamp light
+    Billboard.tsx          Atomo the chef mascot (painted artwork) + slogan
+    Signpost.tsx           main navigation: one tin plate per zone
+    Ground.tsx             packed-dirt lot with tyre tracks, instanced cacti, "Next pizza: 300 miles" sign, street lamp, festoons
+    Props.tsx              lot clutter: oil drums, tyres, crates, ranch fence, highway shield, sandwich board, roof solar panels
+    CrtMaterial.ts         the reusable CRT shader (scanlines, curvature, glitch)
+    common.tsx             Lamp, Pendant, StringLights, LightPool, Hoverable (lamp glow + Geiger click), Label
+    materials.tsx          generated material sheets: useMat (tiling), useDisc, usePicture, TiledBox
+    walk/                  walk mode: walk.ts (courier state, colliders, zone reach), Walker.tsx (the courier, its walk cycle, the follow camera)
+    game/DeliveryGame.tsx  the game in the scene: pickup spot, customers under a beam, the carried box, tumbleweeds
+    game/Figures.tsx       the customers: sheriff, lady, scientist, trucker, prospector, out-of-town visitor
+    game/Memes.tsx         ten more off the internet: shiba, capybara, rubber duck, cat loaf, hooded hacker,
+                           404 ghost, skeleton, banana for scale, tin robot, raccoon (all our own drawings)
+    game/parts.tsx         what every customer is built from: coat, eyes, legs, waving and resting arms
+    game/looks.ts          coat and skin palettes, and the look a customer is handed
+    zones/                 MenuKiosk, ReactorOven, RobotChef, DataLab, TvAbout, DeliveryCar (DeliveryScooter.tsx holds the scooter model)
+    ambient/               HoloPizza, FlyingScooter, Tumbleweed, Steam, PizzaRain
+  ui/
+    Loader.tsx             reactor warm-up gauge + "PULL TO START" lever (unlocks audio)
+    Hud.tsx                name card, nav, back, mute, toast, landing glitch, phone sheet
+    WalkUi.tsx             walk mode's keys, toggle, "open" prompt and the thumb stick for touch screens
+    GameUi.tsx             the game's HUD: shift clock, score, streak, warmth bar, arrow to the next stop, golden file card, summary
+    panels/                CRT info panels per zone (drei <Html> in the scene on desktop)
+  cv/CvPage.tsx            the plain CV route
+  easter/                  Konami overload, "pineapple", console greeting, #debug lil-gui
+  lib/                     palette, canvas textures (text plates, hazard stripes), power-on helper, device check
+public/art/                generated artwork (see "Artwork" below)
+```
+
+Every object is its own component built from primitives, skinned with the material sheets in
+`public/art/mat` (see "Artwork"). To swap one for a Blender model,
+replace the component's JSX with `useGLTF('/models/x.glb')` and keep its props, refs and
+`Hoverable` wrapper; the logic (store, camera presets, panels) does not change.
+
+## Stack
+
+Vite + React + TypeScript · React Three Fiber · @react-three/drei · @react-three/postprocessing ·
+GSAP (camera flights) · Howler.js (sound) · lil-gui (`#debug`) · zustand · react-router.
+
+## Controls and easter eggs
+
+- Drag to orbit, scroll/pinch to zoom, click a signpost plate or the bottom nav, `Esc` or Back to return.
+- `G` or the "Walk around" button: walk the lot as the courier, seen from behind. `WASD` or the
+  arrows to walk, `Shift` to run, `Space` to hop, drag to turn the camera, scroll or pinch to move it
+  in and out. Walk up to a zone and press `E` (or tap the prompt) to open it; `Esc` closes the zone,
+  and once more leaves walk mode. On touch screens a thumb stick and a jump button appear.
+- "Play delivery", or `E` on the glowing spot in front of the diner while walking: **Half-Life
+  Delivery**. Take a pizza from the spot, run it to the customer under the beam, come back for the
+  next. There are sixteen kinds of customer (six desert regulars and ten walk-ins off the internet), never the same kind twice running. The shift clock starts at 35 s; every delivery pays some back, a smaller share each round,
+  and customers stand further out each round. The bar under the score is the pizza's warmth: the
+  warmer it arrives the more it scores, hot deliveries in a row build a streak multiplier (up to ×9),
+  a cold one resets it and pays half the time. Tumbleweeds roll across the run: hop them (`Space`) or
+  lose footing and a quarter of the warmth. Every third customer is a golden one: triple points, and
+  they hand over a line from the CV (a stat, a story, a product). `Esc` quits; an open zone pauses
+  the clock. The record and the files found are kept in the browser's `localStorage`.
+- `M` toggles sound. Sound mutes itself when the tab is hidden.
+- Konami code (↑↑↓↓←→←→BA): reactor overload, siren, pizza rain, then "Reactor stable. Pizza saved."
+- Type `pineapple`: a pineapple pizza appears and the robot comments.
+- Click the flaky letter on the marquee five times: it burns out, gets fixed, "Bug fixed ✅".
+- The Geiger counter clicks faster near the reactor core and the holographic pizza. Click the hologram.
+- The "Classified" pizza unlocks after all other pizzas have been viewed.
+- `#debug` in the URL opens a lil-gui panel (post-processing, exposure, and what a frame costs: draw calls, triangles, textures, pixel ratio).
+- `?force3d` skips the device check. `?hq` pins the resolution at its ceiling instead of letting it follow the frame rate.
+- Open the browser console for a note to developers.
+
+## Accessibility and fallbacks
+
+- `Skip to plain CV` is always visible; `/cv` has no effects and works without JavaScript-heavy features.
+- No WebGL, ≤2 CPU cores or ≤2 GB device memory: visitors are sent straight to `/cv`.
+- `prefers-reduced-motion`: no flicker, grain, glitch or camera shake; flights are short and linear; ambient objects stay put, the dust hangs still and the mast's beacon is steady.
+- Lamp flicker, the marquee chase, the critical lamp and the overload flash all stay at or below 3 Hz.
+- Portrait phones: the camera pulls back, zone info opens as a bottom sheet, touch orbit works.
+
+## Performance notes
+
+Resolution follows the frame rate: the canvas starts at the device's pixel ratio (capped at 2, or
+1.5 on phones) and drei's `PerformanceMonitor` steps it down toward 0.8 (0.7 on phones) when the
+scene cannot hold its pace, and back up when there is headroom. The sun casts real shadows, but
+the diorama barely moves, so its shadow map (2048 px, 1024 on phones) is drawn a handful of times
+while the scene settles and once more after a zone opens, then kept: `scene/sun.tsx` re-bakes it
+and marks every lit, solid mesh as a caster (`userData.noCast` opts out the terrain and whatever
+moves). A baked contact shadow grounds the building. There is one post-processing pass: bloom,
+then ACES tone mapping, vignette and grain; the renderer's exposure in `experience/Experience.tsx`
+sets how bright the sunlit ground lands. About fifteen small point lights carry
+the lamp-light look; every festoon and the marquee's bulbs are instanced meshes with no light of
+their own, and the pools of light on the ground are additive decals. `LAMP_GAIN` in
+`scene/common.tsx` dims or brightens every lamp at once.
+
+The desert is built to cost little: the sand is one mesh, the buttes are merged into one, and the
+cacti, rocks, sagebrush and telephone poles are one instanced mesh each, so the whole surroundings
+are about fifteen draw calls. Everything on the sand takes its height from `groundY` in
+`scene/terrain.ts`, and placement is seeded, so the desert is the same on every visit. Measured with
+Three.js DevTools at 1280×720 before the delivery car and the lot props were added, the scene was
+443 draw calls and about 81,000 triangles (499 before the cacti were instanced and the wall
+ornaments merged). The car and the props are built from separate small meshes: counted at the GL
+level, post-processing passes included, a frame went from 419 to 487 draw calls with them. Merging
+the car's chrome into one mesh is the first thing to do if that ever matters. Walk mode adds the
+courier, about twenty small meshes, and on desktop the sun's shadow map is drawn again on every
+frame the courier moves, so walking costs roughly a second pass over the casters; on phones the
+courier gets a painted blob shadow instead and the map stays baked. The courier collides with
+circles and capsules listed by hand in `scene/walk/walk.ts`, not with the meshes: move a prop and
+its collider has to move with it. The delivery game draws at most a customer, two beams, a box
+and seven tumbleweeds, about twenty more small meshes while a shift runs, and its rules cost
+nothing to speak of: one distance check per tumbleweed per frame. The golden files come from
+`content.ts` (stats, stories, products), so content published from the operator console shows up
+in the game without a code change; entries still marked TODO are left out. To retune the game,
+the numbers are at the top of `game/delivery.ts` and in `makeOrder` and `deliver` there. The open finding is
+texture memory: about 107 MB by the tool's estimate, because the WebP artwork is decoded to RGBA on
+the GPU. KTX2/Basis textures would cut that several times over and are the next step if phones
+struggle.
+
+The artwork in `public/art` is WebP, about 2.8 MB in total; the material sheets are 256 to 768 px
+and make up about 0.8 MB of it. Relief comes from `bumpMap` reusing each sheet's own colour image,
+so it costs no extra download. Reflections use one small painted panorama (`mat/env.webp`) as the
+scene environment, and its strength follows the power-on sequence.
+three.js and the scene are code-split: `/cv` never downloads them.
+
+## Artwork
+
+Everything in `public/art` was generated for this project from text prompts and then resized
+and converted to WebP. No stock or third-party images are used.
+
+| Files | Where it shows | Made with |
+| --- | --- | --- |
+| `hero.webp`, `hero-portrait.webp`, `og.jpg` | loader backdrop (landscape and portrait phones), social preview | Higgsfield |
+| `sky.webp` | golden-hour backdrop | Higgsfield |
+| `sand.webp`, `floor.webp`, `wood.webp` | desert sand and the dirt lot, diner floor and back wall | Figma AI image generation |
+| `billboard.webp` | roadside billboard | Figma AI image generation |
+| `tourricon.webp`, `fit-fresh.webp`, `mobile-jarvis.webp`, `jpass.webp`, `efirio.webp` | product posters: kiosk lightboxes, Menu panel, `/cv` | Figma AI image generation |
+| `pizza-*.webp` | painted tops of the pizzas under the cloches | Higgsfield |
+| `rain.webp`, `postcard.webp`, `wallpaper.webp` | Data Lab poster, framed postcard, diner wallpaper | Higgsfield |
+| `testcard.webp` | idle picture on the About television | Higgsfield |
+| `emblem.webp`, `favicon.png`, `apple-touch-icon.png` | house emblem: counter, loader, name card, tab icon | Higgsfield |
+| `mat/roof.webp` | standing-seam roof, kiosk awning | Higgsfield |
+| `mat/mint.webp`, `mat/mustard.webp` | enamel panels: side walls, kiosk body, roof fin (the mustard sheet is the mint one with its hue turned) | Higgsfield |
+| `mat/quilt.webp` | quilted steel on the diner counter | Higgsfield |
+| `mat/copper.webp` | riveted hull and pipes of the reactor oven | Higgsfield |
+| `mat/cactus.webp`, `mat/pole.webp` | saguaro skin; wooden power pole, signpost and billboard posts | Higgsfield |
+| `mat/walnut.webp`, `mat/hammer.webp` | television cabinet, lab bench, kiosk rail; hammertone housings of the lab instruments and the robot's base | Higgsfield |
+| `mat/tin.webp` | wear and rust multiplied over the signpost plates, the road sign and the sandwich board; the sun-bleached face of the marquee | Higgsfield |
+| `mat/stool.webp`, `mat/dough.webp`, `mat/chest.webp` | stool seats, the dough the robot tosses, the robot's chest panel | Higgsfield |
+| `mat/env.webp` | golden-hour panorama that the chrome, glass and enamel reflect (made from `sky.webp`: the sky over a blurred ground half) | Higgsfield |
+| `mat/road.webp` | the two-lane highway, tiled along its length | Higgsfield |
+| `mat/strata.webp` | red sandstone for the buttes and the boulders | Higgsfield |
+| `mat/scrub.webp`, `mat/weed.webp` | sagebrush and tumbleweed cut-outs (transparent WebP, keyed from a black background) | Higgsfield |
+| `mat/cloth.webp`, `mat/fur.webp` | woven twill and short fur, near-white so a material's colour tints them: the courier's jumpsuit, the customers' clothes, hats, hair, beards and coats, the robot's hat | Higgsfield |
+| `mat/vinyl.webp` | tuck-and-roll upholstery (also near-white): the car's bench, the scooter's seat | Higgsfield |
+| `mat/bone.webp`, `mat/peel.webp` | the skeleton customer; the banana customer | Higgsfield |
+| `mat/bag.webp` | quilted nylon of the courier's pizza bag | Higgsfield |
+| `mat/tread.webp`, `mat/wheel.webp` | tyre tread (car, scooter, tyre stack, the robot's tracks); the car wheel's face: whitewall and chrome hub cap | Higgsfield |
+| `mat/card.webp`, `mat/boxlid.webp` | kraft cardboard and the printed lid of the pizza boxes in the delivery game | Higgsfield |
+| `mat/solar.webp` | the cells of the roof's solar panels | Higgsfield |
+
+The sheets are mapped in `src/scene/materials.tsx`. `useMat(name, repeatX, repeatY)` returns a
+tiling copy of a sheet (mirrored repeats hide the joins), and `TiledBox` lays a box's UVs out in
+metres so a sheet keeps one scale on every face. `useSheet` is the same with one shared copy per
+sheet and scale, for things that come and go (the delivery game's customers). The near-white
+sheets double as their own bump map, which is what gives cloth and fur their nap in the low sun.
+
+A product's poster is set by `art` / `artAlt` in `src/content.ts` and its pizza by `pizza`
+(the shipped products default to `public/art/pizza-<id>.webp`, new ones to the house pizza).
+The operator console uploads both: it crops a poster to 1024×768 and a pizza to 512×512 WebP.
+
+## Sounds
+
+Every sound is synthesized by `scripts/gen-sounds.mjs` (reactor hum, neon buzz, Geiger clicks,
+switch, whoosh, TV power-on, siren, glitch, pops, and a 16-second 50s-style diner loop).
+No third-party samples are used, so there is nothing to license. Fonts are VT323, Monoton,
+Righteous and IBM Plex Mono, all under the SIL Open Font License (`public/fonts/OFL.txt`).
+
+## Deploy
+
+The operator console publishes to the branch the hosting builds, so point the hosting at the
+branch this folder lives on.
+
+**Cloudflare Pages**: create a project from this repository with
+root directory `site`, build command `npm run build`, output directory `dist`.
+`public/_redirects` already rewrites every path to `index.html` so `/cv` works on reload.
+
+**Vercel**: import the repository and set the root directory to `site`. `vercel.json` in this
+folder carries the rest (Vite preset, `npm ci`, `npm run build`, output `dist`, the rewrite of
+every path to `index.html` so `/cv` works on reload, long caching for the hashed files in
+`/assets`). While this folder is not on the default branch, the import cannot see it: import
+first, then in Settings set Root Directory to `site` and, under Environments → Production, the
+branch to track, and deploy that branch.

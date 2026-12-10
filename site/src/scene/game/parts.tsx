@@ -1,0 +1,53 @@
+import type { ReactNode } from 'react';
+import { useSheet } from '../materials';
+import type { Arm, Look } from './looks';
+
+/** The pieces the delivery game's customers are built from: shared by Figures.tsx and Memes.tsx. */
+
+/** The near-white sheets a colour can be laid over: woven cloth, short fur; and two that bring their own colour. */
+type Weave = 'cloth' | 'fur' | 'bone' | 'peel';
+const WEAVE: Record<Weave, { n: [number, number]; bump: number }> = {
+  cloth: { n: [3, 2], bump: 1 },
+  fur: { n: [2, 2], bump: 1.4 },
+  bone: { n: [2, 2], bump: 0.6 },
+  peel: { n: [1, 2], bump: 0.3 },
+};
+function Woven({ c, r, t, emissive = '#000000' }: { c: string; r: number; t: Weave; emissive?: string }) {
+  const w = WEAVE[t];
+  const map = useSheet(t, w.n[0], w.n[1]);
+  return <meshStandardMaterial color={c} map={map} bumpMap={map} bumpScale={w.bump} roughness={r} emissive={emissive} />;
+}
+/** A plain colour, or with `t` a colour over one of the sheets. */
+export const Mat = ({ c, r = 0.8, t }: { c: string; r?: number; t?: Weave }) => (t ? <Woven c={c} r={r} t={t} /> : <meshStandardMaterial color={c} roughness={r} />);
+/** The piece of clothing that takes the customer's colour, and turns to gold on a golden order. */
+export const Coat = ({ look }: { look: Look }) => <Woven c={look.coat} r={0.85} t="cloth" emissive={look.glow ? '#6a4a00' : '#000000'} />;
+
+/** Two dots for eyes on a head of radius r centred at height y. */
+export const Eyes = ({ y, r, z = 0 }: { y: number; r: number; z?: number }) => (
+  <>
+    {[-1, 1].map((s) => (
+      <mesh key={s} position={[s * r * 0.36, y + r * 0.12, z + r * 0.9]}><sphereGeometry args={[0.022, 8, 6]} /><Mat c="#1b1512" r={0.3} /></mesh>
+    ))}
+  </>
+);
+
+/** The waving arm: hangs from the shoulder, pointing up, and is swung by the scene every frame. */
+export function Wave({ arm, at, sleeve, hand, r = 0.055, len = 0.4 }: { arm: Arm; at: [number, number, number]; sleeve: ReactNode; hand: string; r?: number; len?: number }) {
+  return (
+    <group ref={arm} position={at}>
+      <mesh position={[0, len / 2 + r, 0]}><capsuleGeometry args={[r, len, 4, 8]} />{sleeve}</mesh>
+      <mesh position={[0, len + r * 2 + 0.03, 0]}><sphereGeometry args={[r * 1.35, 10, 8]} /><Mat c={hand} r={0.7} /></mesh>
+    </group>
+  );
+}
+/** The other arm, hanging at the side. */
+export const Rest = ({ at, sleeve, r = 0.055, len = 0.4, tilt = 0.08 }: { at: [number, number, number]; sleeve: ReactNode; r?: number; len?: number; tilt?: number }) => (
+  <mesh position={at} rotation={[0, 0, -tilt]}><capsuleGeometry args={[r, len, 4, 8]} />{sleeve}</mesh>
+);
+export const Legs = ({ c, gap = 0.11, w = 0.16, h = 0.7 }: { c: string; gap?: number; w?: number; h?: number }) => (
+  <>
+    <mesh position={[gap, h / 2, 0]}><boxGeometry args={[w, h, w + 0.03]} /><Mat c={c} t="cloth" /></mesh>
+    <mesh position={[-gap, h / 2, 0]}><boxGeometry args={[w, h, w + 0.03]} /><Mat c={c} t="cloth" /></mesh>
+  </>
+);
+

@@ -1,0 +1,99 @@
+import { useEffect, useRef } from 'react';
+import { useStore } from '../state/store';
+import { zones } from '../content';
+import { input } from '../scene/walk/walk';
+
+const MOVE = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'ShiftLeft', 'ShiftRight']);
+const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+const touch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+
+/** The thumb stick: a pad that reports how far, and which way, the thumb is from its middle. */
+function Stick() {
+  const pad = useRef<HTMLDivElement>(null);
+  const knob = useRef<HTMLDivElement>(null);
+  const id = useRef<number | null>(null);
+  useEffect(() => () => { input.jx = input.jy = 0; }, []);
+
+  const steer = (e: React.PointerEvent) => {
+    const r = pad.current!.getBoundingClientRect();
+    const reach = r.width / 2 - 20;
+    let x = (e.clientX - (r.left + r.width / 2)) / reach, y = (e.clientY - (r.top + r.height / 2)) / reach;
+    const m = Math.hypot(x, y);
+    if (m > 1) { x /= m; y /= m; }
+    input.jx = x;
+    input.jy = -y;
+    knob.current!.style.transform = `translate(${x * reach}px, ${y * reach}px)`;
+  };
+  const down = (e: React.PointerEvent) => { id.current = e.pointerId; pad.current!.setPointerCapture(e.pointerId); steer(e); };
+  const move = (e: React.PointerEvent) => { if (e.pointerId === id.current) steer(e); };
+  const up = (e: React.PointerEvent) => {
+    if (e.pointerId !== id.current) return;
+    id.current = null;
+    input.jx = input.jy = 0;
+    knob.current!.style.transform = '';
+  };
+  return (
+    <div ref={pad} className="stick" onPointerDown={down} onPointerMove={move} onPointerUp={up} onPointerCancel={up} aria-hidden>
+      <div ref={knob} className="stick-knob" />
+    </div>
+  );
+}
+
+/**
+ * Walk mode's controls: the keys, the toggle in the corner, the "open" prompt when the courier
+ * is standing at a zone, and a thumb stick on touch screens. The moving itself is in scene/walk.
+ */
+export function WalkUi() {
+  const phase = useStore((s) => s.phase);
+  const zone = useStore((s) => s.zone);
+  const walk = useStore((s) => s.walk);
+  const near = useStore((s) => s.near);
+  const admin = useStore((s) => s.admin);
+  const mobile = useStore((s) => s.mobile);
+  const idle = useStore((s) => s.game.status === 'idle');
+
+  useEffect(() => {
+    const down = (e: KeyboardEvent) => {
+      const s = useStore.getState();
+      if (s.admin || s.phase !== 'scene' || e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
+      if (e.code === 'KeyG' && !e.repeat) { s.set({ walk: !s.walk }); return; }
+      if (!s.walk || s.zone) return;
+      if (MOVE.has(e.code)) { input.keys.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); }
+      else if (e.code === 'Space') { input.jump = true; e.preventDefault(); }
+      // a delivery shift keeps the zones shut: E is not for reading while the clock runs
+      else if ((e.code === 'KeyE' || e.code === 'Enter') && s.near && !e.repeat && s.game.status === 'idle' && !s.game.atPickup) s.setZone(s.near);
+    };
+    const up = (e: KeyboardEvent) => input.keys.delete(e.code);
+    const drop = () => input.keys.clear();
+    window.addEventListener('keydown', down);
+    window.addEventListener('keyup', up);
+    window.addEventListener('blur', drop);
+    return () => {
+      window.removeEventListener('keydown', down);
+      window.removeEventListener('keyup', up);
+      window.removeEventListener('blur', drop);
+    };
+  }, []);
+
+  if (phase !== 'scene' || admin) return null;
+  const roaming = walk && !zone;
+  const label = near ? zones.find((z) => z.id === near)!.label : '';
+  return (
+    <>
+      <button className={`pill walk-toggle ${walk ? 'on' : ''}`} onClick={() => useStore.getState().set({ walk: !walk })} aria-pressed={walk} title="Walk around (G)">
+        {walk ? '✕ Stop walking' : '🚶 Walk around'}
+      </button>
+      {roaming && near && idle && (
+        <button className="walk-open" onClick={() => useStore.getState().setZone(near)}>
+          {!touch && <kbd>E</kbd>} Open {label}
+        </button>
+      )}
+      {roaming && (touch || mobile) && (
+        <>
+          <Stick />
+          <button className="walk-jump" onPointerDown={() => { input.jump = true; }} aria-label="Jump">⤒</button>
+        </>
+      )}
+    </>
+  );
+}

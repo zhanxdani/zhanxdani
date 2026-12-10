@@ -1,0 +1,24 @@
+.cv { max-width: 860px; margin: 0 auto; padding: 48px 24px 80px; color: #2a1f16; background: #f4ead2; font: 16px/1.55 'IBM Plex Mono', ui-monospace, monospace; min-height: 100vh; }
+html:has(.cv) { background: #f4ead2; }
+.cv a { color: #b7382e; }
+.cv h1 { font: 700 40px/1.1 'Righteous', sans-serif; margin: 0 0 6px; color: #1f2a28; letter-spacing: 0.5px; }
+.cv h2 { font: 400 22px/1.2 'Righteous', sans-serif; color: #b7382e; margin: 36px 0 12px; padding-bottom: 6px; border-bottom: 2px solid #d9c9a3; }
+.cv h3 { font: 600 17px/1.3 'IBM Plex Mono', monospace; margin: 0 0 4px; }
+.cv-title { font-size: 18px; margin: 0; color: #3b5f58; font-weight: 600; }
+.cv-meta, .cv-kind { color: #7a6a55; font-size: 14px; }
+.cv-kind { font-weight: 400; margin-left: 6px; }
+.cv-head { display: flex; justify-content: space-between; gap: 24px; flex-wrap: wrap; align-items: flex-start; }
+.cv-links { display: flex; flex-direction: column; gap: 4px; font-size: 14px; text-align: right; }
+.cv-3d { color: #3b5f58; }
+.cv-stats { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px; margin: 0; }
+.cv-stats li { background: #ece0c2; border-radius: 10px; padding: 12px 14px; font-size: 14px; }
+.cv-stats b { display: block; font: 700 28px/1 'Righteous', sans-serif; color: #1f2a28; margin-bottom: 4px; }
+.cv-item { margin-bottom: 18px; }
+.cv-item p { margin: 4px 0; }
+.cv-product { display: grid; grid-template-columns: 152px 1fr; gap: 18px; align-items: start; }
+.cv-art { display: block; width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; border-radius: 8px; box-shadow: 0 0 0 1px #d9c9a3, 0 6px 14px rgba(42,31,22,0.18); margin-top: 3px; }
+.cv-tags { color: #7a6a55; font-size: 14px; }
+.cv-path { color: #3b5f58; }
+.cv-foot { margin-top: 48px; color: #7a6a55; font-size: 14px; border-top: 2px solid #d9c9a3; padding-top: 16px; }
+@media (max-width: 600px) { .cv { padding: 28px 16px 60px; font-size: 15px; } .cv-links { text-align: left; } .cv h1 { font-size: 32px; } .cv-product { grid-template-columns: 1fr; gap: 8px; } .cv-art { max-width: 240px; } }
+@media print { .cv { background: #fff; padding: 0; } .cv-3d, .cv-links a[download], .cv-art { display: none; } .cv-product { display: block; } }

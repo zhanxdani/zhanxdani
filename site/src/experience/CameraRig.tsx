@@ -1,0 +1,136 @@
+import { useEffect, useRef } from 'react';
+import { useThree } from '@react-three/fiber';
+import { OrbitControls } from '@react-three/drei';
+import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
+import gsap from 'gsap';
+gsap.ticker.lagSmoothing(0);
+import * as THREE from 'three';
+import { useStore } from '../state/store';
+import { CAMS, HOME, INTRO_POS, type CamPreset } from '../scene/layout';
+import { play } from '../audio/sound';
+import { walker } from '../scene/walk/walk';
+import { quit } from '../game/delivery';
+
+/**
+ * Owns the camera: the intro flight after the lever is pulled, the GSAP flights
+ * between zones, and the per-zone orbit limits. The visitor can always orbit.
+ * In walk mode, with no zone open, it stands down and scene/walk/Walker.tsx flies the camera.
+ */
+export function CameraRig() {
+  const controls = useRef<OrbitControlsImpl>(null);
+  const camera = useThree((s) => s.camera);
+  const mobile = useStore((s) => s.mobile);
+  const reduced = useStore((s) => s.reducedMotion);
+  const tween = useRef<gsap.core.Timeline | null>(null);
+
+  const applyLimits = (p: CamPreset) => {
+    const c = controls.current;
+    if (!c) return;
+    c.minDistance = p.minDist * (mobile ? 1.1 : 1);
+    c.maxDistance = p.maxDist * (mobile ? 1.6 : 1);
+    c.minPolarAngle = p.minPolar;
+    c.maxPolarAngle = p.maxPolar;
+    c.minAzimuthAngle = p.minAzimuth;
+    c.maxAzimuthAngle = p.maxAzimuth;
+  };
+
+  /** Portrait phones see the same framing from further back. */
+  const fit = (p: CamPreset): [number, number, number] => {
+    if (!mobile) return p.pos;
+    const t = new THREE.Vector3(...p.target), v = new THREE.Vector3(...p.pos).sub(t).multiplyScalar(p === HOME ? 1.05 : 1.25).add(t);
+    return [v.x, v.y, v.z];
+  };
+  /** On a phone the info sheet covers the lower half, so aim lower to lift the object into the top half. */
+  const fitTarget = (p: CamPreset): [number, number, number] => (mobile && p !== HOME ? [p.target[0], p.target[1] - 1.1, p.target[2]] : p.target);
+
+  const flyTo = (p: CamPreset, dur: number, onDone?: () => void) => {
+    const c = controls.current;
+    if (!c) return;
+    tween.current?.kill();
+    c.enabled = false;
+    // free the limits while in flight so the tween is never clamped
+    c.minDistance = 0; c.maxDistance = Infinity; c.minPolarAngle = 0; c.maxPolarAngle = Math.PI; c.minAzimuthAngle = -Infinity; c.maxAzimuthAngle = Infinity;
+    const pos = fit(p);
+    const d = reduced ? Math.min(dur, 0.7) : dur;
+    const ease = reduced ? 'none' : 'power2.inOut';
+    const tl = gsap.timeline({
+      onUpdate: () => c.update(),
+      onComplete: () => { c.enabled = true; applyLimits(p); onDone?.(); },
+    });
+    tl.to(camera.position, { x: pos[0], y: pos[1], z: pos[2], duration: d, ease }, 0);
+    const tg = fitTarget(p);
+    tl.to(c.target, { x: tg[0], y: tg[1], z: tg[2], duration: d, ease }, 0);
+    tween.current = tl;
+  };
+
+  // intro flight
+  const phase = useStore((s) => s.phase);
+  useEffect(() => {
+    if (phase !== 'entering') return;
+    camera.position.set(...INTRO_POS);
+    controls.current?.target.set(0, 2, 0);
+    flyTo(HOME, 3.4, () => useStore.getState().set({ phase: 'scene' }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [phase]);
+
+  // zone flights, and handing the camera to walk mode and taking it back
+  const zone = useStore((s) => s.zone);
+  const walk = useStore((s) => s.walk);
+  const first = useRef(true);
+  const following = useRef(false);
+  useEffect(() => {
+    if (first.current) { first.current = false; return; }
+    const c = controls.current;
+    if (!c) return;
+    if (walk && !zone) {
+      // the follow camera picks up from wherever this one was looking
+      tween.current?.kill();
+      c.enabled = false;
+      if (!following.current) walker.look.copy(c.target);
+      following.current = true;
+      play('whoosh', 0.85);
+      return;
+    }
+    // coming back from the follow camera: start the flight from where it was looking
+    if (following.current) { c.target.copy(walker.look); following.current = false; }
+    const p = zone ? CAMS[zone] : HOME;
+    play('whoosh', zone ? 1 : 0.85);
+    flyTo(p, 1.5, () => {
+      if (zone) { useStore.getState().set({ glitchAt: performance.now() }); play('glitch', 0.9); }
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [zone, walk]);
+
+  // Escape = back: out of a zone first, then out of a delivery shift, then out of walk mode
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== 'Escape') return;
+      const s = useStore.getState();
+      if (s.zone) s.setZone(null);
+      else if (s.admin) return;
+      else if (s.game.status !== 'idle') quit();
+      else if (s.walk) s.set({ walk: false });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  return (
+    <OrbitControls
+      ref={controls}
+      makeDefault
+      enablePan={false}
+      enableDamping
+      dampingFactor={0.08}
+      rotateSpeed={0.6}
+      zoomSpeed={0.7}
+      target={[0, 1.6, 0]}
+      minDistance={HOME.minDist}
+      maxDistance={HOME.maxDist}
+      minPolarAngle={HOME.minPolar}
+      maxPolarAngle={HOME.maxPolar}
+      minAzimuthAngle={HOME.minAzimuth}
+      maxAzimuthAngle={HOME.maxAzimuth}
+    />
+  );
+}

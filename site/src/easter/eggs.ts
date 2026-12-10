@@ -59,5 +59,5 @@ export function consoleGreeting() {
 `;
   console.log(`%c${art}`, 'color:#5cff7a;font-family:monospace;');
   console.log(`%cHey dev 👋 Want to see how this was built? → ${person.links.github}`, 'color:#ffb356;font-size:14px;font-family:monospace;');
-  console.log('%cTry: Konami code · type "pineapple" · click the flaky neon letter 5× · add #debug to the URL', 'color:#9fd8c9;font-family:monospace;');
+  console.log('%cTry: Konami code · type "pineapple" · click the flaky letter on the sign 5× · add #debug to the URL', 'color:#ffc267;font-family:monospace;');
 }

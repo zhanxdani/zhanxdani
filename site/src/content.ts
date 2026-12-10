@@ -189,7 +189,7 @@ export const about = {
   headline: 'From pixels to production.',
   paragraphs: [
     'I started as a graphic designer, moved into UX/UI, then taught myself to build what I designed. Today I run my own AI products end to end: idea, design, code, data, launch.',
-    'This pizzeria is the design portfolio: every chrome edge, neon tube and CRT screen here was drawn in code.',
+    'This pizzeria is the design portfolio: every chrome edge, light bulb and CRT screen here was built in code, and the posters are generated artwork I art-directed.',
     'Based in Prague. English, Russian and Czech.',
   ],
   stories: [

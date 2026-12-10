@@ -35,7 +35,7 @@ export function Lamp({
   );
 }
 
-/** Emissive-only glow (neon tubes etc) tied to the power sequence, no light source. */
+/** Emissive-only glow tied to the power sequence, no light source. */
 export function useGlow(offset: number, max = 2.5, flicker = 0.9) {
   const ref = useRef<THREE.MeshStandardMaterial>(null);
   const reduced = useStore((s) => s.reducedMotion);

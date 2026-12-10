@@ -3,6 +3,8 @@ import { about, person, products, stats } from '../content';
 import { useStore, type Fact, type Game } from '../state/store';
 import { play } from '../audio/sound';
 import { BUTTES, SPEED, indoors, resolve, walker } from '../scene/walk/walk';
+import { leaveCar } from '../scene/drive/drive';
+import { stamp } from '../loyalty/card';
 
 /**
  * Half-Life Delivery: the game played in walk mode. Pick a pizza up at the diner, run it to the
@@ -123,6 +125,8 @@ function makeOrder(n: number): Order {
 export function start() {
   const s = useStore.getState();
   if (s.phase !== 'scene') return;
+  // deliveries are made on foot: the car stays where it is
+  leaveCar();
   Object.assign(run, { status: 'playing', clock: START_CLOCK, heat: 0, carrying: false, n: 0, weedIn: 4, beep: 0, atPickup: false });
   run.weeds.length = 0;
   run.order = makeOrder(0);
@@ -171,6 +175,7 @@ function deliver() {
   run.n++;
 
   let fact: Fact | null = null, found = g.found;
+  if (o.gold) stamp('gold');
   if (o.gold && FACTS.length) {
     const fresh = FACTS.filter((f) => !saved.facts.includes(f.id));
     const pool = fresh.length ? fresh : FACTS.filter((f) => !g.found.some((x) => x.id === f.id));

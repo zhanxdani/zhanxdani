@@ -49,6 +49,19 @@ type State = {
   walk: boolean;
   /** In walk mode, the zone the courier is standing at. */
   near: ZoneId | null;
+  /** The courier is at the wheel of the delivery car (scene/drive). */
+  driving: boolean;
+  /** In walk mode, standing close enough to the car to get in. */
+  nearCar: boolean;
+  /** In walk mode, standing next to the cat. */
+  nearCat: boolean;
+  /** The cat has been petted, and from then on tags along. */
+  catFriend: boolean;
+  /** Loyalty card: the ids of the stamps collected (loyalty/card.ts), and whether the card is on show. */
+  stamps: string[];
+  cardOpen: boolean;
+  /** The regulars' reward: the car in gold. */
+  goldCar: boolean;
   game: Game;
   /** Pizza ids the visitor has opened in the Menu zone. */
   viewedPizzas: string[];
@@ -88,6 +101,13 @@ export const useStore = create<State>((set, get) => ({
   admin: typeof window !== 'undefined' && window.location.hash === '#operator',
   walk: false,
   near: null,
+  driving: false,
+  nearCar: false,
+  nearCat: false,
+  catFriend: false,
+  stamps: [],
+  cardOpen: false,
+  goldCar: false,
   game: { status: 'idle', score: 0, combo: 0, bestCombo: 0, deliveries: 0, carrying: false, customer: '', kind: 0, hue: 0, gold: false, best: 0, newBest: false, found: [], fact: null, known: 0, flash: null, atPickup: false },
   viewedPizzas: [],
   selectedPizza: null,

@@ -86,9 +86,10 @@ src/
   content.ts               all text and data: the defaults (edit this)
   content-overrides.ts     published content.json and local drafts, fitted to the defaults
   admin/                   operator console: password vault, form editor, GitHub publishing
-  state/store.ts           zustand store: phase, zone, easter-egg flags, walk mode, the game's score sheet
+  state/store.ts           zustand store: phase, zone, easter-egg flags, walk mode, driving, the loyalty card, the game's score sheet
   game/delivery.ts         Half-Life Delivery: the rules, the order generator, the record and found files (localStorage)
-  audio/sound.ts           Howler: loops, one-shots, mute (M), auto-mute on hidden tab
+  loyalty/card.ts          the loyalty card: ten stamps, seven secrets, what earns each, saved in localStorage
+  audio/sound.ts           Howler: loops, one-shots, the engine note, mute (M), auto-mute on hidden tab
   experience/
     Experience.tsx         <Canvas>, post-processing (bloom, vignette, grain, aberration)
     CameraRig.tsx          OrbitControls limits + GSAP camera flights between zones; stands down in walk mode
@@ -110,7 +111,10 @@ src/
     CrtMaterial.ts         the reusable CRT shader (scanlines, curvature, glitch)
     common.tsx             Lamp, Pendant, StringLights, LightPool, Hoverable (lamp glow + Geiger click), Label
     materials.tsx          generated material sheets: useMat (tiling), useDisc, usePicture, TiledBox
-    walk/                  walk mode: walk.ts (courier state, colliders, zone reach), Walker.tsx (the courier, its walk cycle, the follow camera)
+    walk/                  walk mode: walk.ts (courier state, colliders for feet and for the car, zone reach), Walker.tsx (the courier,
+                           its walk cycle, the follow camera), useLook.ts (drag, pinch and wheel for the follow camera)
+    drive/                 the delivery car: drive.ts (arcade steering, bumpers, sand, the horn, 88 mph), Driver.tsx (chase camera,
+                           dust off the wheels, fire trails)
     game/DeliveryGame.tsx  the game in the scene: pickup spot, customers under a beam, the carried box, tumbleweeds
     game/Figures.tsx       the customers: sheriff, lady, scientist, trucker, prospector, out-of-town visitor
     game/Memes.tsx         ten more off the internet: shiba, capybara, rubber duck, cat loaf, hooded hacker,
@@ -122,11 +126,13 @@ src/
   ui/
     Loader.tsx             reactor warm-up gauge + "PULL TO START" lever (unlocks audio)
     Hud.tsx                name card, nav, back, mute, toast, landing glitch, phone sheet
-    WalkUi.tsx             walk mode's keys, toggle, "open" prompt and the thumb stick for touch screens
+    WalkUi.tsx             walk mode's keys, toggle, "open" and "drive" prompts and the thumb stick for touch screens
+    DriveUi.tsx            the speedometer, "Get out" and the horn button
+    LoyaltyUi.tsx          the punch card: stamps, the secret menu with hints, the coupon, the gold-paint switch
     GameUi.tsx             the game's HUD: shift clock, score, streak, warmth bar, arrow to the next stop, golden file card, summary
     panels/                CRT info panels per zone (drei <Html> in the scene on desktop)
   cv/CvPage.tsx            the plain CV route
-  easter/                  Konami overload, "pineapple", console greeting, #debug lil-gui
+  easter/                  Konami overload, "pineapple", console greeting, #debug lil-gui, the cat, the saucer, the hidden duck
   lib/                     palette, canvas textures (text plates, hazard stripes), power-on helper, device check
 public/art/                generated artwork (see "Artwork" below)
 ```
@@ -157,6 +163,18 @@ GSAP (camera flights) · Howler.js (sound) · lil-gui (`#debug`) · zustand · r
   lose footing and a quarter of the warmth. Every third customer is a golden one: triple points, and
   they hand over a line from the CV (a stat, a story, a product). `Esc` quits; an open zone pauses
   the clock. The record and the files found are kept in the browser's `localStorage`.
+- `F` next to the delivery car while walking (or tap "Drive the car"): take the wheel. `W`/`S` gas and
+  brake (then reverse), `A`/`D` steer, `Space` is the handbrake, `H` the horn, `F` or `Esc` to get
+  out. The car is quick on the asphalt and slower on sand, and it stops at the diner, cacti, buttes
+  and telephone poles. Leave it anywhere: opening the Delivery zone or leaving walk mode has the
+  valet park it back at the diner. On touch screens the thumb stick steers and a horn button appears.
+- `L` or the "Card" pill: the **loyalty card**. Ten stamps: one per zone opened, one each for a walk,
+  a drive, a first delivery and a golden order. A full card turns into a coupon for one free
+  conversation, with the contact links. Under it is the secret menu: seven hidden things, each with
+  a hint. They are: pet the cat by the diner (it then follows you, and rides in the car); find the
+  rubber duck far out behind the diner; honk three times in a row, or type `ufo`; reach 88 mph on
+  the highway; plus the marquee letter, the Konami code and `pineapple` below. Five secrets unlock
+  gold paint for the car. The card is kept in the browser's `localStorage`.
 - `M` toggles sound. Sound mutes itself when the tab is hidden.
 - Konami code (↑↑↓↓←→←→BA): reactor overload, siren, pizza rain, then "Reactor stable. Pizza saved."
 - Type `pineapple`: a pineapple pizza appears and the robot comments.
@@ -268,7 +286,8 @@ The operator console uploads both: it crops a poster to 1024×768 and a pizza to
 ## Sounds
 
 Every sound is synthesized by `scripts/gen-sounds.mjs` (reactor hum, neon buzz, Geiger clicks,
-switch, whoosh, TV power-on, siren, glitch, pops, and a 16-second 50s-style diner loop).
+switch, whoosh, TV power-on, siren, glitch, pops, the car's engine and horn, a saucer, a meow, a quack,
+and a 16-second 50s-style diner loop).
 No third-party samples are used, so there is nothing to license. Fonts are VT323, Monoton,
 Righteous and IBM Plex Mono, all under the SIL Open Font License (`public/fonts/OFL.txt`).
 

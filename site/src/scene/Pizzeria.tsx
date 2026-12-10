@@ -21,6 +21,10 @@ import { TvAbout } from './zones/TvAbout';
 import { DeliveryCar } from './zones/DeliveryCar';
 import { Props } from './Props';
 import { Walker } from './walk/Walker';
+import { Driver } from './drive/Driver';
+import { Cat } from '../easter/Cat';
+import { Ufo } from '../easter/Ufo';
+import { HiddenDuck } from '../easter/Duck';
 import { DeliveryGame } from './game/DeliveryGame';
 import { HoloPizza } from './ambient/HoloPizza';
 import { FlyingScooter, Tumbleweed, Steam, PizzaRain } from './ambient/Ambient';
@@ -93,6 +97,10 @@ export function Pizzeria() {
       <DeliveryCar />
       <Props />
       <Walker />
+      <Driver />
+      <Cat />
+      <Ufo />
+      <HiddenDuck />
       <DeliveryGame />
       <Steam position={[-2.2, 1.08, 0.75]} />
       <FlyingScooter />

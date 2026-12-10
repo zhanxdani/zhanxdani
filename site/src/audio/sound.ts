@@ -21,6 +21,11 @@ export const sounds = {
   pop: S('pop', { volume: 0.4 }),
   blip: S('blip', { volume: 0.35 }),
   ding: S('ding', { volume: 0.4 }),
+  engine: S('engine', { loop: true, volume: 0.16 }),
+  horn: S('horn', { volume: 0.45 }),
+  ufo: S('ufo', { loop: true, volume: 0.22 }),
+  meow: S('meow', { volume: 0.5 }),
+  quack: S('quack', { volume: 0.45 }),
 };
 
 const loops = [sounds.hum, sounds.neon, sounds.melody];
@@ -51,6 +56,24 @@ export function play(name: keyof typeof sounds, rate = 1) {
   if (s.state() === 'unloaded') s.load();
   const id = s.play();
   s.rate(rate, id);
+}
+
+/** The car's engine: on while somebody is at the wheel, its pitch and loudness following `k`, 0 at idle to 1 flat out. */
+export function engine(on: boolean, k = 0) {
+  const e = sounds.engine;
+  if (!on || !started) { if (e.playing()) e.stop(); return; }
+  if (e.state() === 'unloaded') e.load();
+  if (!e.playing()) e.play();
+  e.rate(0.75 + k * 0.95);
+  e.volume(0.14 + k * 0.16);
+}
+
+/** Starts or stops one of the loops that are not part of the diner's own hum. */
+export function loop(name: 'ufo' | 'siren', on: boolean) {
+  const s = sounds[name];
+  if (!on || !started) { if (s.playing()) s.stop(); return; }
+  if (s.state() === 'unloaded') s.load();
+  if (!s.playing()) s.play();
 }
 
 /** Mute while the tab is hidden; restore the previous state when it comes back. */

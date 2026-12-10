@@ -54,7 +54,7 @@ export function DeliveryGame() {
 
   useFrame(({ clock }, delta) => {
     const s = useStore.getState();
-    const out = s.walk && s.phase === 'scene' && !s.zone && !s.admin;
+    const out = s.walk && s.phase === 'scene' && !s.zone && !s.admin && !s.driving;
     if (out) tick(Math.min(delta, 0.05));
     const t = clock.elapsedTime, playing = run.status === 'playing', o = run.order;
 

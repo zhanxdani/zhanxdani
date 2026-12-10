@@ -7,14 +7,14 @@ import { textPlate } from '../../lib/textures';
 import { person } from '../../content';
 import { useStore } from '../../state/store';
 import { Hoverable, chrome, useGlow } from '../common';
-import { Z } from '../layout';
 import { TiledBox, useDisc, useSheet } from '../materials';
 import { play } from '../../audio/sound';
+import { HOME, atHome, car } from '../drive/drive';
+import { blob } from '../walk/Walker';
+import { walker } from '../walk/walk';
 
 /** Overall width of the body, door skin to door skin. */
 const WIDE = 1.64;
-/** The car's heading: nose toward the street and a little in toward the diner. */
-const CAR_TURN = -0.9;
 
 /** The body in profile (nose at +x), with both wheel arches cut out, pulled across the car's width. */
 function bodyGeometry() {
@@ -53,25 +53,57 @@ function finGeometry() {
   return g;
 }
 
-function Wheel({ x, side }: { x: number; side: 1 | -1 }) {
+/** A wheel: `steer` turns it about its king pin (the front pair), `roll` about its axle. */
+function Wheel({ x, side, steer, roll }: { x: number; side: 1 | -1; steer?: (g: THREE.Group | null) => void; roll: (g: THREE.Group | null) => void }) {
   const tread = useSheet('tread', 5, 2), face = useDisc('wheel', 0.875);
   return (
-    <group position={[x, 0.33, side * 0.7]}>
-      {/* the tyre is squeezed a little narrower than it is tall, so its face stands proud of the sidewall */}
-      <mesh scale={[1, 1, 0.72]}><torusGeometry args={[0.23, 0.1, 12, 26]} /><meshStandardMaterial color="#8a8683" map={tread} bumpMap={tread} bumpScale={2} roughness={0.92} /></mesh>
-      {/* the wheel's face is a picture: whitewall, chrome hub cap; a dome over the middle gives it a real glint */}
-      <mesh position={[0, 0, side * 0.076]} rotation={[0, side > 0 ? 0 : Math.PI, 0]}><circleGeometry args={[0.289, 32]} /><meshStandardMaterial map={face} roughness={0.4} metalness={0.25} /></mesh>
-      <mesh position={[0, 0, side * 0.076]} scale={[1, 1, 0.4]}><sphereGeometry args={[0.05, 14, 10]} /><meshStandardMaterial {...chrome} /></mesh>
+    <group ref={steer} position={[x, 0.33, side * 0.7]}>
+      <group ref={roll}>
+        {/* the tyre is squeezed a little narrower than it is tall, so its face stands proud of the sidewall */}
+        <mesh scale={[1, 1, 0.72]}><torusGeometry args={[0.23, 0.1, 12, 26]} /><meshStandardMaterial color="#8a8683" map={tread} bumpMap={tread} bumpScale={2} roughness={0.92} /></mesh>
+        {/* the wheel's face is a picture: whitewall, chrome hub cap; a dome over the middle gives it a real glint */}
+        <mesh position={[0, 0, side * 0.076]} rotation={[0, side > 0 ? 0 : Math.PI, 0]}><circleGeometry args={[0.289, 32]} /><meshStandardMaterial map={face} roughness={0.4} metalness={0.25} /></mesh>
+        <mesh position={[0, 0, side * 0.076]} scale={[1, 1, 0.4]}><sphereGeometry args={[0.05, 14, 10]} /><meshStandardMaterial {...chrome} /></mesh>
+      </group>
+    </group>
+  );
+}
+
+/** The courier at the wheel, from the chest up: the rest is below the door line. */
+function AtTheWheel() {
+  const cloth = useSheet('cloth', 3, 2);
+  const suit = { color: P.tomato, roughness: 0.72, map: cloth, bumpMap: cloth, bumpScale: 1 };
+  return (
+    <group position={[-0.34, 0.99, 0.36]} rotation={[0, Math.PI / 2, 0]}>
+      <mesh position={[0, 0.2, 0]}><capsuleGeometry args={[0.19, 0.22, 8, 14]} /><meshStandardMaterial {...suit} /></mesh>
+      {[1, -1].map((x) => (
+        <group key={x} position={[x * 0.25, 0.36, 0.06]} rotation={[-1.05, 0, x * 0.32]}>
+          <mesh position={[0, -0.24, 0]}><capsuleGeometry args={[0.062, 0.36, 6, 10]} /><meshStandardMaterial {...suit} /></mesh>
+          <mesh position={[0, -0.5, 0]}><sphereGeometry args={[0.075, 12, 10]} /><meshStandardMaterial color={P.cream} roughness={0.5} /></mesh>
+        </group>
+      ))}
+      <mesh position={[0, 0.5, 0]}><cylinderGeometry args={[0.1, 0.13, 0.1, 14]} /><meshStandardMaterial color={P.cream} roughness={0.5} /></mesh>
+      <mesh position={[0, 0.7, 0]}><sphereGeometry args={[0.215, 26, 20]} /><meshPhysicalMaterial color={P.cream} roughness={0.3} clearcoat={1} clearcoatRoughness={0.15} /></mesh>
+      <mesh position={[0, 0.7, 0]}><sphereGeometry args={[0.2185, 28, 12, Math.PI / 2 - 1.15, 2.3, 1.0, 0.66]} /><meshStandardMaterial color="#17110e" metalness={0.95} roughness={0.08} /></mesh>
+      <mesh position={[0, 0.7, 0]} rotation={[0, Math.PI / 2, 0]}><torusGeometry args={[0.2165, 0.013, 6, 30, Math.PI]} /><meshStandardMaterial color={P.tomato} roughness={0.5} /></mesh>
     </group>
   );
 }
 
 /**
  * A fifties convertible in house red: fins, whitewalls, a chrome grin. It is the Delivery
- * zone: the pizza box on its hood pops open to show a contact pass.
+ * zone: the pizza box on its hood pops open to show a contact pass. In walk mode it can be
+ * driven (scene/drive): this draws it wherever the driving has left it.
  */
 export function DeliveryCar() {
   const active = useStore((s) => s.zone === 'delivery');
+  const driving = useStore((s) => s.driving);
+  const gold = useStore((s) => s.goldCar);
+  const mobile = useStore((s) => s.mobile);
+  const root = useRef<THREE.Group>(null), shade = useRef<THREE.Mesh>(null);
+  const rolls = useRef<(THREE.Group | null)[]>([]), steers = useRef<(THREE.Group | null)[]>([]);
+  const away = useRef(false);
+  const soft = useMemo(() => (mobile ? blob() : null), [mobile]);
   const setZone = useStore((s) => s.setZone);
   const lid = useRef<THREE.Mesh>(null);
   const card = useRef<THREE.Group>(null);
@@ -85,6 +117,21 @@ export function DeliveryCar() {
   const tail = useGlow(2.4, 1.6, 0.5);
 
   useFrame((_, dt) => {
+    const g = root.current;
+    if (g) {
+      g.position.set(car.x, car.y + car.lift, car.z);
+      g.rotation.set(car.roll, car.heading, car.pitch, 'YZX');
+      for (const w of rolls.current) if (w) w.rotation.z = -car.spin;
+      for (const w of steers.current) if (w) w.rotation.y = car.steer;
+      // on a phone the sun's shadow is drawn once: away from its spot the car gets a painted one
+      const off = mobile && (driving || !atHome());
+      if (off !== away.current) { away.current = off; g.userData.noCast = off; walker.remark = true; }
+      if (shade.current) {
+        shade.current.visible = off;
+        shade.current.position.set(car.x, car.y + 0.03, car.z);
+        shade.current.rotation.set(-Math.PI / 2, 0, car.heading);
+      }
+    }
     since.current = active ? since.current + dt : 0;
     const open = active ? Math.min(1, since.current / 0.8) : 0;
     const e = 1 - Math.pow(1 - open, 3);
@@ -99,10 +146,14 @@ export function DeliveryCar() {
   });
 
   const vinyl = useSheet('vinyl', 1, 1, false), kraft = useSheet('card', 1, 1);
-  const paint = { color: '#c22a22', roughness: 0.34, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.12 };
+  // house red; or, for a regular with five secrets on the card, gold
+  const paint = gold
+    ? { color: '#d9a326', roughness: 0.22, metalness: 0.85, clearcoat: 1, clearcoatRoughness: 0.08 }
+    : { color: '#c22a22', roughness: 0.34, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.12 };
   return (
-    <group position={[Z.delivery.x, 0, Z.delivery.z]} rotation={[0, CAR_TURN, 0]}>
-      <Hoverable hid="delivery" glow={0.14} onActivate={() => { play('whoosh', 1.4); setZone('delivery'); }} disabled={active}>
+    <>
+    <group ref={root} position={[HOME.x, 0, HOME.z]} rotation={[0, HOME.heading, 0]}>
+      <Hoverable hid="delivery" glow={0.14} onActivate={() => { play('whoosh', 1.4); setZone('delivery'); }} disabled={active || driving}>
         <mesh geometry={body}><meshPhysicalMaterial {...paint} /></mesh>
         {[1, -1].map((side) => (
           <group key={side}>
@@ -114,8 +165,8 @@ export function DeliveryCar() {
             <mesh position={[-0.1, 0.665, side * (WIDE / 2 + 0.008)]}><boxGeometry args={[3.7, 0.028, 0.02]} /><meshStandardMaterial {...chrome} /></mesh>
             {/* the house emblem on the door */}
             <mesh position={[0.02, 0.5, side * (WIDE / 2 + 0.012)]} rotation={[0, side > 0 ? 0 : Math.PI, 0]}><circleGeometry args={[0.15, 32]} /><meshStandardMaterial map={emblem} transparent roughness={0.6} polygonOffset polygonOffsetFactor={-2} /></mesh>
-            <Wheel x={1.38} side={side as 1 | -1} />
-            <Wheel x={-1.38} side={side as 1 | -1} />
+            <Wheel x={1.38} side={side as 1 | -1} steer={(w) => { steers.current[side > 0 ? 0 : 1] = w; }} roll={(w) => { rolls.current[side > 0 ? 0 : 1] = w; }} />
+            <Wheel x={-1.38} side={side as 1 | -1} roll={(w) => { rolls.current[side > 0 ? 2 : 3] = w; }} />
             {/* headlamp in its chrome bezel */}
             <mesh position={[2.08, 0.7, side * 0.58]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.135, 0.12, 0.2, 18]} /><meshStandardMaterial {...chrome} /></mesh>
             <mesh position={[2.17, 0.7, side * 0.58]} scale={[0.4, 1, 1]}><sphereGeometry args={[0.105, 14, 12]} /><meshStandardMaterial ref={side > 0 ? head : undefined} color={P.lampHot} emissive={P.lampHot} emissiveIntensity={1.8} toneMapped={false} /></mesh>
@@ -159,7 +210,15 @@ export function DeliveryCar() {
             <mesh><planeGeometry args={[0.44, 0.25]} /><meshStandardMaterial map={cardTex} side={THREE.DoubleSide} /></mesh>
           </group>
         </group>
+        {driving && <AtTheWheel />}
       </Hoverable>
     </group>
+    {soft && (
+      <mesh ref={shade} visible={false} renderOrder={2}>
+        <planeGeometry args={[5.6, 2.6]} />
+        <meshBasicMaterial map={soft} color="#2a120a" transparent opacity={0.55} depthWrite={false} />
+      </mesh>
+    )}
+    </>
   );
 }

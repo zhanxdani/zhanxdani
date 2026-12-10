@@ -1,4 +1,5 @@
-/* The time-of-day switch: under the "plain CV" link on a desktop, under the other pills on a phone. */
+/* The time-of-day switch: under the "plain CV" link on a desktop; on a phone one pill above the nav, on the
+   left, clear of the column of pills on the right. */
 .time { position: fixed; top: 56px; right: 14px; display: flex; gap: 2px; padding: 3px; border-radius: 999px; background: rgba(26,16,11,0.74); border: 1px solid rgba(184,137,63,0.5); backdrop-filter: blur(6px); }
 .time button { display: flex; align-items: center; justify-content: center; min-width: 34px; height: 30px; padding: 0 7px; border: 0; border-radius: 999px; background: none; color: var(--cream); font: inherit; font-size: 18px; line-height: 1; cursor: pointer; filter: saturate(0.55); opacity: 0.7; }
 .time button:hover { background: rgba(255,177,74,0.16); opacity: 1; filter: none; }
@@ -9,7 +10,7 @@
 .time-name { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .hud.playing .time { display: none; }
 @media (max-width: 760px) {
-  .time { top: 168px; right: 10px; padding: 0; border: 0; background: none; backdrop-filter: none; }
+  .time { top: auto; right: auto; left: 10px; bottom: 84px; padding: 0; border: 0; background: none; backdrop-filter: none; }
   .time button.pill { min-width: 0; height: auto; padding: 5px 10px; border: 1px solid rgba(184,137,63,0.5); background: rgba(26,16,11,0.74); font-size: 16px; opacity: 1; filter: none; backdrop-filter: blur(6px); }
   .hud.sheet-open .time, .hud.walking .time { display: none; }
 }

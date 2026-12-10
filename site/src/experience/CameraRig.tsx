@@ -10,6 +10,7 @@ import { CAMS, HOME, INTRO_POS, type CamPreset } from '../scene/layout';
 import { play } from '../audio/sound';
 import { walker } from '../scene/walk/walk';
 import { quit } from '../game/delivery';
+import { leaveCar } from '../scene/drive/drive';
 
 /**
  * Owns the camera: the intro flight after the lever is pulled, the GSAP flights
@@ -101,14 +102,16 @@ export function CameraRig() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zone, walk]);
 
-  // Escape = back: out of a zone first, then out of a delivery shift, then out of walk mode
+  // Escape = back: the loyalty card first, then out of a zone, a delivery shift, the car, and walk mode
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       const s = useStore.getState();
-      if (s.zone) s.setZone(null);
+      if (s.cardOpen) s.set({ cardOpen: false });
+      else if (s.zone) s.setZone(null);
       else if (s.admin) return;
       else if (s.game.status !== 'idle') quit();
+      else if (s.driving) leaveCar();
       else if (s.walk) s.set({ walk: false });
     };
     window.addEventListener('keydown', onKey);

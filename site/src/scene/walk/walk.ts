@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { products, type ZoneId } from '../../content';
 import { Z } from '../layout';
-import { CACTI, LOT_R, groundY } from '../terrain';
+import { CACTI, LOT_R, ROAD, groundY, roadPoint } from '../terrain';
 
 /**
  * Walk mode: the shared, non-reactive state of the courier (where it stands, where the
@@ -29,6 +29,8 @@ export const walker = {
   stun: 0,
   /** In the delivery game the touch stick runs at full tilt, since a phone has no Shift. */
   sprint: false,
+  /** Seconds, on the page's clock, of the visitor's last drag on the camera: it is left alone for a moment after. */
+  dragged: -10,
 };
 
 /** Metres a second. */
@@ -49,8 +51,24 @@ type Circle = [x: number, z: number, r: number];
 type Capsule = [ax: number, az: number, bx: number, bz: number, r: number];
 
 const kioskHalf = (products.length * 0.72 + 0.5) / 2 - 0.45;
-// the car stands at Z.delivery, turned -0.9 rad: nose toward (0.62, 0.78)
+// the car is parked at Z.delivery, turned -0.9 rad: nose toward (0.62, 0.78)
 const carDir: [number, number] = [Math.cos(0.9), Math.sin(0.9)];
+/** The car, bumper to bumper. It can be driven off (scene/drive), so this one moves: see `parkCar`. */
+const CAR: Capsule = [Z.delivery.x - carDir[0] * 1.45, Z.delivery.z - carDir[1] * 1.45, Z.delivery.x + carDir[0] * 1.45, Z.delivery.z + carDir[1] * 1.45, 0.88];
+/** True while the car stands in its own parking spot, which is where the Delivery zone expects it. */
+let carHome = true;
+/** Tells walk mode where the car now stands: `heading` is its turn about y, nose along (cos, -sin). */
+export function parkCar(x: number, z: number, heading: number, home: boolean) {
+  const fx = Math.cos(heading), fz = -Math.sin(heading);
+  CAR[0] = x - fx * 1.45; CAR[1] = z - fz * 1.45; CAR[2] = x + fx * 1.45; CAR[3] = z + fz * 1.45;
+  carHome = home;
+}
+/** How far a point is from the car's body, for the "drive" prompt. */
+export function carGap(x: number, z: number) {
+  const ex = CAR[2] - CAR[0], ez = CAR[3] - CAR[1];
+  const t = Math.min(1, Math.max(0, ((x - CAR[0]) * ex + (z - CAR[1]) * ez) / (ex * ex + ez * ez)));
+  return Math.hypot(x - CAR[0] - ex * t, z - CAR[1] - ez * t) - CAR[4];
+}
 
 /** The two buttes within walking distance: the courier, the follow camera and the game's customers all keep off them. */
 export const BUTTES: Circle[] = [[-32, -23, 8.2], [27, -27, 6.6]];
@@ -81,28 +99,38 @@ const CAPSULES: Capsule[] = [
   [3.6, -1.9, 3.6, 0.3, 0.5],
   // menu kiosk
   [Z.menu.x - kioskHalf, Z.menu.z, Z.menu.x + kioskHalf, Z.menu.z, 0.52],
-  // the car, bumper to bumper
-  [Z.delivery.x - carDir[0] * 1.45, Z.delivery.z - carDir[1] * 1.45, Z.delivery.x + carDir[0] * 1.45, Z.delivery.z + carDir[1] * 1.45, 0.88],
+  CAR,
   // ranch fence
   [-13.6, 3.2, -9.4, -10.6, 0.12],
 ];
 
-/** Pushes a point out of everything solid, and keeps it inside the walkable desert. */
-export function resolve(p: THREE.Vector3) {
+/** What only the car has to keep out of: the diner's open front, and the telephone poles along the highway. */
+const CAR_WALLS: Capsule[] = [[-4.3, 3.0, 4.3, 3.0, 0.2]];
+const CAR_CIRCLES: Circle[] = [...CIRCLES, ...[26, 12, -2, -16, -30].map((z): Circle => [...roadPoint(z, ROAD.half + 2.1), 0.2])];
+const CAR_CAPSULES: Capsule[] = [...CAPSULES.filter((c) => c !== CAR), ...CAR_WALLS];
+
+/**
+ * Pushes a point out of everything solid, and keeps it inside the walkable desert.
+ * `body` is the radius of whatever stands there; `driving` is for the car, which does not
+ * bump into itself and may not come in under the diner's roof.
+ */
+export function resolve(p: THREE.Vector3, body = BODY, driving = false) {
+  const circles = driving ? CAR_CIRCLES : CIRCLES;
+  const capsules = driving ? CAR_CAPSULES : CAPSULES;
   for (let pass = 0; pass < 2; pass++) {
-    for (const [x, z, r] of CIRCLES) {
-      const dx = p.x - x, dz = p.z - z, min = r + BODY;
+    for (const [x, z, r] of circles) {
+      const dx = p.x - x, dz = p.z - z, min = r + body;
       const d2 = dx * dx + dz * dz;
       if (d2 >= min * min) continue;
       const d = Math.sqrt(d2) || 1e-4;
       p.x = x + (dx / d) * min;
       p.z = z + (dz / d) * min;
     }
-    for (const [ax, az, bx, bz, r] of CAPSULES) {
+    for (const [ax, az, bx, bz, r] of capsules) {
       const ex = bx - ax, ez = bz - az;
       const t = Math.min(1, Math.max(0, ((p.x - ax) * ex + (p.z - az) * ez) / (ex * ex + ez * ez)));
       const cx = ax + ex * t, cz = az + ez * t;
-      const dx = p.x - cx, dz = p.z - cz, min = r + BODY;
+      const dx = p.x - cx, dz = p.z - cz, min = r + body;
       const d2 = dx * dx + dz * dz;
       if (d2 >= min * min) continue;
       const d = Math.sqrt(d2) || 1e-4;
@@ -137,6 +165,8 @@ const REACH: [ZoneId, number, number, number][] = [
 export function nearZone(x: number, z: number): ZoneId | null {
   let best: ZoneId | null = null, score = 1;
   for (const [id, zx, zz, r] of REACH) {
+    // the Delivery zone is the car: no prompt at an empty parking spot
+    if (id === 'delivery' && !carHome) continue;
     const k = Math.hypot(x - zx, z - zz) / r;
     if (k < score) { score = k; best = id; }
   }

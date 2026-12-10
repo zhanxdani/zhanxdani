@@ -5,6 +5,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { P } from '../../lib/palette';
 import { useStore } from '../../state/store';
 import { BEAM, beamGeometry, poolTexture } from '../fx';
+import { car } from '../drive/drive';
 import { traffic } from './highway';
 import { day } from '../daylight';
 import { ROAD, roadPoint } from '../terrain';
@@ -176,11 +177,12 @@ export function Traffic() {
       traffic[i].on = g.visible;
       if (!g.visible) { c.on = c.on && !reduced; return; }
       const side = -c.dir * LANE;
-      // whoever is walking on the road gets waited for
+      // whoever is on the road gets waited for: the courier on foot, or the delivery car when it is being driven
       let go = c.cruise;
       if (s.walk) {
         const [wx, wz] = roadPoint(0, 0);
-        const along = (walker.pos.x - wx) * ROAD.dx + (walker.pos.z - wz) * ROAD.dz, across = (walker.pos.x - wx) * ROAD.dz - (walker.pos.z - wz) * ROAD.dx;
+        const px = s.driving ? car.x : walker.pos.x, pz = s.driving ? car.z : walker.pos.z;
+        const along = (px - wx) * ROAD.dx + (pz - wz) * ROAD.dz, across = (px - wx) * ROAD.dz - (pz - wz) * ROAD.dx;
         const here = c.u - ROAD.z0 / -ROAD.dz, ahead = (along - here) * c.dir;
         if (Math.abs(across - side) < 2.3 && ahead > 0 && ahead < 16) go = 0;
       }

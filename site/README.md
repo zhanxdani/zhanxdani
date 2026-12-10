@@ -141,7 +141,8 @@ src/
     zones/Wisps.tsx        steam: over the served pizza, the oven's stack and its window
     zones/CarBeams.tsx     the delivery car's headlamp beams after dark, hung on the car's group at run time
     ambient/Ambient.tsx    HoloPizza, FlyingScooter, tumbleweeds on four runs, the dust devil, Steam, PizzaRain
-    ambient/Traffic.tsx    the highway's traffic: a sedan, a pickup and a freight truck of the period, headlamps at night
+    ambient/Traffic.tsx    the highway's traffic: a sedan, a pickup and a freight truck of the period, headlamps at night;
+                           it waits for the courier on the road, on foot or at the wheel
     ambient/highway.ts     what is on the highway just now, for the birds
     ambient/Birds.tsx      birds on the telephone wire that take off when a truck goes by, and a few circling by day
     ambient/Mirage.tsx     heat shimmer over the asphalt (a shader on one plane)

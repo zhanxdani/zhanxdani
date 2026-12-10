@@ -1,6 +1,6 @@
-import type { ReactNode } from 'react';
+import { useContext, type ReactNode } from 'react';
 import { useSheet } from '../materials';
-import type { Arm, Look } from './looks';
+import { Seated, type Arm, type Look } from './looks';
 
 /** The pieces the delivery game's customers are built from: shared by Figures.tsx and Memes.tsx. */
 
@@ -44,10 +44,19 @@ export function Wave({ arm, at, sleeve, hand, r = 0.055, len = 0.4 }: { arm: Arm
 export const Rest = ({ at, sleeve, r = 0.055, len = 0.4, tilt = 0.08 }: { at: [number, number, number]; sleeve: ReactNode; r?: number; len?: number; tilt?: number }) => (
   <mesh position={at} rotation={[0, 0, -tilt]}><capsuleGeometry args={[r, len, 4, 8]} />{sleeve}</mesh>
 );
-export const Legs = ({ c, gap = 0.11, w = 0.16, h = 0.7 }: { c: string; gap?: number; w?: number; h?: number }) => (
-  <>
-    <mesh position={[gap, h / 2, 0]}><boxGeometry args={[w, h, w + 0.03]} /><Mat c={c} t="cloth" /></mesh>
-    <mesh position={[-gap, h / 2, 0]}><boxGeometry args={[w, h, w + 0.03]} /><Mat c={c} t="cloth" /></mesh>
-  </>
-);
-
+/** Two legs: straight down when standing; on a stool, thighs forward from the hip and shins hanging from the knee. */
+export function Legs({ c, gap = 0.11, w = 0.16, h = 0.7 }: { c: string; gap?: number; w?: number; h?: number }) {
+  const seated = useContext(Seated);
+  return (
+    <>
+      {[gap, -gap].map((x) => (seated ? (
+        <group key={x}>
+          <mesh position={[x, h - w / 2, 0.15]}><boxGeometry args={[w, w, 0.3 + w]} /><Mat c={c} t="cloth" /></mesh>
+          <mesh position={[x, h - w / 2 - 0.2, 0.3]}><boxGeometry args={[w * 0.92, 0.4, w]} /><Mat c={c} t="cloth" /></mesh>
+        </group>
+      ) : (
+        <mesh key={x} position={[x, h / 2, 0]}><boxGeometry args={[w, h, w + 0.03]} /><Mat c={c} t="cloth" /></mesh>
+      )))}
+    </>
+  );
+}

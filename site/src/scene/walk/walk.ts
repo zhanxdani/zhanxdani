@@ -80,6 +80,8 @@ const CIRCLES: Circle[] = [
   // stools, front columns
   [-2.4, 1.7, 0.25], [-1.3, 1.7, 0.25], [-0.2, 1.7, 0.25],
   [-4.0, 2.9, 0.16], [4.0, 2.9, 0.16],
+  // the jukebox against the back wall
+  [1.85, -2.2, 0.5],
   // signpost, street lamp pole, billboard posts, road sign, highway shield, sandwich board
   [-6.3, 3.6, 0.4], [8.5, 6.5, 0.2], [10.49, 0.36, 0.16], [8.04, -1.71, 0.16], [9.5, -6, 0.14], [-11.2, 9.6, 0.12], [2.5, 5.9, 0.45],
   // drums, tyres, crates

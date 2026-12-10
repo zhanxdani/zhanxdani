@@ -3,6 +3,7 @@
 import { writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import './gen-tunes.mjs'; // the jukebox's records
 
 const SR = 22050;
 const out = join(dirname(fileURLToPath(import.meta.url)), '..', 'public', 'sounds');

@@ -8,6 +8,9 @@ import { P } from '../../lib/palette';
 import { useStore } from '../../state/store';
 import { ScooterModel } from '../zones/DeliveryScooter';
 import { Pizza } from '../zones/MenuKiosk';
+import { moteTexture } from '../fx';
+import { day } from '../daylight';
+import { groundY, rng } from '../terrain';
 
 /** The scooter that flies across the sky every so often, leaving a trail of embers. */
 export function FlyingScooter() {
@@ -49,10 +52,23 @@ export function FlyingScooter() {
   );
 }
 
-/** A tumbleweed that rolls across the lot now and then: three crossed cards of dry twigs. */
+/**
+ * The runs the tumbleweeds make: from where to where (x, z), how often and how long (seconds),
+ * when in the cycle, and how big. The first crosses the lot in front of the diner; the others
+ * cross the highway and bowl along the desert behind.
+ */
+const WEED_RUNS: { from: [number, number]; to: [number, number]; period: number; dur: number; at: number; size: number }[] = [
+  { from: [13, 6.5], to: [-13, 6.5], period: 31, dur: 9, at: 3, size: 1 },
+  { from: [-6, -13], to: [-38, -7], period: 43, dur: 13, at: 17, size: 1.25 },
+  { from: [30, -4], to: [12, -19], period: 53, dur: 12, at: 30, size: 0.8 },
+  { from: [-30, 20], to: [-9, 14.5], period: 67, dur: 10, at: 44, size: 0.9 },
+];
+
+/** Tumbleweeds that roll through now and then: three crossed cards of dry twigs each. */
 export function Tumbleweed() {
-  const g = useRef<THREE.Group>(null);
+  const weeds = useRef<(THREE.Mesh | null)[]>([]);
   const reduced = useStore((s) => s.reducedMotion);
+  const mobile = useStore((s) => s.mobile);
   const tex = useTexture(MAT.weed);
   useLayoutEffect(() => { tex.colorSpace = THREE.SRGBColorSpace; tex.needsUpdate = true; }, [tex]);
   const geo = useMemo(() => mergeGeometries([0, 1, 2].map((i) => {
@@ -62,24 +78,92 @@ export function Tumbleweed() {
     if (i === 2) card.rotateX(Math.PI / 2);
     return card;
   }))!, []);
+  const runs = mobile ? WEED_RUNS.slice(0, 2) : WEED_RUNS;
   useFrame(({ clock }) => {
-    if (!g.current) return;
-    const period = 31, dur = 9;
-    const cyc = (clock.elapsedTime + 3) % period;
-    const on = cyc < dur && !reduced && useStore.getState().powerT > 5;
-    g.current.visible = on;
-    if (!on) return;
-    const u = cyc / dur;
-    g.current.position.set(13 - u * 26, 0.38 + Math.abs(Math.sin(u * 40)) * 0.25, 6.5 + Math.sin(u * 5) * 0.6);
-    g.current.rotation.z = u * 30;
-    g.current.rotation.x = Math.sin(u * 7) * 0.4;
+    const lit = !reduced && useStore.getState().powerT > 5;
+    runs.forEach((r, i) => {
+      const m = weeds.current[i];
+      if (!m) return;
+      const cyc = (clock.elapsedTime + r.at) % r.period;
+      const on = lit && cyc < r.dur;
+      m.visible = on;
+      if (!on) return;
+      const u = cyc / r.dur;
+      const x = r.from[0] + (r.to[0] - r.from[0]) * u, z = r.from[1] + (r.to[1] - r.from[1]) * u + Math.sin(u * 5 + i) * 0.6;
+      // it bounces as it goes, over whatever the ground does there
+      m.position.set(x, Math.max(0, groundY(x, z)) + (0.38 + Math.abs(Math.sin(u * 40)) * 0.25) * r.size, z);
+      m.rotation.set(Math.sin(u * 7) * 0.4, Math.atan2(r.to[0] - r.from[0], r.to[1] - r.from[1]) + Math.PI / 2, u * 30);
+    });
   });
   return (
-    <group ref={g} visible={false} userData={{ noCast: true }}>
-      <mesh geometry={geo}>
-        <meshStandardMaterial map={tex} alphaTest={0.45} side={THREE.DoubleSide} color="#d9c4a4" roughness={1} />
-      </mesh>
+    <group userData={{ noCast: true }}>
+      {runs.map((r, i) => (
+        <mesh key={i} ref={(m) => { weeds.current[i] = m; }} geometry={geo} scale={r.size} visible={false}>
+          <meshStandardMaterial map={tex} alphaTest={0.45} side={THREE.DoubleSide} color="#d9c4a4" roughness={1} />
+        </mesh>
+      ))}
     </group>
+  );
+}
+
+/** Where the dust devils wander: a stretch of open sand each, well clear of the lot. */
+const DEVIL_RUNS: { from: [number, number]; to: [number, number]; period: number; at: number }[] = [
+  { from: [17, -7], to: [27, 1], period: 58, at: 20 },
+  { from: [-33, -16], to: [-27, 4], period: 83, at: 61 },
+];
+const DEVIL_LIFE = 19, DEVIL_TALL = 3.6;
+
+/**
+ * A dust devil: a thin column of sand that the hot ground spins up, walks a little way across the
+ * desert and lets go of. Daytime only; one set of points, moved to whichever run is live.
+ */
+export function DustDevil() {
+  const reduced = useStore((s) => s.reducedMotion);
+  const mobile = useStore((s) => s.mobile);
+  const N = mobile ? 50 : 110;
+  const pts = useRef<THREE.Points>(null);
+  const mat = useRef<THREE.PointsMaterial>(null);
+  const tex = useMemo(() => moteTexture(), []);
+  const { geo, seed } = useMemo(() => {
+    const seed = new Float32Array(N * 3);
+    const rand = rng(9);
+    for (let i = 0; i < N * 3; i++) seed[i] = rand();
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(N * 3), 3));
+    return { geo, seed };
+  }, [N]);
+  useFrame(({ clock }) => {
+    const p = pts.current;
+    if (!p) return;
+    const t = clock.elapsedTime;
+    let live = -1, cyc = 0;
+    if (!reduced && useStore.getState().powerT > 5 && day.night < 0.45) {
+      DEVIL_RUNS.forEach((r, i) => { const c = (t + r.at) % r.period; if (c < DEVIL_LIFE) { live = i; cyc = c; } });
+    }
+    p.visible = live >= 0;
+    if (live < 0) return;
+    const r = DEVIL_RUNS[live], u = cyc / DEVIL_LIFE;
+    const x = r.from[0] + (r.to[0] - r.from[0]) * u + Math.sin(t * 0.7) * 0.5, z = r.from[1] + (r.to[1] - r.from[1]) * u + Math.cos(t * 0.5) * 0.5;
+    p.position.set(x, groundY(x, z), z);
+    // it grows out of the ground, stands a while and thins away
+    const grown = Math.min(1, u * 5) * Math.min(1, (1 - u) * 4);
+    const at = p.geometry.attributes.position as THREE.BufferAttribute, pos = at.array as Float32Array;
+    for (let i = 0; i < N; i++) {
+      // each grain climbs the column in a spiral that widens and slows toward the top
+      const h = (seed[i * 3] + t * (0.16 + seed[i * 3 + 1] * 0.14)) % 1;
+      const a = seed[i * 3 + 2] * 6.283 + t * (7 - h * 4);
+      const rad = (0.12 + h * h * 0.95 + seed[i * 3 + 1] * 0.2) * grown;
+      pos[i * 3] = Math.cos(a) * rad + Math.sin(h * 5 + t) * 0.15 * h;
+      pos[i * 3 + 1] = h * DEVIL_TALL * grown;
+      pos[i * 3 + 2] = Math.sin(a) * rad;
+    }
+    at.needsUpdate = true;
+    if (mat.current) mat.current.opacity = 0.34 * grown * (1 - day.night * 2);
+  });
+  return (
+    <points ref={pts} geometry={geo} frustumCulled={false} visible={false} userData={{ noCast: true }}>
+      <pointsMaterial ref={mat} map={tex} color="#e0b98c" size={0.34} sizeAttenuation transparent opacity={0} depthWrite={false} />
+    </points>
   );
 }
 

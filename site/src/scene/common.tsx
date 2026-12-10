@@ -6,6 +6,8 @@ import { P } from '../lib/palette';
 import { powerAt } from '../lib/power';
 import { useStore } from '../state/store';
 import { play } from '../audio/sound';
+import { day } from './daylight';
+import { poolTexture } from './fx';
 import type { ThreeElements } from '@react-three/fiber';
 
 /** Every Lamp's light is scaled by this, so the whole diner can be dimmed or brightened in one place. */
@@ -91,6 +93,7 @@ export function Hoverable({ hid: id, onActivate, children, disabled, glow, ...re
   return (
     <group
       ref={group}
+      name={id}
       {...rest}
       onPointerOver={(e) => {
         if (disabled) return;
@@ -183,32 +186,19 @@ export function StringLights({ from, to, count = 12, sag = 0.35, offset = 2, siz
   );
 }
 
-/** In daylight a lamp only warms the ground under it: every painted pool of light is scaled by this. */
+/**
+ * In daylight a lamp only warms the ground under it: every painted pool of light is scaled by this,
+ * and then by the hour (`day.lamp`), so that after dark the same pools are what the lot is lit by.
+ */
 const POOL_GAIN = 0.4;
 
-let poolTex: THREE.CanvasTexture | null = null;
-function poolTexture() {
-  if (poolTex) return poolTex;
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const ctx = c.getContext('2d')!;
-  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
-  g.addColorStop(0, 'rgba(255,255,255,1)');
-  g.addColorStop(0.35, 'rgba(255,255,255,0.45)');
-  g.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 128, 128);
-  poolTex = new THREE.CanvasTexture(c);
-  return poolTex;
-}
-
 /** A soft pool of lamp light painted on the ground: the cheap half of every street lamp. */
-export function LightPool({ position, size = 5, strength = 0.5, offset = 1.5, color = P.lamp }: { position: [number, number, number]; size?: number | [number, number]; strength?: number; offset?: number; color?: string }) {
+export function LightPool({ position, size = 5, strength = 0.5, offset = 1.5, color = P.lamp, dark = false }: { position: [number, number, number]; size?: number | [number, number]; strength?: number; offset?: number; color?: string; /** A lamp that is only lit after dark, like a headlamp. */ dark?: boolean }) {
   const mat = useRef<THREE.MeshBasicMaterial>(null);
   const reduced = useStore((s) => s.reducedMotion);
   const tex = useMemo(() => poolTexture(), []);
   useFrame(() => {
-    if (mat.current) mat.current.opacity = powerAt(useStore.getState().powerT, offset, 0.8, reduced) * strength * POOL_GAIN;
+    if (mat.current) mat.current.opacity = powerAt(useStore.getState().powerT, offset, 0.8, reduced) * strength * POOL_GAIN * (dark ? day.night : day.lamp);
   });
   const [w, h] = Array.isArray(size) ? size : [size, size];
   return (

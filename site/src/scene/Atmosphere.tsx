@@ -5,42 +5,15 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { P } from '../lib/palette';
 import { powerAt } from '../lib/power';
 import { useStore } from '../state/store';
+import { day } from './daylight';
+import { BEAM, moteTexture } from './fx';
 
 type Cone = { apex: [number, number, number]; height: number; radius: number };
 
-const vertex = /* glsl */ `
-  varying vec3 vNormal;
-  varying vec3 vView;
-  varying float vDrop;
-  void main() {
-    vec4 mv = modelViewMatrix * vec4(position, 1.0);
-    vNormal = normalize(normalMatrix * normal);
-    vView = normalize(-mv.xyz);
-    vDrop = uv.y;
-    gl_Position = projectionMatrix * mv;
-  }
-`;
-// Brightest where the cone faces the eye and near the bulb; gone at the silhouette and at the floor,
-// so there is no hard edge to give the trick away.
-const fragment = /* glsl */ `
-  uniform vec3 uColor;
-  uniform float uPower;
-  varying vec3 vNormal;
-  varying vec3 vView;
-  varying float vDrop;
-  void main() {
-    // multisampling can push an interpolated value just outside its range, and pow() of a
-    // negative is NaN: one such pixel is enough for the bloom to black out the whole frame
-    float drop = clamp(vDrop, 0.0, 1.0);
-    float facing = clamp(abs(dot(normalize(vNormal), normalize(vView))), 0.0, 1.0);
-    float beam = pow(facing, 2.4) * pow(drop, 1.7) * smoothstep(0.0, 0.12, drop);
-    gl_FragColor = vec4(uColor * max(beam * uPower, 0.0), 1.0);
-  }
-`;
-
 /**
  * The haze a lamp lights up beneath it: additive cones with a view-dependent falloff.
- * All the cones of one group share a geometry, a material and a place in the power sequence.
+ * All the cones of one group share a geometry, a material and a place in the power sequence;
+ * they show more after dark, like everything a lamp does.
  */
 export function LightCones({ cones, offset = 1.6, strength = 0.2, color = P.lamp }: { cones: Cone[]; offset?: number; strength?: number; color?: string }) {
   const mat = useRef<THREE.ShaderMaterial>(null);
@@ -54,29 +27,13 @@ export function LightCones({ cones, offset = 1.6, strength = 0.2, color = P.lamp
   useFrame(({ clock }) => {
     if (!mat.current) return;
     const breathe = reduced ? 1 : 0.94 + 0.06 * Math.sin(clock.elapsedTime * 0.9 + offset);
-    mat.current.uniforms.uPower.value = powerAt(useStore.getState().powerT, offset, 0.8, reduced) * strength * breathe;
+    mat.current.uniforms.uPower.value = powerAt(useStore.getState().powerT, offset, 0.8, reduced) * strength * breathe * (0.55 + 0.45 * day.lamp);
   });
   return (
     <mesh geometry={geo} renderOrder={3}>
-      <shaderMaterial ref={mat} vertexShader={vertex} fragmentShader={fragment} uniforms={uniforms} transparent depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} />
+      <shaderMaterial ref={mat} vertexShader={BEAM.vertex} fragmentShader={BEAM.fragment} uniforms={uniforms} transparent depthWrite={false} blending={THREE.AdditiveBlending} side={THREE.DoubleSide} />
     </mesh>
   );
-}
-
-let moteTex: THREE.CanvasTexture | null = null;
-function moteTexture() {
-  if (moteTex) return moteTex;
-  const c = document.createElement('canvas');
-  c.width = c.height = 32;
-  const ctx = c.getContext('2d')!;
-  const g = ctx.createRadialGradient(16, 16, 0, 16, 16, 16);
-  g.addColorStop(0, 'rgba(255,255,255,1)');
-  g.addColorStop(0.4, 'rgba(255,255,255,0.35)');
-  g.addColorStop(1, 'rgba(255,255,255,0)');
-  ctx.fillStyle = g;
-  ctx.fillRect(0, 0, 32, 32);
-  moteTex = new THREE.CanvasTexture(c);
-  return moteTex;
 }
 
 /** The box of air in front of the diner that the dust drifts through: centre and half-size. */

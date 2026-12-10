@@ -3,6 +3,7 @@ import { useStore } from '../state/store';
 import { person, zones } from '../content';
 import { toggleMute } from '../audio/sound';
 import { Crt } from './panels/Crt';
+import { TimeUi } from './TimeUi';
 import { CONTENT } from './panels/ZonePanels';
 import { WalkUi } from './WalkUi';
 import { GameUi } from './GameUi';
@@ -52,6 +53,7 @@ export function Hud() {
         <div className="card-title">{person.title}</div>
         <div className="card-meta">{person.location} · <a href={person.links.github} target="_blank" rel="noreferrer">GitHub</a> · <a href="/cv">CV</a> · <a href={person.links.cvPdf} download>PDF</a></div>
       </div>
+      <TimeUi />
       <nav className="nav" aria-label="Zones">
         {zones.map((z) => (
           <button key={z.id} className={zone === z.id ? 'on' : ''} onClick={() => setZone(zone === z.id ? null : z.id)} title={z.hint}>{z.label}</button>

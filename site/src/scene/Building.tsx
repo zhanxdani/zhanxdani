@@ -1,4 +1,5 @@
-import { useLayoutEffect, useMemo } from 'react';
+import { useLayoutEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
@@ -7,12 +8,21 @@ import { rust } from '../lib/textures';
 import { Lamp, Pendant, StringLights, chrome } from './common';
 import { TiledBox, useDisc, useMat } from './materials';
 import { LightCones } from './Atmosphere';
+import { day } from './daylight';
 
 /** The haze under the four pendants: three over the counter, one over the dining floor. */
 const PENDANT_CONES = [
   ...[-2.5, -1.0, 0.5].map((x) => ({ apex: [x, 2.62, 0.9] as [number, number, number], height: 1.56, radius: 0.82 })),
   { apex: [2.9, 2.66, -0.2] as [number, number, number], height: 2.62, radius: 1.2 },
 ];
+
+/** The window strip in the back wall: it shows whatever colour the sky behind the diner is at this hour. */
+function BackWindow() {
+  const mat = useRef<THREE.MeshStandardMaterial>(null);
+  const glow = useMemo(() => new THREE.Color(P.horizon), []);
+  useFrame(() => { mat.current?.emissive.copy(glow).multiply(day.low); });
+  return <mesh position={[1.5, 2.35, -2.55]}><boxGeometry args={[3.4, 0.7, 0.02]} /><meshStandardMaterial ref={mat} color="#5a2a2a" emissive={P.horizon} emissiveIntensity={0.55} roughness={0.15} metalness={0.2} /></mesh>;
+}
 
 /** Eight-pointed Googie starburst: a 50s wall ornament. Its rays and hub are one mesh, coloured per vertex. */
 export function Starburst({ position, scale = 1, color = P.mustard, rotation }: { position: [number, number, number]; scale?: number; color?: string; rotation?: [number, number, number] }) {
@@ -82,7 +92,7 @@ export function Building() {
       {/* back wall with a long window strip */}
       <mesh receiveShadow position={[0, 1.6, -2.7]}><boxGeometry args={[8.6, 3.2, 0.2]} /><meshStandardMaterial map={wallBack} roughness={0.6} /></mesh>
       <mesh position={[1.5, 2.35, -2.56]}><boxGeometry args={[3.5, 0.8, 0.02]} /><meshStandardMaterial {...chrome} /></mesh>
-      <mesh position={[1.5, 2.35, -2.55]}><boxGeometry args={[3.4, 0.7, 0.02]} /><meshStandardMaterial color="#5a2a2a" emissive={P.horizon} emissiveIntensity={0.55} roughness={0.15} metalness={0.2} /></mesh>
+      <BackWindow />
       {[0.37, 1.5, 2.63].map((x) => <mesh key={x} position={[x, 2.35, -2.535]}><boxGeometry args={[0.04, 0.7, 0.02]} /><meshStandardMaterial {...chrome} /></mesh>)}
       {/* side walls */}
       {[-4.2, 4.2].map((x) => (

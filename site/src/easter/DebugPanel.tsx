@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useStore } from '../state/store';
+import { day, useDay } from '../scene/daylight';
 
 /** `#debug` in the address opens a lil-gui panel with scene knobs. Loaded lazily so visitors never pay for it. */
 export function DebugPanel() {
@@ -39,9 +40,17 @@ export function DebugPanel() {
       f.add(fx, 'grain').onChange(() => useStore.setState({ fx: { ...fx } }));
       f.add(fx, 'aberration').onChange(() => useStore.setState({ fx: { ...fx } }));
       const r = g.addFolder('Renderer');
-      const rp = { exposure: gl.toneMappingExposure, dpr: Math.min(2, window.devicePixelRatio) };
-      r.add(rp, 'exposure', 0.3, 2.5, 0.05).onChange((v: number) => (gl.toneMappingExposure = v));
+      // the hour sets the exposure every frame, so the knob is a gain on top of it
+      const rp = { exposure: day.gain, dpr: Math.min(2, window.devicePixelRatio) };
+      r.add(rp, 'exposure', 0.3, 2.5, 0.05).onChange((v: number) => (day.gain = v));
       r.add(rp, 'dpr', 0.5, 2, 0.25).onChange((v: number) => gl.setPixelRatio(v));
+      // the clock, by hand: 0 golden hour, 0.25 dusk, 0.5 night, 0.75 dawn
+      const hour = { time: day.t };
+      g.addFolder('Time of day').add(hour, 'time', 0, 1, 0.005).onChange((v: number) => {
+        useDay.getState().setAuto(false);
+        day.goal = v % 1;
+        day.rate = 6;
+      });
       const p = g.addFolder('Frame cost (read-only)');
       for (const k of ['drawCalls', 'triangles', 'geometries', 'textures', 'dpr'] as const) p.add(stats.current, k).listen().disable();
       const c = g.addFolder('Camera (read-only)');

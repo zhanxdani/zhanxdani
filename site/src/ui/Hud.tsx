@@ -1,0 +1,64 @@
+import { useEffect, useState } from 'react';
+import { useStore } from '../state/store';
+import { person, zones } from '../content';
+import { toggleMute } from '../audio/sound';
+import { Crt } from './panels/Crt';
+import { CONTENT } from './panels/ZonePanels';
+
+/** Everything on top of the canvas: name card, nav, back, sound, toast, the landing glitch, the phone panel. */
+export function Hud() {
+  const phase = useStore((s) => s.phase);
+  const zone = useStore((s) => s.zone);
+  const setZone = useStore((s) => s.setZone);
+  const soundOn = useStore((s) => s.soundOn);
+  const toast = useStore((s) => s.toast);
+  const mobile = useStore((s) => s.mobile);
+  const glitchAt = useStore((s) => s.glitchAt);
+  const reduced = useStore((s) => s.reducedMotion);
+  const [glitch, setGlitch] = useState(false);
+
+  useEffect(() => {
+    if (!glitchAt || reduced) return;
+    setGlitch(true);
+    const t = window.setTimeout(() => setGlitch(false), 320);
+    return () => window.clearTimeout(t);
+  }, [glitchAt, reduced]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key.toLowerCase() === 'm' && !e.metaKey && !e.ctrlKey) toggleMute(); };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  const inScene = phase === 'scene' || phase === 'entering';
+  const Content = zone ? CONTENT[zone] : null;
+  const title = zone ? zones.find((z) => z.id === zone)!.label : '';
+
+  return (
+    <div className={`hud ${inScene ? 'show' : ''} ${mobile && zone ? 'sheet-open' : ''}`}>
+      <a className="skip" href="/cv">Skip to plain CV →</a>
+      <div className="card">
+        <div className="card-name">{person.name} <span className="dim">· {person.nickname}</span></div>
+        <div className="card-title">{person.title}</div>
+        <div className="card-meta">{person.location} · <a href={person.links.github} target="_blank" rel="noreferrer">GitHub</a> · <a href="/cv">CV</a> · <a href={person.links.cvPdf} download>PDF</a></div>
+      </div>
+      <nav className="nav" aria-label="Zones">
+        {zones.map((z) => (
+          <button key={z.id} className={zone === z.id ? 'on' : ''} onClick={() => setZone(zone === z.id ? null : z.id)} title={z.hint}>{z.label}</button>
+        ))}
+      </nav>
+      <div className="corner">
+        {zone && <button className="pill" onClick={() => setZone(null)}>◀ Back</button>}
+        <button className="pill" onClick={toggleMute} aria-pressed={soundOn} title="Toggle sound (M)">{soundOn ? '🔊 Sound' : '🔇 Muted'}</button>
+      </div>
+      {mobile && zone && Content && (
+        <div className="sheet">
+          <Crt title={title} tone={zone === 'about' ? 'amber' : 'green'} onBack={() => setZone(null)}><Content key={zone} /></Crt>
+        </div>
+      )}
+      {toast && <div className="toast" role="status">{toast}</div>}
+      {glitch && <div className="glitch" aria-hidden />}
+      <p className="hint">Drag to look around · click the signpost · Esc to go back</p>
+    </div>
+  );
+}

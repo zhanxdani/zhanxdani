@@ -58,7 +58,7 @@ export const useStore = create<State>((set, get) => ({
   toast: null,
   geiger: 0,
   glitchAt: 0,
-  fx: { bloom: 1.1, bloomThreshold: 0.85, grain: true, aberration: true },
+  fx: { bloom: 0.95, bloomThreshold: 0.9, grain: true, aberration: true },
   set: (p) => set(p),
   setZone: (zone) => set({ zone, selectedPizza: null }),
   viewPizza: (id) => {

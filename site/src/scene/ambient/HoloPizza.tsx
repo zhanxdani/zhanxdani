@@ -8,7 +8,7 @@ import { Z } from '../layout';
 
 const N = 420;
 
-/** A pizza made of glowing green points, hovering over the kiosk. Click: it scatters and reassembles. */
+/** A pizza made of warm sparks, like filament glow, hovering over the kiosk. Click: it scatters and reassembles. */
 export function HoloPizza() {
   const pts = useRef<THREE.Points>(null);
   const burst = useRef(0);
@@ -28,7 +28,7 @@ export function HoloPizza() {
   }, []);
   const colors = useMemo(() => {
     const c = new Float32Array(N * 3);
-    const g = new THREE.Color(P.reactor), y = new THREE.Color(P.mustard), r = new THREE.Color(P.tomato);
+    const g = new THREE.Color(P.lampHot), y = new THREE.Color(P.lamp), r = new THREE.Color(P.tomato);
     for (let i = 0; i < N; i++) {
       const rr = Math.hypot(home[i * 3], home[i * 3 + 2]);
       const col = rr > 0.55 ? y : Math.random() < 0.18 ? r : g;
@@ -42,7 +42,7 @@ export function HoloPizza() {
     const p = pts.current;
     if (!p) return;
     p.rotation.y = t * (reduced ? 0.15 : 0.5);
-    p.position.y = 2.9 + Math.sin(t * 0.8) * 0.06;
+    p.position.y = 3.7 + Math.sin(t * 0.8) * 0.06;
     const arr = p.geometry.attributes.position.array as Float32Array;
     const k = Math.min(1, dt * 3);
     for (let i = 0; i < N * 3; i++) {
@@ -83,7 +83,7 @@ export function HoloPizza() {
         <pointsMaterial size={0.045} vertexColors transparent opacity={0} sizeAttenuation depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
       </points>
       {/* projector cone from the canopy */}
-      <mesh position={[0, 2.55, 0]}><coneGeometry args={[0.7, 0.9, 20, 1, true]} /><meshBasicMaterial color={P.reactor} transparent opacity={0.05} side={THREE.DoubleSide} depthWrite={false} /></mesh>
+      <mesh position={[0, 3.22, 0]} rotation={[Math.PI, 0, 0]}><coneGeometry args={[0.7, 0.8, 20, 1, true]} /><meshBasicMaterial color={P.lamp} transparent opacity={0.06} side={THREE.DoubleSide} depthWrite={false} /></mesh>
     </group>
   );
 }

@@ -13,7 +13,7 @@ export function Loader() {
   const startY = useRef<number | null>(null);
   const [gone, setGone] = useState(false);
 
-  // fake warm-up (fonts are the only real asset); ready at 100%
+  // timed warm-up, then wait for the fonts; ready at 100%
   useEffect(() => {
     const t0 = performance.now();
     const dur = reduced ? 900 : 2600;
@@ -45,20 +45,21 @@ export function Loader() {
   return (
     <div className={`loader ${phase === 'entering' ? 'out' : ''}`}>
       <div className="loader-inner">
+        <img className="loader-badge" src="/art/emblem.webp" alt="" width={72} height={72} />
         <div className="gauge" aria-hidden>
-          <svg viewBox="0 0 200 130">
-            <defs><linearGradient id="arc" x1="0" x2="1"><stop offset="0" stopColor="#5cff7a" /><stop offset="0.6" stopColor="#e3b23c" /><stop offset="1" stopColor="#ff3b3b" /></linearGradient></defs>
+          <svg viewBox="0 0 200 136">
+            <defs><linearGradient id="arc" x1="0" x2="1"><stop offset="0" stopColor="#ffe0a8" /><stop offset="0.55" stopColor="#ffb14a" /><stop offset="1" stopColor="#d9453a" /></linearGradient></defs>
             <path d="M20 110 A80 80 0 0 1 180 110" stroke="url(#arc)" strokeWidth="12" fill="none" strokeLinecap="round" />
             {Array.from({ length: 13 }).map((_, i) => {
               const a = (-180 + i * 15) * Math.PI / 180;
-              return <line key={i} x1={100 + Math.cos(a) * 62} y1={110 + Math.sin(a) * 62} x2={100 + Math.cos(a) * 70} y2={110 + Math.sin(a) * 70} stroke="#f1e6c8" strokeWidth={i % 3 ? 1 : 2.5} />;
+              return <line key={i} x1={100 + Math.cos(a) * 62} y1={110 + Math.sin(a) * 62} x2={100 + Math.cos(a) * 70} y2={110 + Math.sin(a) * 70} stroke="#f4e7c5" strokeWidth={i % 3 ? 1 : 2.5} />;
             })}
-            <g transform={`rotate(${angle} 100 110)`}><line x1="100" y1="110" x2="100" y2="40" stroke="#f1e6c8" strokeWidth="3" strokeLinecap="round" /></g>
-            <circle cx="100" cy="110" r="7" fill="#c9ced3" />
+            <g transform={`rotate(${angle} 100 110)`}><line x1="100" y1="110" x2="100" y2="40" stroke="#f4e7c5" strokeWidth="3" strokeLinecap="round" /></g>
+            <circle cx="100" cy="110" r="7" fill="#b8893f" />
             <g className="atom" style={{ transformOrigin: '100px 110px', animationDuration: `${Math.max(0.3, 2.4 - warm * 2)}s` }}>
-              <ellipse cx="100" cy="110" rx="22" ry="8" fill="none" stroke="#39e1d4" strokeWidth="1.5" />
-              <ellipse cx="100" cy="110" rx="22" ry="8" fill="none" stroke="#39e1d4" strokeWidth="1.5" transform="rotate(60 100 110)" />
-              <ellipse cx="100" cy="110" rx="22" ry="8" fill="none" stroke="#39e1d4" strokeWidth="1.5" transform="rotate(-60 100 110)" />
+              <ellipse cx="100" cy="110" rx="22" ry="8" fill="none" stroke="#e3b23c" strokeWidth="1.5" />
+              <ellipse cx="100" cy="110" rx="22" ry="8" fill="none" stroke="#e3b23c" strokeWidth="1.5" transform="rotate(60 100 110)" />
+              <ellipse cx="100" cy="110" rx="22" ry="8" fill="none" stroke="#e3b23c" strokeWidth="1.5" transform="rotate(-60 100 110)" />
             </g>
           </svg>
         </div>

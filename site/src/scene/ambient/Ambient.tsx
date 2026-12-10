@@ -94,7 +94,7 @@ export function Steam({ position }: { position: [number, number, number] }) {
   });
   return (
     <group position={position}>
-      <Pizza seed={4} toppings={7} />
+      <Pizza />
       <points ref={ref}>
         <bufferGeometry><bufferAttribute attach="attributes-position" args={[data.p, 3]} /></bufferGeometry>
         <pointsMaterial color={P.reactor} size={0.05} transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />

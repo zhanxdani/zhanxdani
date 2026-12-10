@@ -1,5 +1,6 @@
 import { useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
+import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { P } from '../../lib/palette';
 import { dataScience } from '../../content';
@@ -28,13 +29,14 @@ export function DataLab() {
   const active = useStore((s) => s.zone === 'datalab');
   const reduced = useStore((s) => s.reducedMotion);
   const setZone = useStore((s) => s.setZone);
+  const rain = useTexture('/art/rain.webp', (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; });
   const since = useRef(0);
   const pen = useRef<THREE.Mesh>(null);
 
   const term = useMemo(() => textCanvas(512, 384), []);
-  const termMat = useMemo(() => makeCrtMaterial({ color: P.phosphorGreen, map: term.tex, lines: 120 }), [term]);
+  const termMat = useMemo(() => makeCrtMaterial({ color: P.phosphorAmber, map: term.tex, lines: 120 }), [term]);
   const scope = useMemo(() => textCanvas(256, 256), []);
-  const scopeMat = useMemo(() => makeCrtMaterial({ color: P.phosphorGreen, map: scope.tex, lines: 90 }), [scope]);
+  const scopeMat = useMemo(() => makeCrtMaterial({ color: P.phosphorAmber, map: scope.tex, lines: 90 }), [scope]);
   const paper = useMemo(() => {
     const c = document.createElement('canvas'); c.width = 256; c.height = 512;
     const ctx = c.getContext('2d')!;
@@ -57,15 +59,15 @@ export function DataLab() {
     // terminal: scrolling log
     const n = Math.floor(t * 1.2) % (LOG.length + 4);
     const lines = LOG.slice(Math.max(0, n - 9), n + 1);
-    term.draw(lines.length ? lines : ['> _'], P.phosphorGreen, 32);
+    term.draw(lines.length ? lines : ['> _'], P.phosphorAmber, 32);
     // oscilloscope: trace that draws progressively when active
     const ctx = scope.ctx;
     ctx.clearRect(0, 0, 256, 256);
-    ctx.strokeStyle = 'rgba(125,255,142,0.25)'; ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(255,179,71,0.25)'; ctx.lineWidth = 1;
     for (let i = 0; i <= 8; i++) { ctx.beginPath(); ctx.moveTo(i * 32, 0); ctx.lineTo(i * 32, 256); ctx.stroke(); ctx.beginPath(); ctx.moveTo(0, i * 32); ctx.lineTo(256, i * 32); ctx.stroke(); }
     const prog = active ? Math.min(1, since.current / 2.5) : 1;
     const amp = active ? 1 : 0.5;
-    ctx.strokeStyle = P.phosphorGreen; ctx.lineWidth = 3; ctx.shadowColor = P.phosphorGreen; ctx.shadowBlur = 8;
+    ctx.strokeStyle = P.phosphorAmber; ctx.lineWidth = 3; ctx.shadowColor = P.phosphorAmber; ctx.shadowBlur = 8;
     ctx.beginPath();
     const N = 128;
     for (let i = 0; i <= N * prog; i++) {
@@ -128,9 +130,11 @@ export function DataLab() {
         </group>
       </Hoverable>
       {/* a pinned poster: "SHOW ME RAIN" */}
-      <mesh position={[0.2, 2.2, -0.36]}><planeGeometry args={[0.9, 0.6]} /><meshStandardMaterial color="#e8d9b5" roughness={0.9} /></mesh>
-      <Label font="righteous" size={0.12} color={P.tomato} position={[0.2, 2.32, -0.35]}>SHOW ME RAIN</Label>
-      <Label font="vt323" size={0.09} color="#4a3a2a" position={[0.2, 2.15, -0.35]}>ETL that survives bad weather APIs</Label>
+      <mesh position={[0.2, 2.2, -0.742]}><boxGeometry args={[0.78, 1.02, 0.02]} /><meshStandardMaterial color="#3a2618" roughness={0.7} /></mesh>
+      <mesh position={[0.2, 2.2, -0.73]}><planeGeometry args={[0.72, 0.955]} /><meshStandardMaterial map={rain} roughness={0.85} emissive="#ffffff" emissiveMap={rain} emissiveIntensity={0.12} /></mesh>
+      {/* the title sits in the blank cream band the poster was painted with */}
+      <Label font="righteous" size={0.082} color={P.tomato} position={[0.2, 2.6, -0.725]}>SHOW ME RAIN</Label>
+      <Label font="vt323" size={0.05} color="#4a3a2a" position={[0.2, 2.525, -0.725]}>ETL that survives bad weather APIs</Label>
     </group>
   );
 }

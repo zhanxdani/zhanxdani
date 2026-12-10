@@ -1,12 +1,15 @@
 import { useFrame } from '@react-three/fiber';
 import { Text } from '@react-three/drei';
-import { useRef, useState, type ReactNode } from 'react';
+import { useMemo, useRef, useState, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { P } from '../lib/palette';
 import { powerAt } from '../lib/power';
 import { useStore } from '../state/store';
 import { play } from '../audio/sound';
 import type { ThreeElements } from '@react-three/fiber';
+
+/** Every Lamp's light is scaled by this, so the whole diner can be dimmed or brightened in one place. */
+export const LAMP_GAIN = 3.2;
 
 /** A glowing bulb plus a point light that obey the power-on sequence. */
 export function Lamp({
@@ -19,7 +22,7 @@ export function Lamp({
     const t = useStore.getState().powerT;
     const p = powerAt(t, offset, 0.8, reduced) * (0.96 + 0.04 * Math.sin(clock.elapsedTime * 9 + position[0]));
     if (bulb.current) (bulb.current.material as THREE.MeshStandardMaterial).emissiveIntensity = p * 3;
-    if (pl.current) pl.current.intensity = p * intensity;
+    if (pl.current) pl.current.intensity = p * intensity * LAMP_GAIN;
   });
   return (
     <group position={position}>
@@ -51,7 +54,7 @@ type HoverProps = ThreeElements['group'] & {
 };
 
 /**
- * Wraps a clickable object: pointer cursor, green emissive glow on hover,
+ * Wraps a clickable object: pointer cursor, warm lamp glow on hover,
  * a Geiger click, and a callback on click/tap.
  */
 export function Hoverable({ hid: id, onActivate, children, disabled, ...rest }: HoverProps) {
@@ -68,8 +71,8 @@ export function Hoverable({ hid: id, onActivate, children, disabled, ...rest }: 
       if (!m || !(m as THREE.MeshStandardMaterial).emissive) return;
       if (on) {
         if (!saved.current.has(m)) saved.current.set(m, [m.emissive.clone(), m.emissiveIntensity]);
-        m.emissive.set(P.reactor);
-        m.emissiveIntensity = Math.max(m.emissiveIntensity, 0.45);
+        m.emissive.set(P.lamp);
+        m.emissiveIntensity = Math.max(m.emissiveIntensity, 0.4);
       } else {
         const s = saved.current.get(m);
         if (s) { m.emissive.copy(s[0]); m.emissiveIntensity = s[1]; }
@@ -125,3 +128,83 @@ export function Box({ size, color, metalness = 0.1, roughness = 0.7, ...rest }: 
 }
 
 export const chrome = { color: P.chrome, metalness: 0.95, roughness: 0.25 };
+
+/** A pendant diner lamp: cord, enamel shade and a tungsten bulb. `drop` is the cord length. */
+export function Pendant({ position, drop = 0.5, offset = 1.5, intensity = 1.6, distance = 8, shade = P.tomato }: { position: [number, number, number]; drop?: number; offset?: number; intensity?: number; distance?: number; shade?: string }) {
+  return (
+    <group position={position}>
+      <mesh position={[0, -drop / 2, 0]}><cylinderGeometry args={[0.008, 0.008, drop, 5]} /><meshStandardMaterial color="#1a1512" roughness={0.9} /></mesh>
+      <mesh position={[0, -drop - 0.06, 0]}><coneGeometry args={[0.24, 0.2, 20, 1, true]} /><meshStandardMaterial color={shade} roughness={0.45} metalness={0.2} side={THREE.DoubleSide} emissive={P.lamp} emissiveIntensity={0.08} /></mesh>
+      <mesh position={[0, -drop + 0.05, 0]}><cylinderGeometry args={[0.035, 0.05, 0.06, 10]} /><meshStandardMaterial color={P.brass} metalness={0.9} roughness={0.35} /></mesh>
+      <Lamp position={[0, -drop - 0.13, 0]} offset={offset} intensity={intensity} distance={distance} size={0.075} color={P.lamp} />
+    </group>
+  );
+}
+
+/**
+ * A festoon of bare bulbs on a sagging wire between two points. The bulbs are
+ * one instanced mesh with no light sources, so a string costs almost nothing.
+ */
+export function StringLights({ from, to, count = 12, sag = 0.35, offset = 2, size = 0.055 }: { from: [number, number, number]; to: [number, number, number]; count?: number; sag?: number; offset?: number; size?: number }) {
+  const mat = useRef<THREE.MeshBasicMaterial>(null);
+  const reduced = useStore((s) => s.reducedMotion);
+  const { curve, matrices } = useMemo(() => {
+    const a = new THREE.Vector3(...from), b = new THREE.Vector3(...to);
+    const mid = a.clone().lerp(b, 0.5); mid.y -= sag;
+    const curve = new THREE.QuadraticBezierCurve3(a, mid, b);
+    const m = new THREE.Matrix4();
+    const matrices = Array.from({ length: count }, (_, i) => {
+      const p = curve.getPoint((i + 0.5) / count);
+      return m.clone().makeTranslation(p.x, p.y - size * 1.4, p.z);
+    });
+    return { curve, matrices };
+  }, [from, to, count, sag, size]);
+  const hot = useMemo(() => new THREE.Color(P.lampHot), []);
+  useFrame(({ clock }) => {
+    const p = powerAt(useStore.getState().powerT, offset, 0.8, reduced);
+    const breathe = reduced ? 1 : 0.94 + 0.06 * Math.sin(clock.elapsedTime * 1.7 + from[0]);
+    if (mat.current) mat.current.color.copy(hot).multiplyScalar(0.12 + p * 2.3 * breathe);
+  });
+  return (
+    <group>
+      <mesh><tubeGeometry args={[curve, 20, 0.008, 4, false]} /><meshStandardMaterial color="#1a1512" roughness={0.9} /></mesh>
+      <instancedMesh args={[undefined, undefined, count]} ref={(im) => { if (im) { matrices.forEach((mx, i) => im.setMatrixAt(i, mx)); im.instanceMatrix.needsUpdate = true; } }}>
+        <sphereGeometry args={[size, 10, 8]} />
+        <meshBasicMaterial ref={mat} color={P.lampHot} toneMapped={false} />
+      </instancedMesh>
+    </group>
+  );
+}
+
+let poolTex: THREE.CanvasTexture | null = null;
+function poolTexture() {
+  if (poolTex) return poolTex;
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const ctx = c.getContext('2d')!;
+  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,255,1)');
+  g.addColorStop(0.35, 'rgba(255,255,255,0.45)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  poolTex = new THREE.CanvasTexture(c);
+  return poolTex;
+}
+
+/** A soft pool of lamp light painted on the ground: the cheap half of every street lamp. */
+export function LightPool({ position, size = 5, strength = 0.5, offset = 1.5, color = P.lamp }: { position: [number, number, number]; size?: number | [number, number]; strength?: number; offset?: number; color?: string }) {
+  const mat = useRef<THREE.MeshBasicMaterial>(null);
+  const reduced = useStore((s) => s.reducedMotion);
+  const tex = useMemo(() => poolTexture(), []);
+  useFrame(() => {
+    if (mat.current) mat.current.opacity = powerAt(useStore.getState().powerT, offset, 0.8, reduced) * strength;
+  });
+  const [w, h] = Array.isArray(size) ? size : [size, size];
+  return (
+    <mesh position={position} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}>
+      <planeGeometry args={[w, h]} />
+      <meshBasicMaterial ref={mat} map={tex} color={color} transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+    </mesh>
+  );
+}

@@ -1,25 +1,9 @@
-import { useMemo } from 'react';
+import { useLayoutEffect, useMemo } from 'react';
+import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { P } from '../lib/palette';
 import { wornPaint, rust } from '../lib/textures';
-import { Lamp, chrome } from './common';
-
-function checker() {
-  const c = document.createElement('canvas');
-  c.width = c.height = 128;
-  const ctx = c.getContext('2d')!;
-  for (let y = 0; y < 4; y++) for (let x = 0; x < 4; x++) {
-    ctx.fillStyle = (x + y) % 2 ? '#d7ccb0' : '#5fb3a1';
-    ctx.fillRect(x * 32, y * 32, 32, 32);
-  }
-  ctx.globalAlpha = 0.25;
-  for (let i = 0; i < 600; i++) { ctx.fillStyle = '#000'; ctx.fillRect(Math.random() * 128, Math.random() * 128, 2, 2); }
-  const t = new THREE.CanvasTexture(c);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.repeat.set(5, 3.2);
-  t.colorSpace = THREE.SRGBColorSpace;
-  return t;
-}
+import { Lamp, Pendant, StringLights, chrome } from './common';
 
 /** Eight-pointed Googie starburst: a 50s wall ornament. */
 export function Starburst({ position, scale = 1, color = P.mustard, rotation }: { position: [number, number, number]; scale?: number; color?: string; rotation?: [number, number, number] }) {
@@ -48,9 +32,16 @@ function Stool({ x }: { x: number }) {
 }
 
 export function Building() {
-  const floor = useMemo(() => checker(), []);
-  const wall = useMemo(() => wornPaint(P.mint, '#6b5a4a', 0.5, 'wall'), []);
-  const wallBack = useMemo(() => wornPaint('#c9b891', '#7a5a3a', 0.6, 'wallback'), []);
+  const [floor, wallBack, paper, postcard, emblem] = useTexture(['/art/floor.webp', '/art/wood.webp', '/art/wallpaper.webp', '/art/postcard.webp', '/art/emblem.webp']);
+  useLayoutEffect(() => {
+    for (const t of [postcard, emblem]) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; }
+    // the wallpaper was not painted seamless: mirrored repeats hide the joins
+    paper.colorSpace = THREE.SRGBColorSpace; paper.wrapS = paper.wrapT = THREE.MirroredRepeatWrapping; paper.anisotropy = 8; paper.repeat.set(6, 3.4); paper.needsUpdate = true;
+    for (const t of [floor, wallBack]) { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; }
+    floor.repeat.set(2.15, 1.4);
+    wallBack.repeat.set(4.3, 1.6);
+  }, [floor, wallBack, paper, postcard, emblem]);
+  const wall = useMemo(() => wornPaint(P.mint, '#8a6a4a', 0.45, 'wall'), []);
   const roofT = useMemo(() => wornPaint(P.tomato, '#4a1a12', 0.6, 'roof'), []);
   const rustT = useMemo(() => rust(), []);
 
@@ -59,22 +50,35 @@ export function Building() {
       {/* floor */}
       <mesh receiveShadow position={[0, 0.01, 0]} rotation={[-Math.PI / 2, 0, 0]}>
         <planeGeometry args={[8.6, 5.6]} />
-        <meshStandardMaterial map={floor} roughness={0.5} metalness={0.05} />
+        <meshStandardMaterial map={floor} roughness={0.38} metalness={0.05} />
       </mesh>
-      <mesh position={[0, -0.05, 0]}><boxGeometry args={[9.2, 0.12, 6.2]} /><meshStandardMaterial color="#3a3a3f" roughness={0.9} /></mesh>
+      <mesh position={[0, -0.05, 0]}><boxGeometry args={[9.2, 0.12, 6.2]} /><meshStandardMaterial color="#5a4a42" roughness={0.9} /></mesh>
       {/* back wall with a long window strip */}
-      <mesh receiveShadow position={[0, 1.6, -2.7]}><boxGeometry args={[8.6, 3.2, 0.2]} /><meshStandardMaterial map={wallBack} roughness={0.85} /></mesh>
-      <mesh position={[1.5, 2.35, -2.58]}><boxGeometry args={[3.4, 0.7, 0.04]} /><meshStandardMaterial color="#0b1a16" roughness={0.1} metalness={0.4} /></mesh>
+      <mesh receiveShadow position={[0, 1.6, -2.7]}><boxGeometry args={[8.6, 3.2, 0.2]} /><meshStandardMaterial map={wallBack} roughness={0.6} /></mesh>
       <mesh position={[1.5, 2.35, -2.56]}><boxGeometry args={[3.5, 0.8, 0.02]} /><meshStandardMaterial {...chrome} /></mesh>
-      <mesh position={[1.5, 2.35, -2.55]}><boxGeometry args={[3.4, 0.7, 0.02]} /><meshStandardMaterial color="#0b1a16" roughness={0.1} metalness={0.4} /></mesh>
+      <mesh position={[1.5, 2.35, -2.55]}><boxGeometry args={[3.4, 0.7, 0.02]} /><meshStandardMaterial color="#5a2a2a" emissive={P.horizon} emissiveIntensity={0.55} roughness={0.15} metalness={0.2} /></mesh>
+      {[0.37, 1.5, 2.63].map((x) => <mesh key={x} position={[x, 2.35, -2.535]}><boxGeometry args={[0.04, 0.7, 0.02]} /><meshStandardMaterial {...chrome} /></mesh>)}
       {/* side walls */}
       <mesh receiveShadow position={[-4.2, 1.6, 0]}><boxGeometry args={[0.2, 3.2, 5.6]} /><meshStandardMaterial map={wall} roughness={0.85} /></mesh>
       <mesh receiveShadow position={[4.2, 1.6, 0]}><boxGeometry args={[0.2, 3.2, 5.6]} /><meshStandardMaterial map={wall} roughness={0.85} /></mesh>
+      {/* atomic wallpaper inside, above a chrome dado rail */}
+      {[-1, 1].map((s) => (
+        <group key={s} position={[s * 4.094, 0, 0]} rotation={[0, -s * Math.PI / 2, 0]}>
+          <mesh position={[0, 1.6, 0]}><planeGeometry args={[5.6, 3.2]} /><meshStandardMaterial map={paper} roughness={0.92} /></mesh>
+          <mesh position={[0, 0.5, 0.004]}><planeGeometry args={[5.6, 1.0]} /><meshStandardMaterial color={P.mintDeep} roughness={0.7} /></mesh>
+          <mesh position={[0, 1.02, 0.012]}><boxGeometry args={[5.6, 0.05, 0.02]} /><meshStandardMaterial {...chrome} /></mesh>
+        </group>
+      ))}
+      {/* a framed postcard from the road, by the television */}
+      <group position={[-4.07, 2.2, 1.75]} rotation={[0, Math.PI / 2, 0]}>
+        <mesh position={[0, 0, -0.012]}><boxGeometry args={[1.0, 0.78, 0.03]} /><meshStandardMaterial color={P.brass} metalness={0.8} roughness={0.4} /></mesh>
+        <mesh position={[0, 0, 0.006]}><planeGeometry args={[0.92, 0.694]} /><meshStandardMaterial map={postcard} roughness={0.8} emissive="#ffffff" emissiveMap={postcard} emissiveIntensity={0.1} /></mesh>
+      </group>
       {/* portholes on the left wall */}
       {[-1.2, 0.6].map((z) => (
-        <group key={z} position={[-4.2, 2.1, z]} rotation={[0, Math.PI / 2, 0]}>
+        <group key={z} position={[-4.075, 2.1, z]} rotation={[0, Math.PI / 2, 0]}>
           <mesh><torusGeometry args={[0.36, 0.06, 10, 28]} /><meshStandardMaterial {...chrome} /></mesh>
-          <mesh><circleGeometry args={[0.34, 24]} /><meshStandardMaterial color="#08121a" metalness={0.3} roughness={0.2} /></mesh>
+          <mesh><circleGeometry args={[0.34, 24]} /><meshStandardMaterial color="#3a2420" emissive={P.lamp} emissiveIntensity={0.25} metalness={0.3} roughness={0.2} /></mesh>
         </group>
       ))}
       {/* the boomerang roof: a slab swept up toward the street */}
@@ -84,6 +88,10 @@ export function Building() {
         <mesh position={[0, 0.1, 3.4]}><boxGeometry args={[10.4, 0.04, 0.5]} /><meshStandardMaterial color={P.cream} roughness={0.7} /></mesh>
         <mesh position={[-5.2, 0, 0]}><boxGeometry args={[0.08, 0.3, 7.2]} /><meshStandardMaterial {...chrome} /></mesh>
         <mesh position={[5.2, 0, 0]}><boxGeometry args={[0.08, 0.3, 7.2]} /><meshStandardMaterial {...chrome} /></mesh>
+        {/* festoons of bare bulbs under the front edge */}
+        {[-5.1, -1.7, 1.7].map((x, i) => (
+          <StringLights key={x} from={[x, -0.2, 3.68]} to={[x + 3.4, -0.2, 3.68]} count={11} sag={0.28} offset={1.8 + i * 0.25} />
+        ))}
       </group>
       {/* the upswept fin on the right, a Googie trademark */}
       <group position={[4.9, 3.9, -1.5]} rotation={[0, 0, 0.55]}>
@@ -101,8 +109,12 @@ export function Building() {
       <group position={[-1.0, 0, 0.8]}>
         <mesh castShadow position={[0, 0.5, 0]}><boxGeometry args={[4.4, 1.0, 0.7]} /><meshStandardMaterial color={P.cream} roughness={0.6} /></mesh>
         <mesh position={[0, 0.5, 0.36]}><boxGeometry args={[4.4, 0.35, 0.02]} /><meshStandardMaterial color={P.tomato} roughness={0.6} /></mesh>
-        <mesh position={[0, 1.03, 0]}><boxGeometry args={[4.6, 0.06, 0.9]} /><meshStandardMaterial {...chrome} /></mesh>
+        {/* laminate top with a chrome edge: bare chrome under the pendants blew out into one white hotspot */}
+        <mesh position={[0, 1.03, 0]}><boxGeometry args={[4.6, 0.06, 0.9]} /><meshStandardMaterial color="#e9d3ae" roughness={0.62} metalness={0.05} /></mesh>
+        <mesh position={[0, 1.03, 0.455]}><boxGeometry args={[4.62, 0.07, 0.02]} /><meshStandardMaterial {...chrome} /></mesh>
         <mesh position={[0, 0.2, 0.36]}><boxGeometry args={[4.4, 0.05, 0.02]} /><meshStandardMaterial {...chrome} /></mesh>
+        {/* the house emblem on the front of the counter */}
+        <mesh position={[1.55, 0.56, 0.375]}><circleGeometry args={[0.27, 40]} /><meshStandardMaterial map={emblem} transparent roughness={0.6} emissive="#ffffff" emissiveMap={emblem} emissiveIntensity={0.12} /></mesh>
       </group>
       <Stool x={-2.4} />
       <Stool x={-1.3} />
@@ -118,13 +130,14 @@ export function Building() {
       {/* starbursts on the walls */}
       <Starburst position={[-2.8, 2.5, -2.58]} />
       <Starburst position={[-3.6, 1.9, -2.58]} scale={0.6} color={P.tomato} />
-      <Starburst position={[-4.08, 1.2, 1.9]} rotation={[0, Math.PI / 2, 0]} scale={0.8} color={P.teal} />
-      {/* interior lamps under the roof */}
-      <Lamp position={[-2.6, 3.0, 0.2]} offset={1.4} intensity={1.6} distance={6} />
-      <Lamp position={[0.4, 3.0, 0.2]} offset={1.9} intensity={1.6} distance={6} />
-      <Lamp position={[3.0, 3.0, 0.2]} offset={2.3} intensity={1.4} distance={6} />
-      {/* fluorescent-ish tube on the back wall for a mint wash */}
-      <Lamp position={[-1.5, 2.9, -2.4]} offset={2.6} intensity={0.9} distance={5} color={P.mint} size={0.05} />
+      {/* pendant lamps over the counter and the dining floor */}
+      <Pendant position={[-2.5, 3.42, 0.9]} drop={0.75} offset={1.4} intensity={1.9} distance={9} />
+      <Pendant position={[-1.0, 3.42, 0.9]} drop={0.75} offset={1.65} intensity={1.9} distance={9} shade={P.mustard} />
+      <Pendant position={[0.5, 3.42, 0.9]} drop={0.75} offset={1.9} intensity={1.9} distance={9} />
+      <Pendant position={[2.9, 3.3, -0.2]} drop={0.6} offset={2.3} intensity={1.7} distance={8} shade={P.mintDeep} />
+      {/* a wall sconce by the reactor and a warm wash low on the back wall */}
+      <Lamp position={[-3.9, 2.55, -1.9]} offset={2.6} intensity={1.0} distance={6} size={0.06} />
+      <Lamp position={[1.2, 0.5, -2.2]} offset={2.8} intensity={0.7} distance={5} size={0.001} />
     </group>
   );
 }

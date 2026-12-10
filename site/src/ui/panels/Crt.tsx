@@ -32,8 +32,8 @@ export function CountUp({ value, suffix = '', dur = 1400 }: { value: number; suf
   return <>{v}{suffix}</>;
 }
 
-/** The CRT frame: scanlines, curved corners, phosphor text. */
-export function Crt({ title, children, tone = 'green', onBack, className = '' }: { title: string; children: ReactNode; tone?: 'green' | 'amber'; onBack?: () => void; className?: string }) {
+/** The CRT frame: scanlines, curved corners, phosphor text. Amber by default; green is the reactor's. */
+export function Crt({ title, children, tone = 'amber', onBack, className = '' }: { title: string; children: ReactNode; tone?: 'green' | 'amber'; onBack?: () => void; className?: string }) {
   return (
     <section className={`crt crt-${tone} ${className}`} role="dialog" aria-label={title}>
       <header className="crt-head">
@@ -43,13 +43,5 @@ export function Crt({ title, children, tone = 'green', onBack, className = '' }:
       <div className="crt-body">{children}</div>
       <div className="crt-scan" aria-hidden />
     </section>
-  );
-}
-
-export function Toggle({ label, on, onClick }: { label: string; on?: boolean; onClick?: () => void }) {
-  return (
-    <button className={`toggle ${on ? 'on' : ''}`} onClick={onClick} aria-pressed={on}>
-      <span className="toggle-knob" /><span>{label}</span>
-    </button>
   );
 }

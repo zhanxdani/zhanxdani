@@ -42,6 +42,9 @@ export type Product = {
   role: string;
   proud: string;
   stack: string[];
+  /** Poster artwork in /public/art, shown on the kiosk lightbox and in the Menu panel. */
+  art: string;
+  artAlt: string;
   /** "Toppings" shown falling onto the pizza in the Menu zone. */
   toppings: string[];
   secret?: boolean;
@@ -50,6 +53,8 @@ export type Product = {
 export const products: Product[] = [
   {
     id: 'tourricon',
+    art: '/art/tourricon.webp',
+    artAlt: 'Poster: hikers meet a guide on horseback by a yurt and an alpine lake under the Tian Shan peaks.',
     name: 'Tourricon',
     kind: 'Marketplace',
     status: 'live',
@@ -64,6 +69,8 @@ export const products: Product[] = [
   },
   {
     id: 'fit-fresh',
+    art: '/art/fit-fresh.webp',
+    artAlt: 'Poster: an athlete swings a kettlebell beside a fruit smoothie and a stopwatch.',
     name: 'Fit-Fresh',
     kind: 'Telegram Mini App',
     status: 'live',
@@ -77,6 +84,8 @@ export const products: Product[] = [
   },
   {
     id: 'mobile-jarvis',
+    art: '/art/mobile-jarvis.webp',
+    artAlt: 'Poster: a friendly robot at a desk catches paper airplanes flying in through the window and files them as notes.',
     name: 'Mobile Jarvis',
     kind: 'Personal Telegram Mini App',
     status: 'live',
@@ -89,6 +98,8 @@ export const products: Product[] = [
   },
   {
     id: 'jpass',
+    art: '/art/jpass.webp',
+    artAlt: "Poster: a blindfolded robot passes a sealed envelope through a vault's mail slot; the keys hang inside, out of its sight.",
     name: 'jpass',
     kind: 'Agent security tool',
     status: 'live',
@@ -101,6 +112,8 @@ export const products: Product[] = [
   },
   {
     id: 'efirio',
+    art: '/art/efirio.webp',
+    artAlt: 'Poster: a film camera and a studio microphone under dust sheets on a spot-lit stage.',
     name: 'Efirio',
     kind: 'Idea in progress',
     status: 'idea',

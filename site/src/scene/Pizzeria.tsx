@@ -8,7 +8,7 @@ import { P } from '../lib/palette';
 import { Ground } from './Ground';
 import { Building } from './Building';
 import { AtomSign } from './AtomSign';
-import { NeonSign } from './NeonSign';
+import { MarqueeSign } from './MarqueeSign';
 import { Billboard } from './Billboard';
 import { Signpost } from './Signpost';
 import { MenuKiosk } from './zones/MenuKiosk';
@@ -49,14 +49,16 @@ export function Pizzeria() {
 
   return (
     <group>
-      <ambientLight intensity={0.5} color="#8fa3c7" />
-      <hemisphereLight intensity={0.5} color="#3b4f7c" groundColor="#4a3a2a" />
-      <directionalLight position={[-8, 12, -6]} intensity={0.55} color="#9fb4e8" />
-      <fog attach="fog" args={[P.night, 22, 70]} />
+      {/* dusk: a warm afterglow from behind the diner, a faint violet fill from the street side */}
+      <ambientLight intensity={0.5} color="#ffd2a6" />
+      <hemisphereLight intensity={0.85} color="#c58a8e" groundColor="#5b3420" />
+      <directionalLight position={[-10, 5, -14]} intensity={1.5} color="#ff9a5a" />
+      <directionalLight position={[6, 9, 12]} intensity={0.4} color="#a99ad8" />
+      <fog attach="fog" args={[P.dusk, 30, 64]} />
       <Ground />
       <Building />
       <AtomSign />
-      <NeonSign />
+      <MarqueeSign />
       <Billboard />
       <Signpost />
       <MenuKiosk />
@@ -70,7 +72,7 @@ export function Pizzeria() {
       <FlyingScooter />
       <Tumbleweed />
       <PizzaRain />
-      <ContactShadows position={[0, 0.02, 0]} opacity={0.55} scale={30} blur={2.2} far={6} frames={1} color="#000814" />
+      <ContactShadows position={[0, 0.02, 0]} opacity={0.55} scale={30} blur={2.2} far={6} frames={1} color="#1a0c08" />
       <ZonePanels />
     </group>
   );

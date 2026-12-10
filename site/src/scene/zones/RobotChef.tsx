@@ -77,7 +77,7 @@ export function RobotChef() {
     if (brain.current) brain.current.emissiveIntensity = 1.2 + Math.sin(t * 3) * 0.5 + (active ? 1 : 0);
   });
 
-  const eyeMat = (i: number) => <meshStandardMaterial ref={(m) => { if (m) eyes.current[i] = m; }} color={P.teal} emissive={P.teal} emissiveIntensity={0.9} toneMapped={false} />;
+  const eyeMat = (i: number) => <meshStandardMaterial ref={(m) => { if (m) eyes.current[i] = m; }} color={P.lampHot} emissive={P.lamp} emissiveIntensity={0.9} toneMapped={false} />;
 
   return (
     <group position={[Z.chef.x, 0, Z.chef.z]}>
@@ -94,17 +94,17 @@ export function RobotChef() {
           {[0.9, 1.25].map((y) => <mesh key={y} position={[0, y, 0.39]}><sphereGeometry args={[0.025, 8, 8]} /><meshStandardMaterial color={P.mustard} /></mesh>)}
           {/* chest dials */}
           <mesh position={[-0.2, 0.75, 0.4]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.05, 0.05, 0.03, 12]} /><meshStandardMaterial color={P.mustard} /></mesh>
-          <mesh position={[0.2, 0.75, 0.4]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.05, 0.05, 0.03, 12]} /><meshStandardMaterial color={P.teal} /></mesh>
+          <mesh position={[0.2, 0.75, 0.4]} rotation={[Math.PI / 2, 0, 0]}><cylinderGeometry args={[0.05, 0.05, 0.03, 12]} /><meshStandardMaterial color={P.cream} /></mesh>
           {/* neck and glass-jar head */}
           <mesh position={[0, 1.6, 0]}><cylinderGeometry args={[0.12, 0.14, 0.12, 12]} /><meshStandardMaterial {...chrome} /></mesh>
           <mesh position={[0, 1.66, 0]}><cylinderGeometry args={[0.3, 0.3, 0.04, 20]} /><meshStandardMaterial {...chrome} /></mesh>
           <mesh position={[0, 1.95, 0]}>
             <sphereGeometry args={[0.3, 24, 18]} />
-            <meshPhysicalMaterial color="#cfe9ff" transparent opacity={0.3} roughness={0.05} metalness={0.1} clearcoat={1} />
+            <meshPhysicalMaterial color="#ffe9c8" transparent opacity={0.3} roughness={0.05} metalness={0.1} clearcoat={1} />
           </mesh>
           <mesh position={[0, 1.95, 0]}>
             <icosahedronGeometry args={[0.13, 1]} />
-            <meshStandardMaterial ref={brain} color={P.reactor} emissive={P.reactor} emissiveIntensity={1} toneMapped={false} flatShading />
+            <meshStandardMaterial ref={brain} color={P.lamp} emissive={P.ember} emissiveIntensity={1} toneMapped={false} flatShading />
           </mesh>
           {/* eyes */}
           <mesh position={[-0.1, 1.98, 0.26]}><sphereGeometry args={[0.045, 10, 10]} />{eyeMat(0)}</mesh>
@@ -141,7 +141,7 @@ export function RobotChef() {
       {/* pineapple pizza appears on the counter when summoned */}
       {pineapple && (
         <group position={[1.1, 1.08, 1.7]}>
-          <Pizza seed={9} toppings={7} />
+          <Pizza />
           <mesh position={[0, 0.07, 0]}><cylinderGeometry args={[0.07, 0.07, 0.03, 8]} /><meshStandardMaterial color="#ffd23f" /></mesh>
         </group>
       )}

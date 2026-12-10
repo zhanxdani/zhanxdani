@@ -25,8 +25,8 @@ export function AtomSign({ position = [0, 7.0, -1.2] as [number, number, number]
       m.position.set(Math.cos(a) * 1.0, 0, Math.sin(a) * 1.0);
     });
     if (nucleus.current) nucleus.current.emissiveIntensity = p * (2.2 + 0.4 * Math.sin(t * 2));
-    rings.current.forEach((r) => r && (r.emissiveIntensity = p * 1.4));
-    if (light.current) light.current.intensity = p * 2.5;
+    rings.current.forEach((r) => r && (r.emissiveIntensity = p * 0.9));
+    if (light.current) light.current.intensity = p * 9;
   });
 
   return (
@@ -34,18 +34,18 @@ export function AtomSign({ position = [0, 7.0, -1.2] as [number, number, number]
       <mesh position={[0, -1.9, 0]}><cylinderGeometry args={[0.06, 0.09, 2.6, 10]} /><meshStandardMaterial {...chrome} /></mesh>
       <mesh>
         <sphereGeometry args={[0.32, 20, 20]} />
-        <meshStandardMaterial ref={nucleus} color={P.mustard} emissive={P.mustard} emissiveIntensity={0} toneMapped={false} />
+        <meshStandardMaterial ref={nucleus} color={P.lamp} emissive={P.lamp} emissiveIntensity={0} toneMapped={false} />
       </mesh>
-      <pointLight ref={light} color={P.teal} intensity={0} distance={9} decay={1.8} />
+      <pointLight ref={light} color={P.lamp} intensity={0} distance={9} decay={1.8} />
       {tilts.map((rot, i) => (
         <group key={i} rotation={rot as unknown as [number, number, number]}>
           <mesh>
             <torusGeometry args={[1.0, 0.025, 8, 48]} />
-            <meshStandardMaterial ref={(m) => { if (m) rings.current[i] = m; }} color={P.teal} emissive={P.teal} emissiveIntensity={0} toneMapped={false} />
+            <meshStandardMaterial ref={(m) => { if (m) rings.current[i] = m; }} color={P.brass} emissive={P.mustard} emissiveIntensity={0} metalness={0.8} roughness={0.35} toneMapped={false} />
           </mesh>
           <mesh ref={(m) => { if (m) electrons.current[i] = m; }}>
             <sphereGeometry args={[0.09, 10, 10]} />
-            <meshStandardMaterial color={P.reactor} emissive={P.reactor} emissiveIntensity={3} toneMapped={false} />
+            <meshStandardMaterial color={P.lampHot} emissive={P.lampHot} emissiveIntensity={3} toneMapped={false} />
           </mesh>
         </group>
       ))}

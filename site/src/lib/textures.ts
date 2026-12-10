@@ -77,15 +77,15 @@ export function rust(base = '#8a4b2a', seed = 'rust') {
 /** Cracked asphalt for the ground disc. */
 export function asphalt() {
   return make('asphalt', 512, (ctx, r) => {
-    ctx.fillStyle = '#26262a';
+    ctx.fillStyle = '#3a3230';
     ctx.fillRect(0, 0, 512, 512);
     for (let i = 0; i < 9000; i++) {
-      ctx.fillStyle = r() > 0.5 ? '#333338' : '#1c1c20';
+      ctx.fillStyle = r() > 0.5 ? '#4a403b' : '#2a2320';
       ctx.fillRect(r() * 512, r() * 512, 2, 2);
     }
     ctx.globalAlpha = 0.5;
     for (let i = 0; i < 26; i++) {
-      ctx.strokeStyle = '#121214';
+      ctx.strokeStyle = '#1a1412';
       ctx.lineWidth = 1 + r() * 2.5;
       let x = r() * 512, y = r() * 512;
       ctx.beginPath();

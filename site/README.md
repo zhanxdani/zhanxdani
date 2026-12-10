@@ -4,6 +4,9 @@ An interactive atomic-age pizzeria that doubles as the résumé of Zhantai Dan (
 Full-stack / AI Product Engineer. Drag to look around, click the signpost, pull the lever.
 The plain, ATS-friendly CV lives at `/cv`.
 
+The diner is lit like a real one at dusk: tungsten bulbs, pendant lamps and a bulb marquee,
+not neon. The only cold light in the scene is the reactor oven's green core.
+
 ## Run it
 
 ```bash
@@ -41,14 +44,15 @@ src/
   scene/
     layout.ts              zone positions and camera presets (tune framing here)
     Pizzeria.tsx           assembles the diorama; power-on timer; Geiger counter
-    Building.tsx           Googie building: boomerang roof, counter, stools, starbursts
+    Building.tsx           Googie building: boomerang roof, counter, stools, pendant lamps, wallpaper
     AtomSign.tsx           rooftop atom with orbiting electrons
-    NeonSign.tsx           neon sign; the final "s" is the flaky letter
-    Billboard.tsx          Atomo the chef mascot (drawn on a canvas) + slogan
+    MarqueeSign.tsx        bulb marquee with chasing lamps; the final "s" is the flaky letter
+    Sky.tsx                painted dusk backdrop on a cylinder + the sand around the lot
+    Billboard.tsx          Atomo the chef mascot (painted artwork) + slogan
     Signpost.tsx           main navigation: one tin plate per zone
-    Ground.tsx             asphalt disc, cacti, "Next pizza: 300 miles" sign, stars
+    Ground.tsx             asphalt lot, cacti, "Next pizza: 300 miles" sign, street lamp, festoons
     CrtMaterial.ts         the reusable CRT shader (scanlines, curvature, glitch)
-    common.tsx             Lamp, Hoverable (green hover glow + Geiger click), Label
+    common.tsx             Lamp, Pendant, StringLights, LightPool, Hoverable (lamp glow + Geiger click), Label
     zones/                 MenuKiosk, ReactorOven, RobotChef, DataLab, TvAbout, DeliveryScooter
     ambient/               HoloPizza, FlyingScooter, Tumbleweed, Steam, PizzaRain
   ui/
@@ -58,6 +62,7 @@ src/
   cv/CvPage.tsx            the plain CV route
   easter/                  Konami overload, "pineapple", console greeting, #debug lil-gui
   lib/                     palette, procedural textures, power-on helper, device check
+public/art/                generated artwork (see "Artwork" below)
 ```
 
 Every object is its own component built from primitives. To swap one for a Blender model,
@@ -75,7 +80,7 @@ GSAP (camera flights) · Howler.js (sound) · lil-gui (`#debug`) · zustand · r
 - `M` toggles sound. Sound mutes itself when the tab is hidden.
 - Konami code (↑↑↓↓←→←→BA): reactor overload, siren, pizza rain, then "Reactor stable. Pizza saved."
 - Type `pineapple`: a pineapple pizza appears and the robot comments.
-- Click the flaky neon letter five times: it burns out, gets fixed, "Bug fixed ✅".
+- Click the flaky letter on the marquee five times: it burns out, gets fixed, "Bug fixed ✅".
 - The Geiger counter clicks faster near the reactor core and the holographic pizza. Click the hologram.
 - The "Classified" pizza unlocks after all other pizzas have been viewed.
 - `#debug` in the URL opens a lil-gui panel. `?force3d` skips the device check.
@@ -86,14 +91,37 @@ GSAP (camera flights) · Howler.js (sound) · lil-gui (`#debug`) · zustand · r
 - `Skip to plain CV` is always visible; `/cv` has no effects and works without JavaScript-heavy features.
 - No WebGL, ≤2 CPU cores or ≤2 GB device memory: visitors are sent straight to `/cv`.
 - `prefers-reduced-motion`: no flicker, grain, glitch or camera shake; flights are short and linear; ambient objects stay put.
-- Neon flicker, the critical lamp and the overload flash all stay at or below 3 Hz.
+- Lamp flicker, the marquee chase, the critical lamp and the overload flash all stay at or below 3 Hz.
 - Portrait phones: the camera pulls back, zone info opens as a bottom sheet, touch orbit works.
 
 ## Performance notes
 
-Pixel ratio is capped at 2, textures are small procedural canvases, shadows are a single baked
-contact shadow, there are about eight point lights and one post-processing pass with bloom.
+Pixel ratio is capped at 2, shadows are a single baked contact shadow, and there is one
+post-processing pass with bloom. About fifteen small point lights carry the lamp-light look;
+every festoon and the marquee's bulbs are instanced meshes with no light of their own, and the
+pools of light on the ground are additive decals. `LAMP_GAIN` in `scene/common.tsx` dims or
+brightens every lamp at once. The artwork in `public/art` is WebP, about 2 MB in total.
 three.js and the scene are code-split: `/cv` never downloads them.
+
+## Artwork
+
+Everything in `public/art` was generated for this project from text prompts and then resized
+and converted to WebP. No stock or third-party images are used.
+
+| Files | Where it shows | Made with |
+| --- | --- | --- |
+| `hero.webp`, `og.jpg` | loader backdrop, social preview | Figma AI image generation |
+| `sky.webp`, `sand.webp`, `floor.webp`, `wood.webp` | dusk backdrop, ground, diner floor and back wall | Figma AI image generation |
+| `billboard.webp` | roadside billboard | Figma AI image generation |
+| `tourricon.webp`, `fit-fresh.webp`, `mobile-jarvis.webp`, `jpass.webp`, `efirio.webp` | product posters: kiosk lightboxes, Menu panel, `/cv` | Figma AI image generation |
+| `pizza-*.webp` | painted tops of the pizzas under the cloches | Higgsfield |
+| `rain.webp`, `postcard.webp`, `wallpaper.webp` | Data Lab poster, framed postcard, diner wallpaper | Higgsfield |
+| `testcard.webp` | idle picture on the About television | Higgsfield |
+| `emblem.webp`, `favicon.png`, `apple-touch-icon.png` | house emblem: counter, loader, name card, tab icon | Higgsfield |
+| `hero-portrait.webp` | loader backdrop on portrait phones | Higgsfield |
+
+A product's poster is set by `art` / `artAlt` in `src/content.ts`; its pizza is
+`public/art/pizza-<id>.webp`. To add a product, add both images next to the others.
 
 ## Sounds
 

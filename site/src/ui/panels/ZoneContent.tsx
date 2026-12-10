@@ -1,6 +1,6 @@
 import { useStore } from '../../state/store';
 import { products, fuelRods, stack, aiWorkflow, stats, dataScience, about, person, experience } from '../../content';
-import { Typed, CountUp, Toggle } from './Crt';
+import { Typed, CountUp } from './Crt';
 
 export function MenuContent() {
   const selected = useStore((s) => s.selectedPizza);
@@ -13,14 +13,24 @@ export function MenuContent() {
     return (
       <>
         <Typed as="h2" text="TODAY'S ATOMIC SPECIALS" cps={40} />
-        <p className="dim">Tap a pizza under its glass cloche, or pick one here:</p>
-        <ul className="menu-list">
-          {products.map((x) => {
+        <p className="dim">Lift a cloche, or pick a poster:</p>
+        <ul className="menu-grid">
+          {products.map((x, i) => {
             const locked = x.secret && !unlocked;
+            const wide = i === products.length - 1 && products.length % 2 === 1;
             return (
-              <li key={x.id}>
-                <Toggle label={locked ? 'CLASSIFIED' : x.name} on={viewed.includes(x.id)} onClick={() => !locked && viewPizza(x.id)} />
-                <span className="dim">{locked ? 'view all pizzas to declassify' : x.kind}</span>
+              <li key={x.id} className={wide ? 'wide' : undefined}>
+                {locked ? (
+                  <div className="pcard locked">
+                    <span className="pcard-stripes" aria-hidden />
+                    <span><span className="pcard-name">CLASSIFIED</span><span className="pcard-kind">taste every pizza to declassify</span></span>
+                  </div>
+                ) : (
+                  <button className={`pcard ${viewed.includes(x.id) ? 'seen' : ''}`} onClick={() => viewPizza(x.id)}>
+                    <img src={x.art} alt="" width={1024} height={768} loading="lazy" decoding="async" />
+                    <span className="pcard-cap"><span className="pcard-name">{x.name}</span><span className="pcard-kind">{x.kind}</span></span>
+                  </button>
+                )}
               </li>
             );
           })}
@@ -31,6 +41,7 @@ export function MenuContent() {
   }
   return (
     <>
+      <img className="pdetail-art" src={p.art} alt={p.artAlt} width={1024} height={768} decoding="async" />
       <Typed as="h2" text={`${p.name.toUpperCase()}  ·  ${p.status.toUpperCase()}`} cps={40} />
       <p className="dim">{p.kind}</p>
       <Typed text={p.blurb} cps={90} delay={300} />

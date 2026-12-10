@@ -2,12 +2,12 @@ import { useMemo } from 'react';
 import { P } from '../lib/palette';
 import { rust, textPlate } from '../lib/textures';
 import { zones, type ZoneId } from '../content';
-import { Hoverable, Lamp } from './common';
+import { Hoverable, Lamp, LightPool } from './common';
 import { useStore } from '../state/store';
 import { play } from '../audio/sound';
 
-const colors = ['#d9453a', '#e3b23c', '#5fb3a1', '#c9ced3', '#f1e6c8', '#39e1d4'];
-const fg = ['#f1e6c8', '#2a1a0c', '#0f2a24', '#1a1a1a', '#2a1a0c', '#0f2a24'];
+const colors = ['#d9453a', '#e3b23c', '#5fa893', '#f4e7c5', '#c9973f', '#1f5d5b'];
+const fg = ['#f4e7c5', '#2a1a0c', '#0f2a24', '#2a1a0c', '#2a1a0c', '#f4e7c5'];
 
 /** The rusty signpost with one tin plate per zone: the site's main navigation. */
 export function Signpost() {
@@ -18,7 +18,8 @@ export function Signpost() {
     <group position={[-6.3, 0, 3.6]} rotation={[0, 0.35, 0.03]}>
       <mesh position={[0, 1.9, 0]}><cylinderGeometry args={[0.09, 0.12, 3.8, 10]} /><meshStandardMaterial map={rustT} roughness={0.9} /></mesh>
       <mesh position={[0, 0.03, 0]}><cylinderGeometry args={[0.35, 0.4, 0.08, 12]} /><meshStandardMaterial color="#3a3a3f" roughness={1} /></mesh>
-      <Lamp position={[0, 3.95, 0]} offset={1.2} intensity={1.0} distance={4} size={0.06} />
+      <Lamp position={[0, 3.95, 0]} offset={1.2} intensity={1.4} distance={6} size={0.07} />
+      <LightPool position={[0, 0.04, 0.4]} size={5} strength={0.28} offset={1.2} />
       {zones.map((z, i) => {
         const y = 3.45 - i * 0.46;
         const side = i % 2 === 0 ? 1 : -1;

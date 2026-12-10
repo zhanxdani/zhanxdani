@@ -21,7 +21,7 @@ export function ZonePanels() {
   const title = zones.find((z) => z.id === zone)!.label;
   return (
     <Html transform position={cam.panel} rotation={cam.panelRot ?? [0, 0, 0]} distanceFactor={1.9} zIndexRange={[20, 10]} occlude={false} style={{ pointerEvents: 'auto' }}>
-      <Crt title={title} tone={zone === 'about' ? 'amber' : 'green'} onBack={() => setZone(null)} className="in-scene">
+      <Crt title={title} tone={zone === 'reactor' ? 'green' : 'amber'} onBack={() => setZone(null)} className="in-scene">
         <Content key={zone} />
       </Crt>
     </Html>

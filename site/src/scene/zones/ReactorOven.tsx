@@ -61,7 +61,7 @@ export function ReactorOven() {
     const boost = active ? 1.4 + Math.max(0, 1 - since.current) : 1;
     const over = s.overload ? 1.8 : 1;
     if (core.current) core.current.emissiveIntensity = p * pulse * 2.6 * boost * over;
-    if (coreLight.current) coreLight.current.intensity = p * pulse * 2.8 * boost * over;
+    if (coreLight.current) coreLight.current.intensity = p * pulse * 3.2 * boost * over;
     if (crit.current) crit.current.emissiveIntensity = p * (Math.floor(t * 1.2) % 2 === 0 ? 2.5 : 0.2);
     rods.current.forEach((g, i) => {
       if (!g) return;
@@ -85,7 +85,7 @@ export function ReactorOven() {
         {/* window with the core */}
         <group position={[0, 1.25, 0.9]}>
           <mesh><torusGeometry args={[0.52, 0.07, 10, 36]} /><meshStandardMaterial {...chrome} /></mesh>
-          <mesh rotation={[Math.PI / 2, 0, 0]}><sphereGeometry args={[0.5, 28, 18, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshPhysicalMaterial color="#8fffd0" transparent opacity={0.2} roughness={0.05} metalness={0.2} clearcoat={1} side={THREE.DoubleSide} /></mesh>
+          <mesh rotation={[Math.PI / 2, 0, 0]}><sphereGeometry args={[0.5, 28, 18, 0, Math.PI * 2, 0, Math.PI / 2]} /><meshPhysicalMaterial color="#d8ffe0" transparent opacity={0.2} roughness={0.05} metalness={0.2} clearcoat={1} side={THREE.DoubleSide} /></mesh>
           {[0.0, 0.26, -0.26].map((y, i) => (
             <mesh key={i} position={[0, y, 0.3]}><boxGeometry args={[0.9, 0.025, 0.02]} /><meshStandardMaterial color={P.chromeDark} metalness={0.8} /></mesh>
           ))}
@@ -94,7 +94,7 @@ export function ReactorOven() {
           <icosahedronGeometry args={[0.32, 1]} />
           <meshStandardMaterial ref={core} color={P.reactor} emissive={P.reactor} emissiveIntensity={0} toneMapped={false} flatShading />
         </mesh>
-        <pointLight ref={coreLight} position={[0, 1.25, 1.3]} color={P.reactor} intensity={0} distance={7} decay={1.7} />
+        <pointLight ref={coreLight} position={[0, 1.25, 1.3]} color={P.reactor} intensity={0} distance={3.6} decay={2} />
         {/* gauges and the critical lamp */}
         <Gauge position={[-0.62, 2.0, 0.82]} label="CORE" idx={0} />
         <Gauge position={[0, 2.05, 1.02]} label="TEMP" idx={1} />

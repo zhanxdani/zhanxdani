@@ -38,6 +38,7 @@ export function Hud() {
     <div className={`hud ${inScene ? 'show' : ''} ${mobile && zone ? 'sheet-open' : ''}`}>
       <a className="skip" href="/cv">Skip to plain CV →</a>
       <div className="card">
+        <img className="card-badge" src="/art/emblem.webp" alt="" width={44} height={44} />
         <div className="card-name">{person.name} <span className="dim">· {person.nickname}</span></div>
         <div className="card-title">{person.title}</div>
         <div className="card-meta">{person.location} · <a href={person.links.github} target="_blank" rel="noreferrer">GitHub</a> · <a href="/cv">CV</a> · <a href={person.links.cvPdf} download>PDF</a></div>
@@ -53,7 +54,7 @@ export function Hud() {
       </div>
       {mobile && zone && Content && (
         <div className="sheet">
-          <Crt title={title} tone={zone === 'about' ? 'amber' : 'green'} onBack={() => setZone(null)}><Content key={zone} /></Crt>
+          <Crt title={title} tone={zone === 'reactor' ? 'green' : 'amber'} onBack={() => setZone(null)}><Content key={zone} /></Crt>
         </div>
       )}
       {toast && <div className="toast" role="status">{toast}</div>}

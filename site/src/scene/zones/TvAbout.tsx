@@ -22,6 +22,8 @@ export function TvAbout() {
   const mat = useMemo(() => makeCrtMaterial({ color: P.phosphorAmber, map: screen.tex, lines: 110 }), [screen]);
   const wood = useMemo(() => wornPaint('#6b4a2b', '#2a1608', 0.7, 'tvwood'), []);
   const last = useRef(0);
+  // the idle picture: a painted station card, drawn into the screen canvas once it has loaded
+  const card = useMemo(() => { const img = new Image(); img.src = '/art/testcard.webp'; return img; }, []);
 
   useFrame(({ clock }, dt) => {
     const t = clock.elapsedTime;
@@ -55,10 +57,12 @@ export function TvAbout() {
       // idle: a test card
       const c = screen.ctx;
       c.clearRect(0, 0, 512, 384);
-      const bars = ['#f1e6c8', '#e3b23c', '#39e1d4', '#5fb3a1', '#d9453a', '#9fd8c9', '#3a3a3f'];
-      bars.forEach((b, i) => { c.fillStyle = b; c.fillRect(i * (512 / 7), 0, 512 / 7 + 1, 300); });
-      c.fillStyle = '#111'; c.fillRect(0, 300, 512, 84);
-      c.fillStyle = P.phosphorAmber; c.font = '34px VT323, monospace'; c.fillText('CHANNEL Z  ·  STAND BY', 120, 352);
+      if (card.complete && card.naturalWidth > 0) {
+        c.drawImage(card, 0, 0, 512, 384);
+      } else {
+        const bars = ['#f4e7c5', '#e3b23c', '#ffb14a', '#5fa893', '#d9453a', '#a9d4bd', '#3a2a22'];
+        bars.forEach((b, i) => { c.fillStyle = b; c.fillRect(i * (512 / 7), 0, 512 / 7 + 1, 384); });
+      }
       screen.tex.needsUpdate = true;
     }
   });

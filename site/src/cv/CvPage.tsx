@@ -40,11 +40,14 @@ export function CvPage() {
       <section>
         <h2>Products</h2>
         {products.map((p) => (
-          <article key={p.id} className="cv-item">
-            <h3>{p.name} <span className="cv-kind">{p.kind} · {p.status}</span> {p.url && <a href={p.url}>{p.url.replace('https://', '')}</a>}</h3>
-            <p>{p.blurb}</p>
-            <p><b>Role:</b> {p.role} <b>Highlights:</b> {p.proud}</p>
-            <p className="cv-tags">{p.stack.join(' · ')}</p>
+          <article key={p.id} className="cv-item cv-product">
+            <img className="cv-art" src={p.art} alt="" width={1024} height={768} loading="lazy" decoding="async" />
+            <div>
+              <h3>{p.name} <span className="cv-kind">{p.kind} · {p.status}</span> {p.url && <a href={p.url}>{p.url.replace('https://', '')}</a>}</h3>
+              <p>{p.blurb}</p>
+              <p><b>Role:</b> {p.role} <b>Highlights:</b> {p.proud}</p>
+              <p className="cv-tags">{p.stack.join(' · ')}</p>
+            </div>
           </article>
         ))}
       </section>

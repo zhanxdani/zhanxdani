@@ -40,7 +40,7 @@ export function ScooterModel({ flame = 0.6, color = P.tomato }: { flame?: number
       <mesh position={[-0.6, 0.55, 0]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.1, 0.16, 0.3, 14]} /><meshStandardMaterial {...chrome} /></mesh>
       <mesh ref={fl} position={[-0.95, 0.55, 0]} rotation={[0, 0, Math.PI / 2]}>
         <coneGeometry args={[0.11, 0.5, 10]} />
-        <meshStandardMaterial color={P.teal} emissive={P.teal} emissiveIntensity={2} toneMapped={false} transparent opacity={0.85} />
+        <meshStandardMaterial color={P.lampHot} emissive={P.ember} emissiveIntensity={2.2} toneMapped={false} transparent opacity={0.85} />
       </mesh>
       {/* atom badge */}
       <mesh position={[0, 0.62, 0.23]}><torusGeometry args={[0.06, 0.012, 6, 16]} /><meshStandardMaterial color={P.mustard} emissive={P.mustard} emissiveIntensity={0.8} /></mesh>

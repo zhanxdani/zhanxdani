@@ -108,7 +108,7 @@ src/
     MarqueeSign.tsx        bulb marquee with chasing lamps; the final "s" is the flaky letter
     daylight.ts            the clock: the four hours, everything that changes with them (light, sky tint, exposure,
                            how much the lamps count), the visitor's own hour, `?time=`
-    Daylight.tsx           runs the clock each frame and lights the scene by it: sky bounce, fills, haze, exposure
+    Daylight.tsx           runs the clock each frame and lights the scene by it: sky bounce, fills, exposure
     sun.tsx                the sun (the moon after dark) and its baked shadow map; decides what casts and receives
     Sky.tsx                the painted backdrop on a cylinder, tinted by the hour; stars, the sun's glow, the moon
     terrain.ts             the desert's height function, the highway's line, a seeded random

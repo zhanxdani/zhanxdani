@@ -114,7 +114,7 @@ const PAINTS = ['#7fb3ad', '#e6d9b8', '#b9453a', '#d6a53c', '#5d7f9c', '#93a570'
 /** The road as a line: where a vehicle `u` metres along it is, and how long it is. */
 const LENGTH = (ROAD.z0 - ROAD.z1) / -ROAD.dz;
 const LANE = 1.65;
-/** They come into being beyond the near end and are gone in the haze past the far one. */
+/** They come into being beyond the near end and are gone past the far one, behind the painted sky. */
 const FROM = -16, TO = LENGTH + 8;
 
 const DIRS = [1, -1] as const;

@@ -142,7 +142,7 @@ function butte(cx: number, cz: number, radius: number, height: number, seed: num
 /** Where the big rock stands that carries the radio mast. */
 const MAST_ROCK = { x: 27, z: -27, r: 7, h: 6.2 };
 
-/** The buttes on the skyline. Far enough into the haze that the low sun flattens them into warm silhouettes. */
+/** The buttes on the skyline, in front of the painted mesas. There is no fog: they keep their full colour at any distance. */
 function Buttes() {
   const strata = useMat('strata', 1, 1);
   const geo = useMemo(() => mergeGeometries([

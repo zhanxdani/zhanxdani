@@ -99,6 +99,8 @@ src/
   audio/sound.ts           Howler: loops, one-shots, the engine note, mute (M), auto-mute on hidden tab
   experience/
     Experience.tsx         <Canvas>, post-processing (bloom, vignette, grain, aberration)
+    quality.ts             the quality ladder: pixel ratio and edge smoothing per rung, for phones and for desktops
+    Pace.tsx               reads the frame rate and moves the picture up or down that ladder
     CameraRig.tsx          OrbitControls limits + GSAP camera flights between zones; stands down in walk mode
   scene/
     layout.ts              zone positions and camera presets (tune framing here)
@@ -110,6 +112,8 @@ src/
                            how much the lamps count), the visitor's own hour, `?time=`
     Daylight.tsx           runs the clock each frame and lights the scene by it: sky bounce, fills, haze, exposure
     sun.tsx                the sun (the moon after dark) and its baked shadow map; decides what casts and receives
+    Grounding.tsx          the baked soft shade under everything standing on the lot
+    dust.ts                the haze-coloured dust on the lot's dirt, which pales it by day and darkens with the sky
     Sky.tsx                the painted backdrop on a cylinder, tinted by the hour; stars, the sun's glow, the moon
     terrain.ts             the desert's height function, the highway's line, a seeded random
     Desert.tsx             everything beyond the lot: sand and dunes, highway, buttes, rocks, scrub, telephone line, radio mast
@@ -220,17 +224,28 @@ GSAP (camera flights) · Howler.js (sound) · lil-gui (`#debug`) · zustand · r
 - No WebGL, ≤2 CPU cores or ≤2 GB device memory: visitors are sent straight to `/cv`.
 - `prefers-reduced-motion`: no flicker, grain, glitch or camera shake; flights are short and linear; ambient objects stay put, the dust hangs still and the mast's beacon is steady. The day does not run by itself: the scene goes straight to the visitor's hour and stays there, and picking another changes it at once, with no sweep of the shadows. The highway is empty, the birds stay on their wire, there is no dust devil or shimmer, the moths and fireflies hold still, and the cook only rolls the dough.
 - Lamp flicker, the marquee chase, the critical lamp and the overload flash all stay at or below 3 Hz.
-- Portrait phones: the camera pulls back, zone info opens as a bottom sheet, touch orbit works.
+- Portrait phones: the camera pulls back far enough to hold the whole sign, zone info opens as a bottom sheet, touch orbit works.
 
 ## Performance notes
 
-Resolution follows the frame rate: the canvas starts at the device's pixel ratio (capped at 2, or
-1.5 on phones) and drei's `PerformanceMonitor` steps it down toward 0.8 (0.7 on phones) when the
-scene cannot hold its pace, and back up when there is headroom. The sun casts real shadows, but
-the diorama barely moves, so its shadow map (2048 px, 1024 on phones) is drawn a handful of times
-while the scene settles and once more after a zone opens, then kept: `scene/sun.tsx` re-bakes it
-and marks every lit, solid mesh as a caster (`userData.noCast` opts out the terrain and whatever
-moves). A baked contact shadow grounds the building. There is one post-processing pass: bloom,
+Picture quality follows the frame rate, one rung of a ladder at a time (`experience/quality.ts`).
+A desktop starts at the top: the device's pixel ratio, capped at 2, with 4× multisampling. A phone
+starts at 1.5 with the same edge smoothing and can climb to 2; going down it gives up resolution
+first (to 1) and the smoothing last, ending at 0.75. `experience/Pace.tsx` reads the frame rate two
+seconds at a time: two slow readings step a rung down, three fast ones try the rung above, and a
+rung that proved too much is not tried again, so the picture settles instead of pumping. (It
+replaced drei's `PerformanceMonitor`, whose `flipflops` limit counts every step, up or down: after
+four steps it dropped any device, however fast, to the lowest resolution for good.) `?hq` pins the
+top rung. The sun casts real shadows, but the diorama barely moves, so its shadow map (2048 px)
+is drawn a handful of times while the scene settles and once more after a zone opens, then kept:
+`scene/sun.tsx` re-bakes it and marks every lit, solid mesh as a caster (`userData.noCast` opts
+out the terrain and whatever moves). `scene/Grounding.tsx` bakes a second, soft map from straight
+below: the shade around the foot of everything on the lot, drawn four times as the scene settles.
+It is drawn into a cleared, transparent target. (drei's `ContactShadows` leaves the renderer's
+clear colour in its map, so with an opaque clear colour it laid a pale veil over the whole lot
+that no night could darken.) The pale, dusty look that veil gave the sunlit dirt now comes from
+the dirt's own material, which mixes in the haze colour of the hour (`scene/dust.ts`), so it goes
+dark with the sky. There is one post-processing pass: bloom,
 then ACES tone mapping, vignette and grain; the renderer's exposure in `experience/Experience.tsx`
 sets how bright the sunlit ground lands. The clock moves the sun, and the map follows it without
 becoming a per-frame cost: while the hour changes the map is drawn again only once the light has
@@ -240,7 +255,9 @@ minutes, which works out at roughly two bakes a second on desktop and one every 
 phone; a held hour costs nothing. Day and night are one set of numbers in `scene/daylight.ts`
 (light, sky tint, exposure, and `lamp`, the weight the painted pools of lamp light get), read by
 everything else each frame, so no material or light is rebuilt as the hour changes. After dark the
-moon is the one shadow-casting light; the lot is lit by the same lamps as by day. About fifteen small point lights carry
+moon is the one shadow-casting light, strong and blue enough that the desert, the buttes and the
+far side of the diner still read, with the sky's own blue filling its shadows; the lot is lit by
+the same lamps as by day. About fifteen small point lights carry
 the lamp-light look; every festoon and the marquee's bulbs are instanced meshes with no light of
 their own, and the pools of light on the ground are additive decals. `LAMP_GAIN` in
 `scene/common.tsx` dims or brightens every lamp at once.

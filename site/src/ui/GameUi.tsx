@@ -16,6 +16,7 @@ export function GameUi() {
   const zone = useStore((s) => s.zone);
   const walk = useStore((s) => s.walk);
   const admin = useStore((s) => s.admin);
+  const mobile = useStore((s) => s.mobile);
   const g = useStore((s) => s.game);
   const clock = useRef<HTMLSpanElement>(null), arrow = useRef<SVGSVGElement>(null), dist = useRef<HTMLSpanElement>(null), heat = useRef<HTMLDivElement>(null);
   const playing = g.status === 'playing';
@@ -60,7 +61,7 @@ export function GameUi() {
   if (phase !== 'scene' || admin) return null;
   return (
     <>
-      {g.status === 'idle' && !zone && (
+      {g.status === 'idle' && !zone && !mobile && (
         <button className="pill game-start" onClick={start} title="Half-Life Delivery: a courier game in the desert">🍕 Play delivery</button>
       )}
       {g.status === 'idle' && walk && !zone && g.atPickup && (

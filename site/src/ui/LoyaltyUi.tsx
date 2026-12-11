@@ -33,6 +33,7 @@ function Coupon() {
 export function LoyaltyUi() {
   const phase = useStore((s) => s.phase);
   const admin = useStore((s) => s.admin);
+  const mobile = useStore((s) => s.mobile);
   const stamps = useStore((s) => s.stamps);
   const open = useStore((s) => s.cardOpen);
   const gold = useStore((s) => s.goldCar);
@@ -63,9 +64,12 @@ export function LoyaltyUi() {
   const close = () => useStore.getState().set({ cardOpen: false });
   return (
     <>
-      <button className={`pill card-toggle ${fresh ? 'fresh' : ''} ${full ? 'full' : ''}`} onClick={() => useStore.getState().set({ cardOpen: !open })} aria-expanded={open} title="Loyalty card (L)">
-        🎟 Card <b>{have}/{STAMPS.length}</b>
-      </button>
+      {/* a phone opens the card from the bar's menu */}
+      {!mobile && (
+        <button className={`pill card-toggle ${fresh ? 'fresh' : ''} ${full ? 'full' : ''}`} onClick={() => useStore.getState().set({ cardOpen: !open })} aria-expanded={open} title="Loyalty card (L)">
+          🎟 Card <b>{have}/{STAMPS.length}</b>
+        </button>
+      )}
       {open && (
         <div className="loyalty-veil" onClick={close}>
           <section className="loyalty" role="dialog" aria-label="Loyalty card" onClick={(e) => e.stopPropagation()}>

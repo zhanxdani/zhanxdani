@@ -8,13 +8,13 @@ import { CONTENT } from './panels/ZonePanels';
 import { WalkUi } from './WalkUi';
 import { GameUi } from './GameUi';
 import { LoyaltyUi } from './LoyaltyUi';
-import { PhoneBar, ProtoSwitch } from './PhoneBar';
-import { useProto } from './proto';
+import { PhoneBar } from './PhoneBar';
+import { ProtoSwitch } from './ProtoSwitch';
 
-/** What the phone layouts on trial put in the bottom menu: a picture and a one-word name for each zone. */
-const NAV: Record<string, [string, string]> = { menu: ['🍕', 'Menu'], reactor: ['⚛️', 'Oven'], chef: ['🤖', 'Chef'], datalab: ['📊', 'Lab'], about: ['👤', 'About'], delivery: ['🛵', 'Delivery'] };
+/** A phone's bottom menu has room for one word a zone. */
+const SHORT: Record<string, string> = { reactor: 'Oven', chef: 'Chef', datalab: 'Lab' };
 
-/** Everything on top of the canvas: name card, nav, back, sound, toast, the landing glitch, the phone panel. */
+/** Everything on top of the canvas: name card, nav, back, sound, toast, the landing glitch, and on a phone its own bar and panel. */
 export function Hud() {
   const phase = useStore((s) => s.phase);
   const zone = useStore((s) => s.zone);
@@ -27,8 +27,6 @@ export function Hud() {
   const walk = useStore((s) => s.walk);
   const playing = useStore((s) => s.game.status === 'playing');
   const driving = useStore((s) => s.driving);
-  const ui = useProto((s) => s.ui);
-  const pv = mobile && ui !== 'now' ? ui : null;
   const [glitch, setGlitch] = useState(false);
 
   useEffect(() => {
@@ -52,28 +50,31 @@ export function Hud() {
   const title = zone ? zones.find((z) => z.id === zone)!.label : '';
 
   return (
-    <div className={`hud ${inScene ? 'show' : ''} ${mobile && zone ? 'sheet-open' : ''} ${walk && !zone ? 'walking' : ''} ${playing && !zone ? 'playing' : ''} ${driving && !zone ? 'driving' : ''} ${pv ? `pv pv-${pv}` : ''}`}>
+    <div className={`hud ${inScene ? 'show' : ''} ${mobile && zone ? 'sheet-open' : ''} ${walk && !zone ? 'walking' : ''} ${playing && !zone ? 'playing' : ''} ${driving && !zone ? 'driving' : ''} ${mobile ? 'phone' : ''}`}>
       <a className="skip" href="/cv">Skip to plain CV →</a>
       {/* first in the page, so every panel that opens lies over it */}
       <ProtoSwitch />
-      <div className="card">
-        <img className="card-badge" src="/art/emblem.webp" alt="" width={44} height={44} />
-        <div className="card-name">{person.name} <span className="dim">· {person.nickname}</span></div>
-        <div className="card-title">{person.title}</div>
-        <div className="card-meta">{person.location} · <a href={person.links.github} target="_blank" rel="noreferrer">GitHub</a> · <a href="/cv">CV</a> · <a href={person.links.cvPdf} download>PDF</a></div>
-      </div>
+      {/* a phone gets the bar instead: PhoneBar */}
+      {!mobile && (
+        <div className="card">
+          <img className="card-badge" src="/art/emblem.webp" alt="" width={44} height={44} />
+          <div className="card-name">{person.name} <span className="dim">· {person.nickname}</span></div>
+          <div className="card-title">{person.title}</div>
+          <div className="card-meta">{person.location} · <a href={person.links.github} target="_blank" rel="noreferrer">GitHub</a> · <a href="/cv">CV</a> · <a href={person.links.cvPdf} download>PDF</a></div>
+        </div>
+      )}
       <TimeUi />
       <nav className="nav" aria-label="Zones">
         {zones.map((z) => (
-          <button key={z.id} className={zone === z.id ? 'on' : ''} onClick={() => setZone(zone === z.id ? null : z.id)} title={z.hint} aria-label={z.label}>
-            <span className="nav-ic" aria-hidden>{NAV[z.id][0]}</span><span className="nav-full">{z.label}</span><span className="nav-short" aria-hidden>{NAV[z.id][1]}</span>
-          </button>
+          <button key={z.id} className={zone === z.id ? 'on' : ''} onClick={() => setZone(zone === z.id ? null : z.id)} title={z.hint} aria-label={z.label}>{mobile ? SHORT[z.id] ?? z.label : z.label}</button>
         ))}
       </nav>
-      <div className="corner">
-        {zone && <button className="pill" onClick={() => setZone(null)}>◀ Back</button>}
-        <button className="pill" onClick={toggleMute} aria-pressed={soundOn} title="Toggle sound (M)">{soundOn ? '🔊 Sound' : '🔇 Muted'}</button>
-      </div>
+      {!mobile && (
+        <div className="corner">
+          {zone && <button className="pill" onClick={() => setZone(null)}>◀ Back</button>}
+          <button className="pill" onClick={toggleMute} aria-pressed={soundOn} title="Toggle sound (M)">{soundOn ? '🔊 Sound' : '🔇 Muted'}</button>
+        </div>
+      )}
       {mobile && zone && Content && (
         <div className="sheet">
           <Crt title={title} tone={zone === 'reactor' ? 'green' : 'amber'} onBack={() => setZone(null)}><Content key={zone} /></Crt>
@@ -84,7 +85,7 @@ export function Hud() {
       <WalkUi />
       <GameUi />
       <LoyaltyUi />
-      {pv && <PhoneBar ui={pv} />}
+      {mobile && <PhoneBar />}
       <p className="hint">{playing && !zone
         ? 'Pizza from the diner to the beam · Shift to run · Space to hop tumbleweeds · Esc to quit'
         : driving && !zone

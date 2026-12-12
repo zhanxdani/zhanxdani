@@ -202,32 +202,20 @@ details summary { cursor: pointer; color: var(--cream); margin-top: 8px; }
 .sheet .crt-body { max-height: 42vh; }
 .sheet .pdetail-art { aspect-ratio: 16 / 6; }
 
+/* Narrow screens. The phone's own bar and bottom menu are in ui/phone.css. */
 @media (max-width: 760px) {
-  .card { max-width: calc(100vw - 150px); padding: 8px 12px 8px 50px; }
-  .card-badge { left: 10px; top: 10px; width: 32px; height: 32px; }
-  .card-name { font-size: 18px; } .card-title { font-size: 16px; } .card-meta { font-size: 15px; }
   .hint { display: none; }
-  .nav { bottom: 10px; padding: 4px 8px; gap: 2px; border-radius: 22px; } .nav button { font-size: 16px; padding: 5px 9px; }
-  .corner { top: 54px; bottom: auto; right: 10px; } .pill { font-size: 16px; padding: 5px 10px; }
+  .pill { font-size: 16px; padding: 5px 10px; }
   .hud.sheet-open .nav { display: none; }
-  .nav { width: max-content; }
-  .pill.walk-toggle { top: 92px; bottom: auto; right: 10px; }
-  .hud.sheet-open .walk-toggle { display: none; }
   /* walking on a phone: the thumbs get the bottom of the screen, the zones are opened by walking up to them */
   .hud.walking .nav { display: none; }
-  .hud.walking .card { opacity: 0.55; }
   .stick { bottom: 30px; }
   .walk-jump { bottom: 56px; }
   .walk-open { bottom: 176px; font-size: 20px; }
-  .pill.game-start { top: 130px; bottom: auto; right: 10px; }
-  .hud.sheet-open .game-start { display: none; }
-  .hud.playing .skip { display: none; }
-  .hud.playing .corner { top: 132px; }
   .game-bar { top: 8px; } .game-cell span { font-size: 30px; } .game-goal { font-size: 19px; }
   .game-flash { font-size: 25px; top: 27%; }
   .game-fact { bottom: 178px; } .game-fact span { font-size: 17px; }
   .game-score { font-size: 60px; }
-  .skip { font-size: 12px; padding: 7px 10px; }
   .stats { grid-template-columns: repeat(3, 1fr); } .stat b { font-size: 22px; }
 }
 
@@ -315,8 +303,6 @@ label.loyalty-gold { cursor: pointer; opacity: 1; font-weight: 600; }
 .coupon-links .btn-go { font: 22px/1 'VT323', monospace; padding: 8px 18px; text-decoration: none; color: var(--cream); }
 
 @media (max-width: 760px) {
-  .pill.card-toggle { top: 168px; bottom: auto; right: 10px; }
-  .hud.sheet-open .card-toggle { display: none; }
   .speedo { bottom: 22px; width: 112px; }
   .walk-open.drive-out { left: 50%; bottom: 150px; transform: translateX(-50%); }
   .walk-open.second { bottom: 228px; }

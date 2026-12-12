@@ -18,6 +18,21 @@ const lit = (hex: string, k = 1.5) => new THREE.Color(hex).multiplyScalar(k);
 
 const W = 8.0, H = 2.1;
 const FONT = '/fonts/Righteous.ttf';
+/** How wide a line of lettering may run before it is shrunk to fit between the atom and the bulbs. */
+const ROOM = 5.5;
+
+/**
+ * The sign's wording comes from the operator console as one line: the last word goes on the
+ * second row in capitals, everything before it on the first. A line break in the text, if
+ * there is one, says where to split instead.
+ */
+function signLines(text: string): [string, string] {
+  const t = text.trim().replace(/[ \t]+/g, ' ');
+  const nl = t.indexOf('\n');
+  const cut = nl >= 0 ? nl : t.lastIndexOf(' ');
+  if (cut < 0) return [t, ''];
+  return [t.slice(0, cut).replace(/\s+/g, ' ').trim(), t.slice(cut + 1).replace(/\s+/g, ' ').trim().toUpperCase()];
+}
 
 /** Bulb positions around the sign face, evenly spaced along the perimeter. */
 function perimeter(w: number, h: number, step: number) {
@@ -31,13 +46,15 @@ function perimeter(w: number, h: number, step: number) {
 }
 
 /**
- * "Zhantonio's Pizza" as a theatre marquee over the entrance: lit letters on a
- * painted board, ringed by chasing tungsten bulbs. The final "s" is the flaky
+ * The diner's name as a theatre marquee over the entrance: lit letters on a
+ * painted board, ringed by chasing tungsten bulbs. The first row's last letter is the flaky
  * letter: it sputters now and then, and five clicks burn it out (then fix it).
  */
 export function MarqueeSign() {
   const [w1, setW1] = useState(0);
   const [w2, setW2] = useState(0);
+  const [w3, setW3] = useState(0);
+  const [top, bottom] = useMemo(() => signLines(sceneText.sign), []);
   const main = useRef<TroikaMesh>(null);
   const flaky = useRef<TroikaMesh>(null);
   const line2 = useRef<TroikaMesh>(null);
@@ -55,6 +72,7 @@ export function MarqueeSign() {
 
   const sync1 = useCallback((m: TroikaMesh) => { const b = m.textRenderInfo?.blockBounds; if (b) setW1(b[2] - b[0]); }, []);
   const sync2 = useCallback((m: TroikaMesh) => { const b = m.textRenderInfo?.blockBounds; if (b) setW2(b[2] - b[0]); }, []);
+  const sync3 = useCallback((m: TroikaMesh) => { const b = m.textRenderInfo?.blockBounds; if (b) setW3(b[2] - b[0]); }, []);
 
   useFrame(({ clock }) => {
     const s = useStore.getState();
@@ -108,7 +126,9 @@ export function MarqueeSign() {
   };
 
   const total = w1 + w2;
-  const x1 = -total / 2; // left edge of line 1
+  // a longer name than the board was painted for is set smaller, not cut off
+  const k1 = total > ROOM ? ROOM / total : 1, k2 = w3 > ROOM ? ROOM / w3 : 1;
+  const x1 = -total / 2; // left edge of line 1, before it is scaled about the board's middle
   return (
     <group position={[0.2, 5.35, 3.6]} rotation={[0.04, 0, 0]}>
       {/* sign board: tomato frame, sun-bleached teal face, brass trim */}
@@ -129,21 +149,25 @@ export function MarqueeSign() {
         <sphereGeometry args={[0.062, 10, 8]} />
         <meshBasicMaterial toneMapped={false} />
       </instancedMesh>
-      <Text ref={main} font={FONT} fontSize={0.78} anchorX="left" anchorY="middle" position={[x1 + 0.6, 0.8, 0]} color={lit(P.lampHot, 1.55)} onSync={sync1}>
-        {"Zhantonio'"}
-      </Text>
-      <Text
-        ref={flaky} font={FONT} fontSize={0.78} anchorX="left" anchorY="middle" position={[x1 + 0.6 + w1, 0.8, 0]} color={lit(P.lampHot, 1.55)}
-        onSync={sync2}
-        onClick={(e) => { e.stopPropagation(); onFlakyClick(); }}
-        onPointerOver={() => (document.body.style.cursor = 'pointer')}
-        onPointerOut={() => (document.body.style.cursor = '')}
-      >
-        s
-      </Text>
-      <Text ref={line2} font={FONT} fontSize={0.92} letterSpacing={0.18} anchorX="center" anchorY="middle" position={[0.6, -0.08, 0]} color={lit('#ff5a30', 1.35)} outlineWidth={0.028} outlineColor={P.cream}>
-        PIZZA
-      </Text>
+      <group position={[0.6, 0.8, 0]} scale={k1}>
+        <Text ref={main} font={FONT} fontSize={0.78} anchorX="left" anchorY="middle" position={[x1, 0, 0]} color={lit(P.lampHot, 1.55)} onSync={sync1}>
+          {top.slice(0, -1)}
+        </Text>
+        <Text
+          ref={flaky} font={FONT} fontSize={0.78} anchorX="left" anchorY="middle" position={[x1 + w1, 0, 0]} color={lit(P.lampHot, 1.55)}
+          onSync={sync2}
+          onClick={(e) => { e.stopPropagation(); onFlakyClick(); }}
+          onPointerOver={() => (document.body.style.cursor = 'pointer')}
+          onPointerOut={() => (document.body.style.cursor = '')}
+        >
+          {top.slice(-1)}
+        </Text>
+      </group>
+      <group position={[0.6, -0.08, 0]} scale={k2}>
+        <Text ref={line2} font={FONT} fontSize={0.92} letterSpacing={0.18} anchorX="center" anchorY="middle" color={lit('#ff5a30', 1.35)} outlineWidth={0.028} outlineColor={P.cream} onSync={sync3}>
+          {bottom}
+        </Text>
+      </group>
       <group position={[-3.1, 0.2, 0.15]} scale={0.5}><AtomSign position={[0, 0, 0]} speed={1.6} /></group>
       <Label ref={sub as never} font="righteous" size={0.17} color={P.cream} position={[0.6, -0.72, 0]}>{person.tagline}</Label>
       {/* the sign's own glow on the roof edge and the lot below */}

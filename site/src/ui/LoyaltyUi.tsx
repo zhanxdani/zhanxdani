@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../state/store';
-import { person } from '../content';
+import { person, sceneText } from '../content';
 import { SECRETS, SECRETS_FOR_GOLD, STAMPS, cardFull, count, goldEarned, setGold } from '../loyalty/card';
 
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
@@ -33,6 +33,7 @@ function Coupon() {
 export function LoyaltyUi() {
   const phase = useStore((s) => s.phase);
   const admin = useStore((s) => s.admin);
+  const mobile = useStore((s) => s.mobile);
   const stamps = useStore((s) => s.stamps);
   const open = useStore((s) => s.cardOpen);
   const gold = useStore((s) => s.goldCar);
@@ -63,9 +64,12 @@ export function LoyaltyUi() {
   const close = () => useStore.getState().set({ cardOpen: false });
   return (
     <>
-      <button className={`pill card-toggle ${fresh ? 'fresh' : ''} ${full ? 'full' : ''}`} onClick={() => useStore.getState().set({ cardOpen: !open })} aria-expanded={open} title="Loyalty card (L)">
-        🎟 Card <b>{have}/{STAMPS.length}</b>
-      </button>
+      {/* a phone opens the card from the bar's menu */}
+      {!mobile && (
+        <button className={`pill card-toggle ${fresh ? 'fresh' : ''} ${full ? 'full' : ''}`} onClick={() => useStore.getState().set({ cardOpen: !open })} aria-expanded={open} title="Loyalty card (L)">
+          🎟 Card <b>{have}/{STAMPS.length}</b>
+        </button>
+      )}
       {open && (
         <div className="loyalty-veil" onClick={close}>
           <section className="loyalty" role="dialog" aria-label="Loyalty card" onClick={(e) => e.stopPropagation()}>
@@ -73,7 +77,7 @@ export function LoyaltyUi() {
               <img src="/art/emblem.webp" alt="" width={54} height={54} />
               <div>
                 <h2>Loyalty card</h2>
-                <p>Zhantonio’s Pizza · atomic-powered since 1955</p>
+                <p>{sceneText.sign.replace(/\s+/g, ' ')} · atomic-powered since 1955</p>
               </div>
               <button className="loyalty-close" onClick={close} aria-label="Close" autoFocus>✕</button>
             </header>

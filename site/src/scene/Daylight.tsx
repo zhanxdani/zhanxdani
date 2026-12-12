@@ -1,14 +1,19 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { P } from '../lib/palette';
 import { useStore } from '../state/store';
 import { advance, day, greet } from './daylight';
+import { dustColor } from './dust';
 import { Sun } from './sun';
+
+const HAZE = new THREE.Color(P.haze);
 
 /**
  * Runs the clock and lights the scene by it: the sun (or the moon), the sky's bounce off the
- * dirt, a cool fill in the shade, and how far the camera's iris is open. It is mounted
- * first and runs ahead of everything else, so the rest of the scene reads this frame's values.
+ * dirt, a cool fill in the shade, the colour of the lot's dust, and how far the camera's iris is
+ * open. It is mounted first and runs ahead of everything else, so the rest of the scene reads
+ * this frame's values.
  */
 export function Daylight() {
   const hemi = useRef<THREE.HemisphereLight>(null);
@@ -27,6 +32,8 @@ export function Daylight() {
     // the two small fills follow the sky light: both are its colour, and fade with it
     if (amb.current) { amb.current.color.copy(day.sky); amb.current.intensity = 0.2 * day.hemi; }
     if (fill.current) { fill.current.color.copy(day.sky); fill.current.intensity = 0.4 * day.hemi * (1 - 0.6 * day.night); }
+    // the dust on the lot is the colour the painted sky has at the horizon: that haze, settled
+    dustColor.value.copy(HAZE).multiply(day.low);
     gl.toneMappingExposure = day.exposure * day.gain;
   }, -1);
 

@@ -42,6 +42,9 @@ Replace `public/cv.pdf` with the real CV (the current file is a one-page placeho
 `src/content.ts` holds the defaults. The operator console below changes the same data from the
 browser, without touching the code.
 
+The name over the door is `sceneText.sign` ("Вывеска" in the console): its last word is painted
+large on the second row, the rest on the first, and a long name is set smaller to fit the board.
+
 ## Operator console (the hidden admin)
 
 Open **Data Lab** in the scene: the last line of its terminal is an idle shell prompt,
@@ -99,6 +102,8 @@ src/
   audio/sound.ts           Howler: loops, one-shots, the engine note, mute (M), auto-mute on hidden tab
   experience/
     Experience.tsx         <Canvas>, post-processing (bloom, vignette, grain, aberration)
+    quality.ts             the quality ladder: pixel ratio and edge smoothing per rung, for phones and for desktops
+    Pace.tsx               reads the frame rate and moves the picture up or down that ladder
     CameraRig.tsx          OrbitControls limits + GSAP camera flights between zones; stands down in walk mode
   scene/
     layout.ts              zone positions and camera presets (tune framing here)
@@ -108,9 +113,11 @@ src/
     MarqueeSign.tsx        bulb marquee with chasing lamps; the final "s" is the flaky letter
     daylight.ts            the clock: the four hours, everything that changes with them (light, sky tint, exposure,
                            how much the lamps count), the visitor's own hour, `?time=`
-    Daylight.tsx           runs the clock each frame and lights the scene by it: sky bounce, fills, exposure (no scene fog:
-                           the horizon's haze is painted into the sky)
+    Daylight.tsx           runs the clock each frame and lights the scene by it: sky bounce, fills, the dust's colour, exposure
+                           (no scene fog: the horizon's haze is painted into the sky)
     sun.tsx                the sun (the moon after dark) and its baked shadow map; decides what casts and receives
+    Grounding.tsx          the baked soft shade under everything standing on the lot
+    dust.ts                the haze-coloured dust on the lot's dirt, which pales it by day and darkens with the sky
     Sky.tsx                the painted backdrop on a cylinder, tinted by the hour; stars, the sun's glow, the moon
     terrain.ts             the desert's height function, the highway's line, a seeded random
     Desert.tsx             everything beyond the lot: sand and dunes, highway, buttes, rocks, scrub, telephone line, radio mast
@@ -151,11 +158,13 @@ src/
   ui/
     Loader.tsx             reactor warm-up gauge + "PULL TO START" lever (unlocks audio)
     Hud.tsx                name card, nav, back, mute, toast, landing glitch, phone sheet
+    PhoneBar.tsx           a phone's top bar: name chip, clock, sound, and a menu for walking, the game, the card and the CV
+    proto.ts, ProtoSwitch.tsx  render presets on trial, behind `?proto` (see Performance)
     WalkUi.tsx             walk mode's keys, toggle, "open" and "drive" prompts and the thumb stick for touch screens
     DriveUi.tsx            the speedometer, "Get out" and the horn button
     LoyaltyUi.tsx          the punch card: stamps, the secret menu with hints, the coupon, the gold-paint switch
     GameUi.tsx             the game's HUD: shift clock, score, streak, warmth bar, arrow to the next stop, golden file card, summary
-    TimeUi.tsx             the clock: four hours to pick from and a switch that lets the day run (one pill on phones)
+    TimeUi.tsx             the clock: four hours to pick from and a switch that lets the day run (phones have it in their bar)
     panels/                CRT info panels per zone (drei <Html> in the scene on desktop)
   cv/CvPage.tsx            the plain CV route
   easter/                  Konami overload, "pineapple", console greeting, #debug lil-gui, the cat, the saucer, the hidden duck
@@ -203,7 +212,7 @@ GSAP (camera flights) · Howler.js (sound) · lil-gui (`#debug`) · zustand · r
   gold paint for the car. The card is kept in the browser's `localStorage`.
 - `M` toggles sound. Sound mutes itself when the tab is hidden.
 - `T` or the clock under "Skip to plain CV": golden hour, dusk, night, dawn. Picking an hour holds
-  it; the ▶ button lets the day run again. On phones the clock is one pill that steps to the next hour.
+  it; the ▶ button lets the day run again. On phones the clock is a round button that steps to the next hour.
   `?time=night` (or `dusk`, `dawn`, `golden`) opens the scene at that hour and keeps it there.
 - Click the jukebox by the back wall, or press `J`: the next of four records.
 - Konami code (↑↑↓↓←→←→BA): reactor overload, siren, pizza rain, then "Reactor stable. Pizza saved."
@@ -221,17 +230,33 @@ GSAP (camera flights) · Howler.js (sound) · lil-gui (`#debug`) · zustand · r
 - No WebGL, ≤2 CPU cores or ≤2 GB device memory: visitors are sent straight to `/cv`.
 - `prefers-reduced-motion`: no flicker, grain, glitch or camera shake; flights are short and linear; ambient objects stay put, the dust hangs still and the mast's beacon is steady. The day does not run by itself: the scene goes straight to the visitor's hour and stays there, and picking another changes it at once, with no sweep of the shadows. The highway is empty, the birds stay on their wire, there is no dust devil or shimmer, the moths and fireflies hold still, and the cook only rolls the dough.
 - Lamp flicker, the marquee chase, the critical lamp and the overload flash all stay at or below 3 Hz.
-- Portrait phones: the camera pulls back, zone info opens as a bottom sheet, touch orbit works.
+- Phones (a narrow or upright screen): the camera pulls back far enough to hold the whole sign, zone info opens as a bottom sheet, touch orbit works.
+  The name card and the buttons fold into a bar: a small name chip, round buttons for the hour and the sound, and
+  a `⋯` menu with "Walk around", "Play delivery", the loyalty card and the links to the CV. The zones are one row
+  of short names along the bottom. While walking, the chip becomes a red "Stop walking" button.
 
 ## Performance notes
 
-Resolution follows the frame rate: the canvas starts at the device's pixel ratio (capped at 2, or
-1.5 on phones) and drei's `PerformanceMonitor` steps it down toward 0.8 (0.7 on phones) when the
-scene cannot hold its pace, and back up when there is headroom. The sun casts real shadows, but
-the diorama barely moves, so its shadow map (2048 px, 1024 on phones) is drawn a handful of times
-while the scene settles and once more after a zone opens, then kept: `scene/sun.tsx` re-bakes it
-and marks every lit, solid mesh as a caster (`userData.noCast` opts out the terrain and whatever
-moves). A baked contact shadow grounds the building. There is one post-processing pass: bloom,
+Picture quality follows the frame rate, one rung of a ladder at a time (`experience/quality.ts`).
+A desktop starts at the top: the device's pixel ratio, capped at 2, with 4× multisampling. A phone
+starts at 1.5 with the same edge smoothing and can climb to 2; going down it gives up resolution
+first (to 1) and the smoothing last, ending at 0.75. `experience/Pace.tsx` reads the frame rate two
+seconds at a time: two slow readings step a rung down, three fast ones try the rung above, and a
+rung that proved too much is not tried again, so the picture settles instead of pumping. (It
+replaced drei's `PerformanceMonitor`, whose `flipflops` limit counts every step, up or down: after
+four steps it dropped any device, however fast, to the lowest resolution for good.) `?hq` pins the
+top rung. `?proto` adds a small switch at the left edge with two sharper presets to try on a real
+device (twice the pixels with SMAA, or 2.5x held with 4x MSAA) and a readout of the resolution and
+frame rate; the first position is this ladder, and without `?proto` nothing changes. The sun casts real shadows, but the diorama barely moves, so its shadow map (2048 px)
+is drawn a handful of times while the scene settles and once more after a zone opens, then kept:
+`scene/sun.tsx` re-bakes it and marks every lit, solid mesh as a caster (`userData.noCast` opts
+out the terrain and whatever moves). `scene/Grounding.tsx` bakes a second, soft map from straight
+below: the shade around the foot of everything on the lot, drawn four times as the scene settles.
+It is drawn into a cleared, transparent target. (drei's `ContactShadows` leaves the renderer's
+clear colour in its map, so with an opaque clear colour it laid a pale veil over the whole lot
+that no night could darken.) The pale, dusty look that veil gave the sunlit dirt now comes from
+the dirt's own material, which mixes in the haze colour of the hour (`scene/dust.ts`), so it goes
+dark with the sky. There is one post-processing pass: bloom,
 then ACES tone mapping, vignette and grain; the renderer's exposure in `experience/Experience.tsx`
 sets how bright the sunlit ground lands. The clock moves the sun, and the map follows it without
 becoming a per-frame cost: while the hour changes the map is drawn again only once the light has
@@ -241,7 +266,9 @@ minutes, which works out at roughly two bakes a second on desktop and one every 
 phone; a held hour costs nothing. Day and night are one set of numbers in `scene/daylight.ts`
 (light, sky tint, exposure, and `lamp`, the weight the painted pools of lamp light get), read by
 everything else each frame, so no material or light is rebuilt as the hour changes. After dark the
-moon is the one shadow-casting light; the lot is lit by the same lamps as by day. About fifteen small point lights carry
+moon is the one shadow-casting light, strong and blue enough that the desert, the buttes and the
+far side of the diner still read, with the sky's own blue filling its shadows; the lot is lit by
+the same lamps as by day. About fifteen small point lights carry
 the lamp-light look; every festoon and the marquee's bulbs are instanced meshes with no light of
 their own, and the pools of light on the ground are additive decals. `LAMP_GAIN` in
 `scene/common.tsx` dims or brightens every lamp at once.

@@ -96,9 +96,12 @@ export function WalkUi() {
   const label = near ? zones.find((z) => z.id === near)!.label : '';
   return (
     <>
-      <button className={`pill walk-toggle ${walk ? 'on' : ''}`} onClick={() => useStore.getState().set({ walk: !walk })} aria-pressed={walk} title="Walk around (G)">
-        {walk ? '✕ Stop walking' : '🚶 Walk around'}
-      </button>
+      {/* on a phone the way in is in the bar's menu, and the way out is the bar's red button */}
+      {!mobile && (
+        <button className={`pill walk-toggle ${walk ? 'on' : ''}`} onClick={() => useStore.getState().set({ walk: !walk })} aria-pressed={walk} title="Walk around (G)">
+          {walk ? '✕ Stop walking' : '🚶 Walk around'}
+        </button>
+      )}
       {zoneOffer && (
         <button className="walk-open" onClick={() => useStore.getState().setZone(near)}>
           {!touch && <kbd>E</kbd>} Open {label}

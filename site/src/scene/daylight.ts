@@ -5,7 +5,7 @@ import { SUN } from './layout';
 /**
  * The time of day. One number, `day.t`, runs round a cycle: golden hour, dusk, night, dawn, a short
  * bright morning, and golden hour again. Everything that depends on the hour (the sun and the moon,
- * the sky's tints, the fog, how much the lamps count) is worked out from it here, once a frame,
+ * the sky's tints, how much the lamps count) is worked out from it here, once a frame,
  * and read by the scene from the `day` object. It lives outside React for the same reason the
  * courier does: it changes every frame.
  */

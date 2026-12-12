@@ -42,6 +42,9 @@ Replace `public/cv.pdf` with the real CV (the current file is a one-page placeho
 `src/content.ts` holds the defaults. The operator console below changes the same data from the
 browser, without touching the code.
 
+The name over the door is `sceneText.sign` ("Вывеска" in the console): its last word is painted
+large on the second row, the rest on the first, and a long name is set smaller to fit the board.
+
 ## Operator console (the hidden admin)
 
 Open **Data Lab** in the scene: the last line of its terminal is an idle shell prompt,
@@ -154,11 +157,13 @@ src/
   ui/
     Loader.tsx             reactor warm-up gauge + "PULL TO START" lever (unlocks audio)
     Hud.tsx                name card, nav, back, mute, toast, landing glitch, phone sheet
+    PhoneBar.tsx           a phone's top bar: name chip, clock, sound, and a menu for walking, the game, the card and the CV
+    proto.ts, ProtoSwitch.tsx  render presets on trial, behind `?proto` (see Performance)
     WalkUi.tsx             walk mode's keys, toggle, "open" and "drive" prompts and the thumb stick for touch screens
     DriveUi.tsx            the speedometer, "Get out" and the horn button
     LoyaltyUi.tsx          the punch card: stamps, the secret menu with hints, the coupon, the gold-paint switch
     GameUi.tsx             the game's HUD: shift clock, score, streak, warmth bar, arrow to the next stop, golden file card, summary
-    TimeUi.tsx             the clock: four hours to pick from and a switch that lets the day run (one pill on phones)
+    TimeUi.tsx             the clock: four hours to pick from and a switch that lets the day run (phones have it in their bar)
     panels/                CRT info panels per zone (drei <Html> in the scene on desktop)
   cv/CvPage.tsx            the plain CV route
   easter/                  Konami overload, "pineapple", console greeting, #debug lil-gui, the cat, the saucer, the hidden duck
@@ -206,7 +211,7 @@ GSAP (camera flights) · Howler.js (sound) · lil-gui (`#debug`) · zustand · r
   gold paint for the car. The card is kept in the browser's `localStorage`.
 - `M` toggles sound. Sound mutes itself when the tab is hidden.
 - `T` or the clock under "Skip to plain CV": golden hour, dusk, night, dawn. Picking an hour holds
-  it; the ▶ button lets the day run again. On phones the clock is one pill that steps to the next hour.
+  it; the ▶ button lets the day run again. On phones the clock is a round button that steps to the next hour.
   `?time=night` (or `dusk`, `dawn`, `golden`) opens the scene at that hour and keeps it there.
 - Click the jukebox by the back wall, or press `J`: the next of four records.
 - Konami code (↑↑↓↓←→←→BA): reactor overload, siren, pizza rain, then "Reactor stable. Pizza saved."
@@ -224,7 +229,10 @@ GSAP (camera flights) · Howler.js (sound) · lil-gui (`#debug`) · zustand · r
 - No WebGL, ≤2 CPU cores or ≤2 GB device memory: visitors are sent straight to `/cv`.
 - `prefers-reduced-motion`: no flicker, grain, glitch or camera shake; flights are short and linear; ambient objects stay put, the dust hangs still and the mast's beacon is steady. The day does not run by itself: the scene goes straight to the visitor's hour and stays there, and picking another changes it at once, with no sweep of the shadows. The highway is empty, the birds stay on their wire, there is no dust devil or shimmer, the moths and fireflies hold still, and the cook only rolls the dough.
 - Lamp flicker, the marquee chase, the critical lamp and the overload flash all stay at or below 3 Hz.
-- Portrait phones: the camera pulls back far enough to hold the whole sign, zone info opens as a bottom sheet, touch orbit works.
+- Phones (a narrow or upright screen): the camera pulls back far enough to hold the whole sign, zone info opens as a bottom sheet, touch orbit works.
+  The name card and the buttons fold into a bar: a small name chip, round buttons for the hour and the sound, and
+  a `⋯` menu with "Walk around", "Play delivery", the loyalty card and the links to the CV. The zones are one row
+  of short names along the bottom. While walking, the chip becomes a red "Stop walking" button.
 
 ## Performance notes
 
@@ -236,7 +244,9 @@ seconds at a time: two slow readings step a rung down, three fast ones try the r
 rung that proved too much is not tried again, so the picture settles instead of pumping. (It
 replaced drei's `PerformanceMonitor`, whose `flipflops` limit counts every step, up or down: after
 four steps it dropped any device, however fast, to the lowest resolution for good.) `?hq` pins the
-top rung. The sun casts real shadows, but the diorama barely moves, so its shadow map (2048 px)
+top rung. `?proto` adds a small switch at the left edge with two sharper presets to try on a real
+device (twice the pixels with SMAA, or 2.5x held with 4x MSAA) and a readout of the resolution and
+frame rate; the first position is this ladder, and without `?proto` nothing changes. The sun casts real shadows, but the diorama barely moves, so its shadow map (2048 px)
 is drawn a handful of times while the scene settles and once more after a zone opens, then kept:
 `scene/sun.tsx` re-bakes it and marks every lit, solid mesh as a caster (`userData.noCast` opts
 out the terrain and whatever moves). `scene/Grounding.tsx` bakes a second, soft map from straight

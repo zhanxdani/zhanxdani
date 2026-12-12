@@ -7,7 +7,7 @@ const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isConte
 
 /**
  * The clock in the corner: four hours of the day to jump to, and a switch that lets the day run
- * on by itself. `T` steps to the next hour. On a phone it folds into one button that does the same.
+ * on by itself. `T` steps to the next hour. On a phone the bar at the top has one button that does the same.
  */
 export function TimeUi() {
   const scene = useStore((s) => s.phase === 'scene');
@@ -30,16 +30,8 @@ export function TimeUi() {
     return () => window.removeEventListener('keydown', down);
   }, []);
 
-  if (!scene || admin) return null;
-  const now = PHASES.find((p) => p.id === phase)!;
-  const next = PHASES[(PHASES.indexOf(now) + 1) % PHASES.length];
-  if (mobile) {
-    return (
-      <div className="time">
-        <button className="pill" onClick={() => pick(next.id)} aria-label={`Time of day: ${now.label}. Switch to ${next.label}`}>{now.icon} {now.label}</button>
-      </div>
-    );
-  }
+  // a phone has the clock in its bar (PhoneBar): the key still works with a keyboard attached
+  if (!scene || admin || mobile) return null;
   return (
     <div className="time" role="group" aria-label="Time of day">
       {PHASES.map((p) => (

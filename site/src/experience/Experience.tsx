@@ -1,6 +1,6 @@
-import { Suspense, useMemo, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { EffectComposer, Bloom, Vignette, Noise, ChromaticAberration, ToneMapping } from '@react-three/postprocessing';
+import { EffectComposer, Bloom, Vignette, Noise, ChromaticAberration, ToneMapping, SMAA } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
 import { useStore } from '../state/store';
@@ -8,21 +8,25 @@ import { Pizzeria } from '../scene/Pizzeria';
 import { CameraRig } from './CameraRig';
 import { P } from '../lib/palette';
 import { DebugPanel } from '../easter/DebugPanel';
+import { GFX, useProto } from '../ui/proto';
 import { Pace } from './Pace';
-import { ladder } from './quality';
+import { ladder, span } from './quality';
 
 function Effects({ msaa }: { msaa: number }) {
   const mobile = useStore((s) => s.mobile);
   const reduced = useStore((s) => s.reducedMotion);
   const fx = useStore((s) => s.fx);
+  const smaa = !!GFX[useProto((s) => s.gfx)]?.smaa;
   return (
-    <EffectComposer multisampling={msaa} enableNormalPass={false}>
+    <EffectComposer key={`${msaa}${smaa}`} multisampling={msaa} enableNormalPass={false}>
       <Bloom luminanceThreshold={fx.bloomThreshold} luminanceSmoothing={0.3} intensity={fx.bloom} mipmapBlur radius={0.6} />
       {/* the sunlit dirt and the bulbs are both brighter than white: roll them off like film */}
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
       <Vignette offset={0.3} darkness={0.5} />
       {reduced || !fx.grain ? <></> : <Noise opacity={0.055} premultiply />}
       {mobile || reduced || !fx.aberration ? <></> : <ChromaticAberration offset={new THREE.Vector2(0.0009, 0.0006)} radialModulation modulationOffset={0.3} />}
+      {/* edge smoothing works on the finished picture, so it goes last */}
+      {smaa ? <SMAA /> : <></>}
     </EffectComposer>
   );
 }
@@ -32,10 +36,20 @@ const pinned = typeof window !== 'undefined' && new URLSearchParams(window.locat
 
 export function Experience() {
   const mobile = useStore((s) => s.mobile);
-  // Quality follows the frame rate, one rung at a time: see ./quality and ./Pace.
-  const { rungs, start } = useMemo(() => ladder(mobile, typeof window === 'undefined' ? 1 : window.devicePixelRatio), [mobile]);
-  const [rung, setRung] = useState(pinned ? rungs.length - 1 : start);
+  // Quality follows the frame rate, one rung at a time: see ./quality and ./Pace. A preset on
+  // trial (`?proto`) brings a ladder of its own, or holds one rung.
+  const gfx = useProto((s) => s.gfx);
+  const preset = GFX[gfx];
+  const { rungs, start } = useMemo(() => {
+    const native = typeof window === 'undefined' ? 1 : Math.max(window.devicePixelRatio, 1);
+    return preset ? span(Math.min(native, preset.floor), Math.min(native, preset.ceiling), preset.msaa) : ladder(mobile, native);
+  }, [mobile, preset]);
+  const adapt = !pinned && (!preset || preset.adapt);
+  // a preset picked while the site is open starts again from its own first rung
+  const [at, setAt] = useState({ gfx, rung: -1 });
+  const rung = at.gfx === gfx && at.rung >= 0 ? Math.min(at.rung, rungs.length - 1) : adapt ? start : rungs.length - 1;
   const { dpr, msaa } = rungs[rung];
+  useEffect(() => { useProto.setState({ dpr }); }, [dpr]);
   return (
     <Canvas
       shadows="percentage"
@@ -46,7 +60,7 @@ export function Experience() {
       style={{ position: 'fixed', inset: 0 }}
       onCreated={({ gl }) => gl.setClearColor(P.haze)}
     >
-      {!pinned && <Pace top={rungs.length - 1} start={start} onRung={setRung} />}
+      {adapt && <Pace key={gfx} top={rungs.length - 1} start={start} onRung={(r) => setAt({ gfx, rung: r })} />}
       <Suspense fallback={null}>
         <Pizzeria />
         <CameraRig />

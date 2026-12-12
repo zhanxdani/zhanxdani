@@ -22,3 +22,11 @@ export function ladder(mobile: boolean, native: number): { rungs: Rung[]; start:
   const start = rungs.findIndex((r) => r.msaa > 0 && r.dpr >= Math.min(1.5, ceiling));
   return { rungs, start: start < 0 ? rungs.length - 1 : start };
 }
+
+/** A plain run of rungs between two pixel ratios, all with the same edge smoothing, entered at the top: for a preset on trial. */
+export function span(floor: number, ceiling: number, msaa: number): { rungs: Rung[]; start: number } {
+  const dprs: number[] = [];
+  for (let d = floor; d < ceiling - 0.05; d += 0.25) dprs.push(d);
+  dprs.push(ceiling);
+  return { rungs: dprs.map((dpr) => ({ dpr, msaa })), start: dprs.length - 1 };
+}

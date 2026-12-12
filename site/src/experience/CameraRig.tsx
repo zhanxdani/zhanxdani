@@ -38,7 +38,7 @@ export function CameraRig() {
   /** Portrait phones see the same framing from further back. */
   const fit = (p: CamPreset): [number, number, number] => {
     if (!mobile) return p.pos;
-    const t = new THREE.Vector3(...p.target), v = new THREE.Vector3(...p.pos).sub(t).multiplyScalar(p === HOME ? 1.05 : 1.25).add(t);
+    const t = new THREE.Vector3(...p.target), v = new THREE.Vector3(...p.pos).sub(t).multiplyScalar(p === HOME ? 1.13 : 1.25).add(t);
     return [v.x, v.y, v.z];
   };
   /** On a phone the info sheet covers the lower half, so aim lower to lift the object into the top half. */

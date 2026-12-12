@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { ContactShadows, useTexture } from '@react-three/drei';
+import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { useStore } from '../state/store';
 import { play } from '../audio/sound';
@@ -36,6 +36,7 @@ import { Traffic } from './ambient/Traffic';
 import { Birds } from './ambient/Birds';
 import { Mirage } from './ambient/Mirage';
 import { Daylight } from './Daylight';
+import { Grounding } from './Grounding';
 import { day } from './daylight';
 import { SUN_AZIMUTH, Z } from './layout';
 import { ZonePanels } from '../ui/panels/ZonePanels';
@@ -119,7 +120,7 @@ export function Pizzeria() {
       <Birds />
       <Mirage />
       <DustDevil />
-      <ContactShadows position={[0, 0.02, 0]} opacity={0.4} scale={30} blur={2.4} far={6} frames={1} color="#2a120a" />
+      <Grounding />
       <ZonePanels />
     </group>
   );

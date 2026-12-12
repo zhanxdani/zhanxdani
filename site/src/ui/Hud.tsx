@@ -8,8 +8,13 @@ import { CONTENT } from './panels/ZonePanels';
 import { WalkUi } from './WalkUi';
 import { GameUi } from './GameUi';
 import { LoyaltyUi } from './LoyaltyUi';
+import { PhoneBar } from './PhoneBar';
+import { ProtoSwitch } from './ProtoSwitch';
 
-/** Everything on top of the canvas: name card, nav, back, sound, toast, the landing glitch, the phone panel. */
+/** A phone's bottom menu has room for one word a zone. */
+const SHORT: Record<string, string> = { reactor: 'Oven', chef: 'Chef', datalab: 'Lab' };
+
+/** Everything on top of the canvas: name card, nav, back, sound, toast, the landing glitch, and on a phone its own bar and panel. */
 export function Hud() {
   const phase = useStore((s) => s.phase);
   const zone = useStore((s) => s.zone);
@@ -45,24 +50,31 @@ export function Hud() {
   const title = zone ? zones.find((z) => z.id === zone)!.label : '';
 
   return (
-    <div className={`hud ${inScene ? 'show' : ''} ${mobile && zone ? 'sheet-open' : ''} ${walk && !zone ? 'walking' : ''} ${playing && !zone ? 'playing' : ''} ${driving && !zone ? 'driving' : ''}`}>
+    <div className={`hud ${inScene ? 'show' : ''} ${mobile && zone ? 'sheet-open' : ''} ${walk && !zone ? 'walking' : ''} ${playing && !zone ? 'playing' : ''} ${driving && !zone ? 'driving' : ''} ${mobile ? 'phone' : ''}`}>
       <a className="skip" href="/cv">Skip to plain CV →</a>
-      <div className="card">
-        <img className="card-badge" src="/art/emblem.webp" alt="" width={44} height={44} />
-        <div className="card-name">{person.name} <span className="dim">· {person.nickname}</span></div>
-        <div className="card-title">{person.title}</div>
-        <div className="card-meta">{person.location} · <a href={person.links.github} target="_blank" rel="noreferrer">GitHub</a> · <a href="/cv">CV</a> · <a href={person.links.cvPdf} download>PDF</a></div>
-      </div>
+      {/* first in the page, so every panel that opens lies over it */}
+      <ProtoSwitch />
+      {/* a phone gets the bar instead: PhoneBar */}
+      {!mobile && (
+        <div className="card">
+          <img className="card-badge" src="/art/emblem.webp" alt="" width={44} height={44} />
+          <div className="card-name">{person.name} <span className="dim">· {person.nickname}</span></div>
+          <div className="card-title">{person.title}</div>
+          <div className="card-meta">{person.location} · <a href={person.links.github} target="_blank" rel="noreferrer">GitHub</a> · <a href="/cv">CV</a> · <a href={person.links.cvPdf} download>PDF</a></div>
+        </div>
+      )}
       <TimeUi />
       <nav className="nav" aria-label="Zones">
         {zones.map((z) => (
-          <button key={z.id} className={zone === z.id ? 'on' : ''} onClick={() => setZone(zone === z.id ? null : z.id)} title={z.hint}>{z.label}</button>
+          <button key={z.id} className={zone === z.id ? 'on' : ''} onClick={() => setZone(zone === z.id ? null : z.id)} title={z.hint} aria-label={z.label}>{mobile ? SHORT[z.id] ?? z.label : z.label}</button>
         ))}
       </nav>
-      <div className="corner">
-        {zone && <button className="pill" onClick={() => setZone(null)}>◀ Back</button>}
-        <button className="pill" onClick={toggleMute} aria-pressed={soundOn} title="Toggle sound (M)">{soundOn ? '🔊 Sound' : '🔇 Muted'}</button>
-      </div>
+      {!mobile && (
+        <div className="corner">
+          {zone && <button className="pill" onClick={() => setZone(null)}>◀ Back</button>}
+          <button className="pill" onClick={toggleMute} aria-pressed={soundOn} title="Toggle sound (M)">{soundOn ? '🔊 Sound' : '🔇 Muted'}</button>
+        </div>
+      )}
       {mobile && zone && Content && (
         <div className="sheet">
           <Crt title={title} tone={zone === 'reactor' ? 'green' : 'amber'} onBack={() => setZone(null)}><Content key={zone} /></Crt>
@@ -73,6 +85,7 @@ export function Hud() {
       <WalkUi />
       <GameUi />
       <LoyaltyUi />
+      {mobile && <PhoneBar />}
       <p className="hint">{playing && !zone
         ? 'Pizza from the diner to the beam · Shift to run · Space to hop tumbleweeds · Esc to quit'
         : driving && !zone

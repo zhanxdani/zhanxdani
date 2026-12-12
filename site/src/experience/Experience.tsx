@@ -1,6 +1,5 @@
-import { Suspense, useEffect, useState } from 'react';
+import { Suspense, useEffect, useMemo, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
-import { PerformanceMonitor } from '@react-three/drei';
 import { EffectComposer, Bloom, Vignette, Noise, ChromaticAberration, ToneMapping, SMAA } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
@@ -10,14 +9,16 @@ import { CameraRig } from './CameraRig';
 import { P } from '../lib/palette';
 import { DebugPanel } from '../easter/DebugPanel';
 import { GFX, useProto } from '../ui/proto';
+import { Pace } from './Pace';
+import { ladder, span } from './quality';
 
-function Effects() {
+function Effects({ msaa }: { msaa: number }) {
   const mobile = useStore((s) => s.mobile);
   const reduced = useStore((s) => s.reducedMotion);
   const fx = useStore((s) => s.fx);
-  const preset = GFX[useProto((s) => s.gfx)];
+  const smaa = !!GFX[useProto((s) => s.gfx)]?.smaa;
   return (
-    <EffectComposer key={preset ? `${preset.msaa}${preset.smaa}` : 'device'} multisampling={preset ? preset.msaa : mobile ? 0 : 4} enableNormalPass={false}>
+    <EffectComposer key={`${msaa}${smaa}`} multisampling={msaa} enableNormalPass={false}>
       <Bloom luminanceThreshold={fx.bloomThreshold} luminanceSmoothing={0.3} intensity={fx.bloom} mipmapBlur radius={0.6} />
       {/* the sunlit dirt and the bulbs are both brighter than white: roll them off like film */}
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
@@ -25,47 +26,45 @@ function Effects() {
       {reduced || !fx.grain ? <></> : <Noise opacity={0.055} premultiply />}
       {mobile || reduced || !fx.aberration ? <></> : <ChromaticAberration offset={new THREE.Vector2(0.0009, 0.0006)} radialModulation modulationOffset={0.3} />}
       {/* edge smoothing works on the finished picture, so it goes last */}
-      {preset?.smaa ? <SMAA /> : <></>}
+      {smaa ? <SMAA /> : <></>}
     </EffectComposer>
   );
 }
 
-/** `?hq` pins the resolution at its ceiling: for screenshots, and for anyone who would rather have pixels than frames. */
+/** `?hq` pins the picture at its best: for screenshots, and for anyone who would rather have pixels than frames. */
 const pinned = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('hq');
 
 export function Experience() {
   const mobile = useStore((s) => s.mobile);
-  // Resolution follows the frame rate: start at the device's own density (capped), step down
-  // when the scene cannot hold its pace, and back up when there is headroom again.
-  const preset = GFX[useProto((s) => s.gfx)];
-  const ceiling = Math.min(typeof window === 'undefined' ? 1 : window.devicePixelRatio, preset ? preset.ceiling : mobile ? 1.5 : 2);
-  const floor = Math.min(ceiling, preset ? preset.floor : mobile ? 0.7 : 0.8);
-  const [dpr, setDpr] = useState(ceiling);
-  // a preset picked while the site is open starts again from its own ceiling
-  useEffect(() => { setDpr(ceiling); }, [ceiling]);
+  // Quality follows the frame rate, one rung at a time: see ./quality and ./Pace. A preset on
+  // trial (`?proto`) brings a ladder of its own, or holds one rung.
+  const gfx = useProto((s) => s.gfx);
+  const preset = GFX[gfx];
+  const { rungs, start } = useMemo(() => {
+    const native = typeof window === 'undefined' ? 1 : Math.max(window.devicePixelRatio, 1);
+    return preset ? span(Math.min(native, preset.floor), Math.min(native, preset.ceiling), preset.msaa) : ladder(mobile, native);
+  }, [mobile, preset]);
+  const adapt = !pinned && (!preset || preset.adapt);
+  // a preset picked while the site is open starts again from its own first rung
+  const [at, setAt] = useState({ gfx, rung: -1 });
+  const rung = at.gfx === gfx && at.rung >= 0 ? Math.min(at.rung, rungs.length - 1) : adapt ? start : rungs.length - 1;
+  const { dpr, msaa } = rungs[rung];
   useEffect(() => { useProto.setState({ dpr }); }, [dpr]);
   return (
     <Canvas
       shadows="percentage"
       dpr={dpr}
       camera={{ fov: mobile ? 58 : 45, near: 0.3, far: 120, position: [-14, 14, 42] }}
-      gl={{ antialias: true, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.78 }}
+      // every frame goes through the effect composer, which smooths the edges itself: the canvas need not
+      gl={{ antialias: false, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.78 }}
       style={{ position: 'fixed', inset: 0 }}
       onCreated={({ gl }) => gl.setClearColor(P.haze)}
     >
-      {!pinned && (!preset || preset.adapt) && (
-        <PerformanceMonitor
-          key={preset ? 'preset' : 'device'}
-          bounds={(refresh) => (refresh > 90 ? [50, 80] : [38, 55])}
-          flipflops={3}
-          onChange={({ factor }) => setDpr(Math.round((floor + (ceiling - floor) * factor) * 10) / 10)}
-          onFallback={() => setDpr(floor)}
-        />
-      )}
+      {adapt && <Pace key={gfx} top={rungs.length - 1} start={start} onRung={(r) => setAt({ gfx, rung: r })} />}
       <Suspense fallback={null}>
         <Pizzeria />
         <CameraRig />
-        <Effects />
+        <Effects msaa={msaa} />
         <DebugPanel />
       </Suspense>
     </Canvas>

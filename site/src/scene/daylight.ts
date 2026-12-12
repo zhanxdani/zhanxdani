@@ -59,7 +59,7 @@ type Key = {
 };
 
 const GOLDEN = { az: AZ, el: EL, sun: '#ffb070', power: 15, moon: 0, sky: '#cfd0ea', ground: '#c47a4c', hemi: 0.5, low: [1, 1, 1] as RGB, high: [1, 1, 1] as RGB, stars: 0, exposure: 0.78, env: 1, lamp: 1, night: 0 };
-const NIGHT = { az: AZ - 4, el: -8, sun: '#ff6a3a', power: 0, moon: 1, sky: '#3f55a4', ground: '#241f33', hemi: 0.2, low: [0.085, 0.11, 0.27] as RGB, high: [0.03, 0.05, 0.15] as RGB, stars: 1, exposure: 1, env: 0.16, lamp: 0.95, night: 1 };
+const NIGHT = { az: AZ - 4, el: -8, sun: '#ff6a3a', power: 0, moon: 1, sky: '#5a74d0', ground: '#34345c', hemi: 1.4, low: [0.085, 0.11, 0.27] as RGB, high: [0.03, 0.05, 0.15] as RGB, stars: 1, exposure: 1, env: 0.16, lamp: 0.95, night: 1 };
 
 const KEYS: Key[] = [
   { t: 0, ...GOLDEN, flip: 0 },
@@ -67,13 +67,13 @@ const KEYS: Key[] = [
   // the sun on the horizon: everything it still reaches turns red
   { t: 0.2, az: AZ - 3, el: 2.5, sun: '#ff7a3e', power: 13, moon: 0, sky: '#b9a3cf', ground: '#a8604a', hemi: 0.46, low: [1.04, 0.72, 0.6], high: [0.66, 0.6, 0.96], flip: 0, stars: 0, exposure: 0.84, env: 0.8, lamp: 1.15, night: 0.25 },
   // dusk: the afterglow along the horizon under a violet sky
-  { t: 0.25, az: AZ - 4, el: -5, sun: '#ff6a3a', power: 0, moon: 0, sky: '#7f7fd2', ground: '#64404f', hemi: 0.25, low: [0.86, 0.42, 0.5], high: [0.3, 0.34, 0.95], flip: 0, stars: 0.2, exposure: 0.86, env: 0.5, lamp: 1.1, night: 0.5 },
-  { t: 0.29, az: AZ - 4, el: -8, sun: '#ff6a3a', power: 0, moon: 0, sky: '#6c72cc', ground: '#4c364a', hemi: 0.21, low: [0.66, 0.32, 0.46], high: [0.2, 0.25, 0.8], flip: 0, stars: 0.35, exposure: 0.9, env: 0.42, lamp: 1.15, night: 0.6 },
+  { t: 0.25, az: AZ - 4, el: -5, sun: '#ff6a3a', power: 0, moon: 0, sky: '#7f7fd2', ground: '#64404f', hemi: 1.1, low: [0.86, 0.42, 0.5], high: [0.3, 0.34, 0.95], flip: 0, stars: 0.2, exposure: 0.86, env: 0.5, lamp: 1.1, night: 0.5 },
+  { t: 0.29, az: AZ - 4, el: -8, sun: '#ff6a3a', power: 0, moon: 0, sky: '#6c72cc', ground: '#4c364a', hemi: 1.25, low: [0.66, 0.32, 0.46], high: [0.2, 0.25, 0.8], flip: 0, stars: 0.35, exposure: 0.9, env: 0.42, lamp: 1.15, night: 0.6 },
   { t: 0.4, ...NIGHT, flip: 0 },
   { t: 0.5, ...NIGHT, flip: 0.5 },
   { t: 0.62, ...NIGHT, az: AZ + 180, flip: 1 },
   // first light
-  { t: 0.7, az: AZ + 180, el: -7, sun: '#ffa890', power: 0, moon: 0, sky: '#7f84c8', ground: '#4f3f54', hemi: 0.22, low: [0.5, 0.38, 0.52], high: [0.2, 0.24, 0.5], flip: 1, stars: 0.3, exposure: 0.94, env: 0.45, lamp: 1.15, night: 0.6 },
+  { t: 0.7, az: AZ + 180, el: -7, sun: '#ffa890', power: 0, moon: 0, sky: '#7f84c8', ground: '#4f3f54', hemi: 1.25, low: [0.5, 0.38, 0.52], high: [0.2, 0.24, 0.5], flip: 1, stars: 0.3, exposure: 0.94, env: 0.45, lamp: 1.15, night: 0.6 },
   // dawn: the sun just over the opposite horizon, the far sky pink
   { t: 0.74, az: AZ + 180, el: 1.5, sun: '#ffb09a', power: 9, moon: 0, sky: '#c6b4dc', ground: '#b07c6a', hemi: 0.44, low: [1, 0.76, 0.74], high: [0.64, 0.66, 0.94], flip: 1, stars: 0.05, exposure: 0.86, env: 0.65, lamp: 1.15, night: 0.25 },
   { t: 0.77, az: AZ + 182, el: 5, sun: '#ffb8a0', power: 10, moon: 0, sky: '#cbbade', ground: '#b88470', hemi: 0.46, low: [1, 0.8, 0.76], high: [0.68, 0.7, 0.98], flip: 1, stars: 0, exposure: 0.84, env: 0.7, lamp: 1.1, night: 0.15 },
@@ -84,8 +84,8 @@ const KEYS: Key[] = [
 
 /** Where the moon stands: behind the diner and to the right, high enough to be seen over the sign. */
 const MOON = new THREE.Vector3(10, 9.5, -17).normalize();
-const MOON_LIGHT = new THREE.Color('#8ea5ea');
-const MOON_POWER = 0.5;
+const MOON_LIGHT = new THREE.Color('#a9bcf5');
+const MOON_POWER = 5;
 
 const lerp = (a: number, b: number, k: number) => a + (b - a) * k;
 const smooth = (a: number, b: number, x: number) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };

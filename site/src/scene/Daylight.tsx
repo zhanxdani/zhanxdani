@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { P } from '../lib/palette';
 import { useStore } from '../state/store';
 import { advance, day, greet } from './daylight';
+import { dustColor } from './dust';
 import { Sun } from './sun';
 
 const HAZE = new THREE.Color(P.haze);
@@ -33,6 +34,8 @@ export function Daylight() {
     if (fill.current) { fill.current.color.copy(day.sky); fill.current.intensity = 0.4 * day.hemi * (1 - 0.6 * day.night); }
     // the haze is the colour the painted sky has at the horizon, so the far sand melts into it
     if (fog.current) fog.current.color.copy(HAZE).multiply(day.low);
+    // and the dust on the lot is that same haze, settled
+    dustColor.value.copy(HAZE).multiply(day.low);
     gl.toneMappingExposure = day.exposure * day.gain;
   }, -1);
 

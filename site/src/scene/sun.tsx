@@ -86,12 +86,11 @@ export function Sun() {
     }
   });
 
-  const size = mobile ? 1024 : 2048;
   return (
     <directionalLight
       ref={light} castShadow color={day.lightColor} intensity={day.lightPower}
       position={[day.light.x * 50, day.light.y * 50, day.light.z * 50]}
-      shadow-mapSize={[size, size]} shadow-bias={-0.0004} shadow-normalBias={0.06}
+      shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.06}
     >
       <orthographicCamera attach="shadow-camera" args={[-27, 27, 27, -27, 5, 120]} />
     </directionalLight>

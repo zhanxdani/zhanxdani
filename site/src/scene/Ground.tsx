@@ -13,6 +13,10 @@ import { LightCones } from './Atmosphere';
 /** The street lamp's beam, from its hood down to the dirt. */
 const STREET_CONE = [{ apex: [8.21, 4.3, 6.5] as [number, number, number], height: 4.3, radius: 2.7 }];
 import { useMat, usePicture } from './materials';
+import { dusty } from './dust';
+
+/** How much of the haze the lot's packed dirt wears: this is what keeps it pale under an orange sun. */
+const LOT_DUST = dusty(0.4);
 
 /** One saguaro as a single geometry: trunk, two arms, their elbows and domed tips. */
 function saguaro() {
@@ -94,7 +98,7 @@ export function Ground() {
       {/* the lot: hard-packed dirt; the looser sand in Desert.tsx laps over its rim */}
       <mesh position={[0, -0.25, 0]}>
         <cylinderGeometry args={[15, 15.4, 0.5, 64]} />
-        <meshStandardMaterial map={dirt} bumpMap={dirt} bumpScale={0.9} color="#a8806a" roughness={1} />
+        <meshStandardMaterial map={dirt} bumpMap={dirt} bumpScale={0.9} color="#a8806a" roughness={1} onBeforeCompile={LOT_DUST} />
       </mesh>
       {/* tyre tracks worn into it */}
       <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>

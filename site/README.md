@@ -31,6 +31,18 @@ node scripts/gen-tunes.mjs           # only the jukebox's three records (gen-sou
 python3 scripts/gen-placeholder-pdf.py
 ```
 
+## The table (prototype)
+
+`/table` is the quick way through the same content, for a visitor who wants to read rather than
+play: a diner table seen from above, on a canvas that pans and zooms the way a design tool's does.
+Every project is a pizza box. Open one and the lid folds back with the project written inside it;
+each slice of the pizza is one thing to know (what it is, my part, proud of, the stack, the link),
+and taking a slice reads it. The rest of the résumé lies around the boxes: a placemat, order
+tickets with the numbers, sticky notes, the menu card (stack), a guest check (the AI workflow), a
+till receipt (experience) and a napkin (contact). The list on the left jumps to any of them, and
+`/table#tourricon` opens straight at one box. It reads `src/content.ts` like everything else, and
+text still marked `TODO` is left out. Nothing links to it from the 3D scene yet.
+
 ## Edit the content
 
 Everything a recruiter reads is in **`src/content.ts`**: name, links, products, stack, stats,
@@ -167,6 +179,8 @@ src/
     TimeUi.tsx             the clock: four hours to pick from and a switch that lets the day run (phones have it in their bar)
     panels/                CRT info panels per zone (drei <Html> in the scene on desktop)
   cv/CvPage.tsx            the plain CV route
+  table/Table.tsx          the table at /table: the résumé laid flat on a pan-and-zoom canvas (prototype)
+  table/useCanvas.ts       its camera: drag, wheel, pinch, glide to a frame
   easter/                  Konami overload, "pineapple", console greeting, #debug lil-gui, the cat, the saucer, the hidden duck
   lib/                     palette, canvas textures (text plates, hazard stripes), power-on helper, device check
 public/art/                generated artwork (see "Artwork" below)

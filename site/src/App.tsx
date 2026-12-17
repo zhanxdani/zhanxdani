@@ -6,6 +6,7 @@ import { consoleGreeting } from './easter/eggs';
 import { AdminHost } from './admin/AdminHost';
 
 const Pizzeria3D = lazy(() => import('./Pizzeria3D'));
+const Table = lazy(() => import('./table/Table'));
 
 export default function App() {
   useEffect(() => { consoleGreeting(); }, []);
@@ -14,6 +15,7 @@ export default function App() {
     <BrowserRouter>
       <Routes>
         <Route path="/cv" element={<CvPage />} />
+        <Route path="/table" element={<Suspense fallback={<div className="boot">Laying the table…</div>}><Table /></Suspense>} />
         <Route path="/" element={ok ? <Suspense fallback={<div className="boot">Warming up…</div>}><Pizzeria3D /></Suspense> : <Navigate to="/cv" replace />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

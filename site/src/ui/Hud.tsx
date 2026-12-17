@@ -52,6 +52,7 @@ export function Hud() {
   return (
     <div className={`hud ${inScene ? 'show' : ''} ${mobile && zone ? 'sheet-open' : ''} ${walk && !zone ? 'walking' : ''} ${playing && !zone ? 'playing' : ''} ${driving && !zone ? 'driving' : ''} ${mobile ? 'phone' : ''}`}>
       <a className="skip" href="/cv">Skip to plain CV →</a>
+      <a className="skip quick" href="/table">Quick view →</a>
       {/* first in the page, so every panel that opens lies over it */}
       <ProtoSwitch />
       {/* a phone gets the bar instead: PhoneBar */}

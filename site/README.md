@@ -31,17 +31,31 @@ node scripts/gen-tunes.mjs           # only the jukebox's three records (gen-sou
 python3 scripts/gen-placeholder-pdf.py
 ```
 
-## The table (prototype)
+## The table and the diner
 
-`/table` is the quick way through the same content, for a visitor who wants to read rather than
-play: a diner table seen from above, on a canvas that pans and zooms the way a design tool's does.
-Every project is a pizza box. Open one and the lid folds back with the project written inside it;
-each slice of the pizza is one thing to know (what it is, my part, proud of, the stack, the link),
-and taking a slice reads it. The rest of the résumé lies around the boxes: a placemat, order
-tickets with the numbers, sticky notes, the menu card (stack), a guest check (the AI workflow), a
-till receipt (experience) and a napkin (contact). The list on the left jumps to any of them, and
-`/table#tourricon` opens straight at one box. It reads `src/content.ts` like everything else, and
-text still marked `TODO` is left out. Nothing links to it from the 3D scene yet.
+The site opens on **the table** (`/`): the quick way through the résumé, for a visitor who wants
+to read rather than play. It is a diner table seen from above, on a canvas that pans and zooms the
+way a design tool's does. Every project is a pizza box. Open one and the lid folds back with the
+project written inside it; each slice of the pizza is one thing to know (what it is, my part,
+proud of, the stack, the link), and taking a slice reads it. The rest of the résumé lies around
+the boxes: a placemat, order tickets with the numbers, sticky notes, the menu card (stack), a
+guest check (the AI workflow), a till receipt (experience) and a napkin (contact). The list on the
+left jumps to any of them, and `/#tourricon` opens straight at one box. Text still marked `TODO`
+is left out.
+
+**The 3D diner** is at `/3d`, behind the "See it in 3D" button at the top of the table. While the
+visitor reads the table, the diner is fetched and built out of sight (`Home.tsx`): the canvas is
+mounted hidden and *parked* (`experience/park.ts`), which means it draws a frame only when
+something new has loaded, enough to compile its shaders and no more. The lamp on the button blinks
+while that happens and goes steady when the lever could be pulled. Pressing the button then *is*
+the lever: the layer changes and the power-on sequence starts, with no page load. If the button is
+pressed before the diner is ready, the usual loader with its lever is shown. "Quick view" in the
+diner (loader, top right corner, the phone's menu) brings the table back just as it was left, and
+mutes the diner until the visitor returns. A browser set to save data fetches the diner only when
+asked. A device that cannot run the scene gets the table without the button.
+
+Addresses from before still work: `/table` goes to `/`, and `/` with a scene parameter
+(`?force3d`, `?hq`, `?proto`, `?gfx=`, `?time=`) goes to `/3d` with it.
 
 ## Edit the content
 
@@ -179,7 +193,10 @@ src/
     TimeUi.tsx             the clock: four hours to pick from and a switch that lets the day run (phones have it in their bar)
     panels/                CRT info panels per zone (drei <Html> in the scene on desktop)
   cv/CvPage.tsx            the plain CV route
-  table/Table.tsx          the table at /table: the résumé laid flat on a pan-and-zoom canvas (prototype)
+  Home.tsx                 the front door: the table in front, the diner warmed up behind it
+  Diner.tsx                what Home loads lazily: the 3D route, plus entering and leaving it
+  experience/park.ts       whether the scene is parked (kept ready, drawing only on demand)
+  table/Table.tsx          the table at /: the résumé laid flat on a pan-and-zoom canvas
   table/useCanvas.ts       its camera: drag, wheel, pinch, glide to a frame
   easter/                  Konami overload, "pineapple", console greeting, #debug lil-gui, the cat, the saucer, the hidden duck
   lib/                     palette, canvas textures (text plates, hazard stripes), power-on helper, device check
@@ -241,7 +258,7 @@ GSAP (camera flights) · Howler.js (sound) · lil-gui (`#debug`) · zustand · r
 ## Accessibility and fallbacks
 
 - `Skip to plain CV` is always visible; `/cv` has no effects and works without JavaScript-heavy features.
-- No WebGL, ≤2 CPU cores or ≤2 GB device memory: visitors are sent straight to `/cv`.
+- No WebGL, ≤2 CPU cores or ≤2 GB device memory: the visitor gets the table without the "See it in 3D" button; `/3d` shows the table too.
 - `prefers-reduced-motion`: no flicker, grain, glitch or camera shake; flights are short and linear; ambient objects stay put, the dust hangs still and the mast's beacon is steady. The day does not run by itself: the scene goes straight to the visitor's hour and stays there, and picking another changes it at once, with no sweep of the shadows. The highway is empty, the birds stay on their wire, there is no dust devil or shimmer, the moths and fireflies hold still, and the cook only rolls the dough.
 - Lamp flicker, the marquee chase, the critical lamp and the overload flash all stay at or below 3 Hz.
 - Phones (a narrow or upright screen): the camera pulls back far enough to hold the whole sign, zone info opens as a bottom sheet, touch orbit works.

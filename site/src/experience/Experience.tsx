@@ -1,3 +1,4 @@
+import { usePark } from './park';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { EffectComposer, Bloom, Vignette, Noise, ChromaticAberration, ToneMapping, SMAA } from '@react-three/postprocessing';
@@ -38,6 +39,7 @@ export function Experience() {
   const mobile = useStore((s) => s.mobile);
   // Quality follows the frame rate, one rung at a time: see ./quality and ./Pace. A preset on
   // trial (`?proto`) brings a ladder of its own, or holds one rung.
+  const parked = usePark((s) => s.parked);
   const gfx = useProto((s) => s.gfx);
   const preset = GFX[gfx];
   const { rungs, start } = useMemo(() => {
@@ -52,6 +54,7 @@ export function Experience() {
   useEffect(() => { useProto.setState({ dpr }); }, [dpr]);
   return (
     <Canvas
+      frameloop={parked ? 'demand' : 'always'}
       shadows="percentage"
       dpr={dpr}
       camera={{ fov: mobile ? 58 : 45, near: 0.3, far: 120, position: [-14, 14, 42] }}

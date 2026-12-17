@@ -169,7 +169,12 @@
 .tb-file b { color: #f4e7c5; }
 .tb-spacer { flex: 1; }
 .tb-bar a { flex: none; padding: 6px 12px; border-radius: 8px; color: #ffe0a8; text-decoration: none; font-weight: 600; }
-.tb-bar a:first-of-type { background: #d9453a; color: #fff6dc; }
+.tb-bar .tb-3d { display: flex; align-items: center; gap: 8px; padding: 7px 14px; background: #d9453a; color: #fff6dc; box-shadow: 0 2px 0 #8a2a22, 0 0 22px rgba(255,177,74,0.35); }
+.tb-3d small { font-weight: 400; font-size: 12px; opacity: 0.85; }
+/* the lamp on the button: amber and blinking while the diner warms up, steady when it is ready */
+.tb-3d i { width: 9px; height: 9px; border-radius: 50%; background: #ffe0a8; box-shadow: 0 0 8px #ffe0a8; }
+.tb-3d.loading i { background: #e3b23c; box-shadow: none; animation: tb-blink 1s steps(2) infinite; }
+@keyframes tb-blink { 50% { opacity: 0.25; } }
 .tb-bar a:hover { filter: brightness(1.15); }
 
 .tb-layers { left: 12px; top: 60px; width: 204px; padding: 10px 8px; border-radius: 12px; display: flex; flex-direction: column; gap: 1px; }
@@ -197,6 +202,7 @@
   /* phones: the layer list becomes a strip of chips along the bottom */
   .tb-bar { padding: 0 8px; gap: 8px; font-size: 13px; }
   .tb-file { display: none; }
+  .tb-3d small { display: none; }
   .tb-bar a { padding: 6px 9px; }
   .tb-layers { left: 0; right: 0; top: auto; bottom: 0; width: auto; flex-direction: row; gap: 6px; padding: 8px 10px max(8px, env(safe-area-inset-bottom)); border-radius: 0; border-width: 1px 0 0; overflow-x: auto; scrollbar-width: none; }
   .tb-layers p { display: none; }

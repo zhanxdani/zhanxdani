@@ -41,7 +41,8 @@ and taking a slice reads it. The rest of the résumé lies around the boxes: a p
 tickets with the numbers, sticky notes, the menu card (stack), a guest check (the AI workflow), a
 till receipt (experience) and a napkin (contact). The list on the left jumps to any of them, and
 `/table#tourricon` opens straight at one box. It reads `src/content.ts` like everything else, and
-text still marked `TODO` is left out. Nothing links to it from the 3D scene yet.
+text still marked `TODO` is left out. The 3D scene links to it as "Quick view": on the loader, as
+a pill in the top right corner, and in the phone's menu.
 
 ## Edit the content
 

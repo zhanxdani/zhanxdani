@@ -78,7 +78,7 @@ export function Loader() {
           </button>
           <div className="lever-label">{phase === 'ready' ? sceneText.lever : 'STAND BY'}</div>
         </div>
-        <p className="loader-sub">{person.name} · {person.title}<br /><a href="/cv">Skip to the plain CV →</a></p>
+        <p className="loader-sub">{person.name} · {person.title}<br /><a href="/table">Quick view →</a> · <a href="/cv">Plain CV →</a></p>
       </div>
     </div>
   );

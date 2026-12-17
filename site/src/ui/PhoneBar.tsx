@@ -64,6 +64,7 @@ export function PhoneBar() {
           <button className="pb-row" onClick={toggleWalk}><i aria-hidden>{walk ? '✕' : '🚶'}</i>{walk ? 'Stop walking' : 'Walk around'}</button>
           <button className="pb-row" onClick={act(start)}><i aria-hidden>🍕</i>Play delivery</button>
           <button className="pb-row" onClick={act(() => set({ cardOpen: true }))}><i aria-hidden>🎟</i>Loyalty card<small>{count(stamps, STAMPS)}/{STAMPS.length}</small></button>
+          <a className="pb-row" href="/table"><i aria-hidden>📋</i>Quick view<small>résumé</small></a>
           <div className="pb-links">
             <a href="/cv">Plain CV</a>
             <a href={person.links.github} target="_blank" rel="noreferrer">GitHub</a>

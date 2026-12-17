@@ -1,0 +1,32 @@
+import { useStore } from './state/store';
+import { setMuted, startAudio } from './audio/sound';
+
+export { default } from './Pizzeria3D';
+
+/** Whether the sound was on when the visitor last left the diner for the table. */
+let wasOn = false;
+
+/**
+ * The visitor asked for the diner from the table. If the scene finished warming up behind the
+ * table, that click is the lever: the power comes on at once. Otherwise the loader is still
+ * there and its own lever does it.
+ */
+export function enter() {
+  const s = useStore.getState();
+  if (s.phase === 'ready') { startAudio(); s.set({ phase: 'entering' }); }
+  else if (wasOn) setMuted(false);
+  wasOn = false;
+}
+
+/** Back to the table: the diner goes quiet, and remembers whether it was playing. */
+export function leave() {
+  wasOn = useStore.getState().soundOn;
+  if (wasOn) setMuted(true);
+}
+
+/** Calls back once the lever could be pulled; returns how to stop listening. */
+export function whenReady(cb: () => void) {
+  if (useStore.getState().phase !== 'loading') { cb(); return () => {}; }
+  const off = useStore.subscribe((s) => { if (s.phase !== 'loading') { off(); cb(); } });
+  return off;
+}

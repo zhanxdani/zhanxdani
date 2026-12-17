@@ -19,6 +19,9 @@ html:has(.cv) body { overflow: auto; }
 a { color: var(--lamp-hot); text-underline-offset: 2px; }
 :focus-visible { outline: 2px solid var(--lamp-hot); outline-offset: 2px; }
 button { font-family: inherit; }
+/* the diner, kept ready behind the table until it is asked for */
+.diner-layer { position: fixed; inset: 0; isolation: isolate; }
+.diner-layer.parked { visibility: hidden; pointer-events: none; }
 .boot { position: fixed; inset: 0; display: grid; place-items: center; font-size: 28px; color: var(--amber); }
 
 /* ---------- loader ---------- */

@@ -147,7 +147,15 @@ function Leftovers({ x, y }: { x: number; y: number }) {
 
 type Item = Rect & { id: string; label: string; box?: boolean };
 
-export default function Table() {
+type Props = {
+  /** False while the diner is in front: the table then leaves the keyboard alone. */
+  active?: boolean;
+  /** How far the 3D diner has got behind the table; 'none' when this device cannot run it. */
+  diner?: 'none' | 'loading' | 'ready';
+  onDiner?: () => void;
+};
+
+export default function Table({ active = true, diner = 'none', onDiner }: Props) {
   // a #link to a project arrives with its box already open
   const [open, setOpen] = useState<string[]>(() => {
     const id = decodeURIComponent(location.hash.slice(1));
@@ -210,6 +218,7 @@ export default function Table() {
   }, [items, flyTo, frameOf, whole]);
 
   useEffect(() => {
+    if (!active) return;
     const key = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setOpen([]);
       else if (e.key === '+' || e.key === '=') zoomBy(1.25);
@@ -218,7 +227,7 @@ export default function Table() {
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [zoomBy, flyTo, whole]);
+  }, [active, zoomBy, flyTo, whole]);
 
   const jobs = experience.filter((j) => real(j.role) && real(j.text));
   const firstBox = items.find((v) => v.box);
@@ -359,7 +368,13 @@ export default function Table() {
         <img src="/art/emblem.webp" alt="" />
         <span className="tb-file"><b>{person.nickname}&apos;s Pizza</b> / The table</span>
         <span className="tb-spacer" />
-        <Link to="/">Walk into the diner (3D)</Link>
+        {diner !== 'none' && (
+          <a className={`tb-3d ${diner}`} href="/3d" onClick={(e) => { e.preventDefault(); onDiner?.(); }}>
+            <i aria-hidden />
+            <span>See it in 3D</span>
+            <small>{diner === 'ready' ? 'the diner is ready' : 'warming up…'}</small>
+          </a>
+        )}
         <Link to="/cv">Plain CV</Link>
       </header>
 

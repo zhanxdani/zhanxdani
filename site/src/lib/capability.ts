@@ -1,4 +1,4 @@
-/** True when the device can reasonably run the 3D scene; otherwise we send visitors straight to /cv. */
+/** True when the device can reasonably run the 3D scene; otherwise the visitor gets the table alone. */
 export function canRun3D(): boolean {
   if (typeof window === 'undefined') return false;
   if (new URLSearchParams(window.location.search).has('force3d')) return true;

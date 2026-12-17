@@ -39,7 +39,8 @@ export function Loader() {
   const onMove = (e: React.PointerEvent) => { if (startY.current !== null) setDrag(Math.max(0, Math.min(1, (e.clientY - startY.current) / 90))); };
   const onUp = () => { if (drag > 0.6) pull(); startY.current = null; setDrag(0); };
 
-  if (gone) return null;
+  // the scene can also be entered from the table, without this lever
+  if (gone || phase === 'scene') return null;
   const pct = Math.round(warm * 100);
   const angle = -90 + warm * 180; // needle from green zone to red
   return (

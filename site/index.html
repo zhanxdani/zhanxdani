@@ -16,9 +16,18 @@
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content="A mid-century pizza diner in the desert at dusk, lit by warm bulbs" />
     <meta name="twitter:card" content="summary_large_image" />
-    <link rel="preload" href="/art/hero.webp" as="image" type="image/webp" />
-    <link rel="preload" href="/fonts/VT323.ttf" as="font" type="font/ttf" crossorigin />
-    <link rel="preload" href="/fonts/Righteous.ttf" as="font" type="font/ttf" crossorigin />
+    <link rel="preload" href="/fonts/VT323.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/Righteous.woff2" as="font" type="font/woff2" crossorigin />
+    <script>
+      // the loader's backdrop is only for a visit that opens straight into the diner: anywhere
+      // else it would take bandwidth from the table
+      if (/^\/3d\b/.test(location.pathname) || /[?&](force3d|hq|proto|gfx|time)\b/.test(location.search)) {
+        var l = document.createElement('link');
+        l.rel = 'preload'; l.as = 'image'; l.type = 'image/webp';
+        l.href = innerWidth < innerHeight ? '/art/hero-portrait.webp' : '/art/hero.webp';
+        document.head.appendChild(l);
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>

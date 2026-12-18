@@ -336,7 +336,24 @@ The artwork in `public/art` is WebP, about 2.8 MB in total; the material sheets 
 and make up about 0.8 MB of it. Relief comes from `bumpMap` reusing each sheet's own colour image,
 so it costs no extra download. Reflections use one small painted panorama (`mat/env.webp`) as the
 scene environment, and its strength follows the power-on sequence.
-three.js and the scene are code-split: `/cv` never downloads them.
+three.js and the scene are code-split: `/cv` never downloads them, and neither does the table
+before it is on screen. `vite.config.ts` files React (with the router and zustand) in a chunk of
+its own and three.js with everything 3D in another, with `includeDependenciesRecursively: false`:
+rolldown otherwise pulls a group's dependencies in with it, which put React inside the 3D chunk
+and made the first page wait for all of three.js (460 KB gzipped). The page fonts are WOFF2
+(VT323 went from 147 KB to 31 KB); the TTF files stay beside them because the 3D text (troika)
+reads only TTF and OTF. `index.html` preloads the loader's backdrop only for a visit that opens
+straight into the diner. On Lighthouse's slow-4G profile (1.6 Mbit/s, 150 ms round trip, phone
+viewport, cold cache) the table went from 5.5 s and 894 KB to 2.0 s and 169 KB, and the diner
+behind it became ready at 12.4 s instead of 13.8 s.
+
+Where a frame's time goes, measured in December 2026 in headless Chromium with a software GPU, so
+the proportions count and the absolute numbers do not: about 79% is shading the lit materials,
+12% the post-processing and 9% the geometry itself. Taking all seventeen point lights away made a
+frame about a third faster, the bump maps about 15%; the cached shadows cost almost nothing, and
+JavaScript, three.js's own render loop included, is 2 to 3% of the time. Removing a single lamp
+was within the noise, so the lamp light was left as it is. If phones struggle, fewer point lights
+is the lever, and the frame-rate ladder above already trades resolution for it meanwhile.
 
 ## Artwork
 

@@ -1,8 +1,8 @@
-@font-face { font-family: 'VT323'; src: url('/fonts/VT323.ttf') format('truetype'); font-display: swap; }
-@font-face { font-family: 'Righteous'; src: url('/fonts/Righteous.ttf') format('truetype'); font-display: swap; }
-@font-face { font-family: 'Monoton'; src: url('/fonts/Monoton.ttf') format('truetype'); font-display: swap; }
-@font-face { font-family: 'IBM Plex Mono'; src: url('/fonts/IBMPlexMono.ttf') format('truetype'); font-weight: 400; font-display: swap; }
-@font-face { font-family: 'IBM Plex Mono'; src: url('/fonts/IBMPlexMono-SemiBold.ttf') format('truetype'); font-weight: 600; font-display: swap; }
+@font-face { font-family: 'VT323'; src: url('/fonts/VT323.woff2') format('woff2'), url('/fonts/VT323.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Righteous'; src: url('/fonts/Righteous.woff2') format('woff2'), url('/fonts/Righteous.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'Monoton'; src: url('/fonts/Monoton.woff2') format('woff2'), url('/fonts/Monoton.ttf') format('truetype'); font-display: swap; }
+@font-face { font-family: 'IBM Plex Mono'; src: url('/fonts/IBMPlexMono.woff2') format('woff2'), url('/fonts/IBMPlexMono.ttf') format('truetype'); font-weight: 400; font-display: swap; }
+@font-face { font-family: 'IBM Plex Mono'; src: url('/fonts/IBMPlexMono-SemiBold.woff2') format('woff2'), url('/fonts/IBMPlexMono-SemiBold.ttf') format('truetype'); font-weight: 600; font-display: swap; }
 
 :root {
   /* Lamp light, not neon: everything glows tungsten. Reactor green belongs to the oven alone. */

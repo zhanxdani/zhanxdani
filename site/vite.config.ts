@@ -23,12 +23,17 @@ export default defineConfig({
   build: {
     target: 'es2020',
     chunkSizeWarningLimit: 1400,
-    rollupOptions: {
+    rolldownOptions: {
       output: {
-        manualChunks(id) {
-          if (id.includes('node_modules/three/')) return 'three';
-          if (/node_modules\/(@react-three|postprocessing|troika|three-stdlib|maath)/.test(id)) return 'r3f';
-          return undefined;
+        codeSplitting: {
+          // A group takes in everything its modules import unless told not to, and the 3D group
+          // used to swallow React with it: the table, the first thing a visitor sees, then waited
+          // for three.js before it could draw. React goes first, into a chunk of its own.
+          includeDependenciesRecursively: false,
+          groups: [
+            { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom|cookie|set-cookie-parser|zustand|use-sync-external-store)[\\/]/, priority: 30 },
+            { name: 'r3f', test: /node_modules[\\/](three|@react-three|postprocessing|troika[^\\/]*|three-stdlib|maath|n8ao|bidi-js|webgl-sdf-generator|its-fine|react-reconciler|suspend-react|react-use-measure)[\\/]/, priority: 20 },
+          ],
         },
       },
     },

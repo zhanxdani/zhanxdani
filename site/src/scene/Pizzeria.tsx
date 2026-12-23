@@ -1,4 +1,4 @@
-import { lazy, useLayoutEffect, useRef } from 'react';
+import { lazy, useEffect, useLayoutEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
@@ -58,6 +58,8 @@ export function Pizzeria() {
   const scene = useThree((s) => s.scene);
   // a painted golden-hour panorama, used only for what the chrome, glass and enamel reflect
   const env = useTexture(MAT.env);
+  // nothing in here is mounted before the last picture and model have come: this is when the lever may light up
+  useEffect(() => { useStore.setState({ built: true }); }, []);
   useLayoutEffect(() => {
     env.mapping = THREE.EquirectangularReflectionMapping;
     env.colorSpace = THREE.SRGBColorSpace;

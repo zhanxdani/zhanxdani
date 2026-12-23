@@ -35,6 +35,8 @@ type State = {
   phase: Phase;
   /** 0..1 progress of the fake reactor warm-up on the loading screen. */
   warmup: number;
+  /** Everything the scene is made of has been fetched and stands in its place: only then can the lever be pulled. */
+  built: boolean;
   /** Seconds since the main lever was pulled; drives the power-on sequence. */
   powerT: number;
   zone: ZoneId | null;
@@ -91,6 +93,7 @@ let toastTimer: number | undefined;
 export const useStore = create<State>((set, get) => ({
   phase: 'loading',
   warmup: 0,
+  built: false,
   powerT: 0,
   zone: null,
   hovered: null,

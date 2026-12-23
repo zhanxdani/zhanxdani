@@ -52,7 +52,9 @@ the lever: the layer changes and the power-on sequence starts, with no page load
 pressed before the diner is ready, the usual loader with its lever is shown. "Quick view" in the
 diner (loader, top right corner, the phone's menu) brings the table back just as it was left, and
 mutes the diner until the visitor returns. A browser set to save data fetches the diner only when
-asked. A device that cannot run the scene gets the table without the button.
+asked. A device that cannot run the scene gets the table without the button, and so does a visitor
+whose connection lost a part of it. The lever, and the lamp on the button, wait for the scene itself:
+they light up once everything in it has come.
 
 Addresses from before still work: `/table` goes to `/`, and `/` with a scene parameter
 (`?force3d`, `?hq`, `?proto`, `?gfx=`, `?time=`) goes to `/3d` with it.

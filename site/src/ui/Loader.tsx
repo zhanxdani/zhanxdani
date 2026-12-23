@@ -13,15 +13,16 @@ export function Loader() {
   const startY = useRef<number | null>(null);
   const [gone, setGone] = useState(false);
 
-  // timed warm-up, then wait for the fonts; ready at 100%
+  // a timed warm-up, then the wait for the scene and the fonts; ready at 100%
   useEffect(() => {
     const t0 = performance.now();
     const dur = reduced ? 900 : 2600;
     let raf = 0;
     const tick = () => {
-      const u = Math.min(1, (performance.now() - t0) / dur);
-      set({ warmup: u });
-      if (u < 1) raf = requestAnimationFrame(tick);
+      const u = Math.min(1, (performance.now() - t0) / dur), { built } = useStore.getState();
+      // the needle stops short of the red until the scene is there
+      set({ warmup: built ? u : Math.min(u, 0.92) });
+      if (u < 1 || !built) raf = requestAnimationFrame(tick);
       else document.fonts.ready.then(() => set({ phase: 'ready' }));
     };
     raf = requestAnimationFrame(tick);

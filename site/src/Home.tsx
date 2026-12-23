@@ -1,4 +1,4 @@
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { canRun3D } from './lib/capability';
 import { usePark } from './experience/park';
@@ -10,6 +10,14 @@ type DinerApi = Awaited<ReturnType<typeof loadDiner>>;
 
 export type DinerState = 'none' | 'loading' | 'ready';
 
+/** Blows when the diner fails, say because one of its pictures never came, so that the table stays on. */
+class Fuse extends Component<{ onBlow: () => void; children: ReactNode }, { blown: boolean }> {
+  state = { blown: false };
+  static getDerivedStateFromError() { return { blown: true }; }
+  componentDidCatch() { this.props.onBlow(); }
+  render() { return this.state.blown ? null : this.props.children; }
+}
+
 /**
  * The front door. A visitor lands on the table, the quick flat résumé, while the 3D diner is
  * fetched and warmed up behind it; "/3d" is the same page with the diner in front. Both stay
@@ -18,7 +26,8 @@ export type DinerState = 'none' | 'loading' | 'ready';
 export function Home() {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
-  const can = useMemo(() => canRun3D(), []);
+  const [lost, setLost] = useState(false);
+  const able = useMemo(() => canRun3D(), []), can = able && !lost;
   const diner = can && pathname === '/3d';
   const api = useRef<DinerApi | null>(null);
 
@@ -27,9 +36,10 @@ export function Home() {
   if (!diner && !laid) setLaid(true);
   const [built, setBuilt] = useState(diner);
   if (diner && !built) setBuilt(true);
-  const [state, setState] = useState<DinerState>(can ? 'loading' : 'none');
+  const [warm, setWarm] = useState(false);
+  const state: DinerState = !can ? 'none' : warm ? 'ready' : 'loading';
 
-  // the diner is not this device's to run: its address shows the table
+  // the diner is not this device's to run, or did not come through: its address shows the table
   useEffect(() => { if (!can && pathname === '/3d') navigate('/', { replace: true }); }, [can, pathname, navigate]);
 
   // behind the table: fetch the diner when the page has settled, then build it out of sight
@@ -42,8 +52,8 @@ export function Home() {
       if (dead) return;
       api.current = m;
       setBuilt(true);
-      off = m.whenReady(() => setState('ready'));
-    });
+      off = m.whenReady(() => setWarm(true));
+    }, () => setLost(true));
     // a visitor saving data gets the diner only by asking for it
     if (diner || !conn?.saveData) {
       const idle = window.requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 1));
@@ -84,9 +94,11 @@ export function Home() {
     <>
       {/* the routes under this one only redirect old addresses */}
       <Outlet />
-      {built && (
+      {built && can && (
         <div className={`diner-layer${diner ? '' : ' parked'}`} inert={!diner} aria-hidden={!diner} onClick={onDinerClick}>
-          <Suspense fallback={diner ? <div className="boot">Warming up…</div> : null}><Diner /></Suspense>
+          <Fuse onBlow={() => setLost(true)}>
+            <Suspense fallback={diner ? <div className="boot">Warming up…</div> : null}><Diner /></Suspense>
+          </Fuse>
         </div>
       )}
       {laid && (

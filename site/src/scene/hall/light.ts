@@ -31,10 +31,9 @@ const shared = {
   uGlow: { value: glow },
   /** Seconds, for what wanders by itself: the colours in the jukebox's arch. */
   uTime: { value: 0 },
-  /** The room as polished things mirror it, by its lamps and by the sky alone. */
-  tNear: { value: null as THREE.Texture | null },
-  tFar: { value: null as THREE.Texture | null },
-  /** Their coarsest level: what a wholly rough surface reads. */
+  /** The room as polished things mirror it: by its lamps, and in the fourth channel by the sky alone. */
+  tRoom: { value: null as THREE.Texture | null },
+  /** Its coarsest level: what a wholly rough surface reads. */
   uBlur: { value: 0 },
 };
 
@@ -56,11 +55,10 @@ export function setGlow(slot: number, color: THREE.Color, power: number, own = 0
   glow[slot].set(color.r * power, color.g * power, color.b * power, own);
 }
 
-/** Takes the two photographs of the room, filtered for every degree of polish. */
-export function setMirrors(lamps: THREE.Texture, sky: THREE.Texture) {
-  shared.tNear.value = lamps;
-  shared.tFar.value = sky;
-  shared.uBlur.value = (lamps.mipmaps?.length ?? 1) - 1;
+/** Takes the photograph of the room (see mirror.ts). */
+export function setMirror(room: THREE.Texture) {
+  shared.tRoom.value = room;
+  shared.uBlur.value = (room.mipmaps?.length ?? 1) - 1;
 }
 
 /** The three pictures of light a group of meshes shares, and how bright a full white is in each. */
@@ -120,8 +118,7 @@ const MIRROR = /* glsl */ `
 uniform float uLamps;
 uniform vec3 uSky;
 uniform float uBlur;
-uniform samplerCube tNear;
-uniform samplerCube tFar;
+uniform samplerCube tRoom;
 
 // the room as a box, and the point it was photographed from
 const vec3 ROOM_MIN = vec3( -4.1, 0.0, -2.6 );
@@ -133,8 +130,8 @@ vec3 hallMirror( const in vec3 pos, in vec3 dir, const in float mip, const in fl
   vec3 far = max( ( ROOM_MAX - pos ) / dir, ( ROOM_MIN - pos ) / dir );
   float reach = min( min( far.x, far.y ), far.z );
   if ( reach > 0.0 ) dir = pos + dir * reach - ROOM_EYE;
-  return textureLod( tNear, dir, mip ).rgb * ( ${number(notes['probe-lamps'])} * uLamps * byLamps )
-    + textureLod( tFar, dir, mip ).rgb * uSky * ( ${number(notes['probe-sky'])} * RECIPROCAL_PI * bySky );
+  vec4 room = textureLod( tRoom, dir, mip );
+  return room.rgb * ( ${number(notes['probe-lamps'])} * uLamps * byLamps ) + room.a * uSky * ( ${number(notes['probe-sky'])} * RECIPROCAL_PI * bySky );
 }
 `;
 
@@ -194,16 +191,22 @@ vec3 bakedLight() {
 }
 `;
 
-const RADIANCE = (dim: string) => /* glsl */ `
-  vec3 mirrored = normalize( mix( reflect( - geometryViewDir, geometryNormal ), geometryNormal, pow4( material.roughness ) ) );
-  // where less light arrives than in the middle of the room, less is mirrored too: under the bench there is nothing to see
-  radiance += hallMirror(
-    ( ( vec4( geometryPosition, 1.0 ) - viewMatrix[ 3 ] ) * viewMatrix ).xyz,
-    transformDirectionByInverseViewMatrix( mirrored, viewMatrix ),
-    uBlur * material.roughness * ( 2.0 - material.roughness ),
-    mix( clamp( bakedLamps * ${number(1 / notes['probe-lamps-mean'])}, 0.0, 1.0 ), 1.0, 0.25 ),
-    mix( clamp( bakedSky * ${number(1 / notes['probe-sky-mean'])}, 0.0, 1.0 ), 1.0, 0.15 ) )${dim};
-`;
+const RADIANCE = (dim: string) => /* glsl */ `{
+  // a dull surface mirrors the room as one blur, much like the light that falls on it: only polished ones look it up
+  float dull = smoothstep( 0.55, 0.75, material.roughness );
+  vec3 seen = irradiance * RECIPROCAL_PI;
+  if ( dull < 1.0 ) {
+    vec3 mirrored = normalize( mix( reflect( - geometryViewDir, geometryNormal ), geometryNormal, pow4( material.roughness ) ) );
+    // where less light arrives than in the middle of the room, less is mirrored too: under the bench there is nothing to see
+    seen = mix( hallMirror(
+      ( ( vec4( geometryPosition, 1.0 ) - viewMatrix[ 3 ] ) * viewMatrix ).xyz,
+      transformDirectionByInverseViewMatrix( mirrored, viewMatrix ),
+      uBlur * material.roughness * ( 2.0 - material.roughness ),
+      mix( clamp( bakedLamps * ${number(1 / notes['probe-lamps-mean'])}, 0.0, 1.0 ), 1.0, 0.25 ),
+      mix( clamp( bakedSky * ${number(1 / notes['probe-sky-mean'])}, 0.0, 1.0 ), 1.0, 0.15 ) ), seen, dull );
+  }
+  radiance += seen${dim};
+}`;
 
 const TILES = /* glsl */ `{
   vec2 tile = floor( vMapUv * 4.0 );
@@ -290,12 +293,16 @@ export function lightByBake(m: THREE.MeshStandardMaterial, lit: Lit, o: Options 
     if (o.glows) f = swap(f, '#include <emissivemap_fragment>', /* glsl */ `
       // a lit tube or bulb is a little darker toward its edges, or it would look flat
       float lens = 0.4 + 0.7 * saturate( dot( normal, normalize( vViewPosition ) ) );
-      totalEmissiveRadiance += vGlow.rgb * ( vGlow.w > 1.5 ? lens * tube( ( ( vec4( - vViewPosition, 1.0 ) - viewMatrix[ 3 ] ) * viewMatrix ).xyz ) : mix( vec3( lens ), diffuseColor.rgb, vGlow.w ) );`);
+      vec3 shine = mix( vec3( lens ), diffuseColor.rgb, min( vGlow.w, 1.0 ) );
+      if ( vGlow.w > 1.5 ) shine = lens * tube( ( ( vec4( - vViewPosition, 1.0 ) - viewMatrix[ 3 ] ) * viewMatrix ).xyz );
+      totalEmissiveRadiance += vGlow.rgb * shine;`);
 
     // the lamps, the sky's bounce and the fill are in the pictures; of the live lights only the one with a shadow counts
     let begin = THREE.ShaderChunk.lights_fragment_begin;
     begin = swap(begin, '#if ( NUM_POINT_LIGHTS > 0 ) && defined( RE_Direct )', '#if 0');
     begin = swap(begin, 'for ( int i = 0; i < NUM_DIR_LIGHTS; i ++ )', 'for ( int i = 0; i < NUM_DIR_LIGHT_SHADOWS; i ++ )');
+    // and whatever has its back to it needs no look at the shadows
+    begin = swap(begin, '( directLight.visible && receiveShadow ) ? getShadow( directionalShadowMap[ i ]', '( directLight.visible && receiveShadow && dot( geometryNormal, directLight.direction ) > 0.0 ) ? getShadow( directionalShadowMap[ i ]');
     begin = swap(begin, '#if ( NUM_HEMI_LIGHTS > 0 )', '#if 0');
     begin = swap(begin, 'vec3 irradiance = getAmbientLightIrradiance( ambientLightColor );', `vec3 irradiance = bakedLight();${o.tin ? TIN.light : ''}`);
     f = swap(f, '#include <lights_fragment_begin>', begin);

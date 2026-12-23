@@ -2,7 +2,8 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { lightByBake, makePane, setMirrors, topOf, type Lit } from './light';
+import { lightByBake, makePane, setMirror, topOf, type Lit } from './light';
+import { photograph } from './mirror';
 import { makeReadings, makeScope, makeTerminal } from './screens';
 
 const DIR = '/hall/';
@@ -81,9 +82,8 @@ async function build(gl: THREE.WebGLRenderer) {
   for (const t of [floor, floorOrm]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   tin.colorSpace = THREE.NoColorSpace;
 
-  const film = new THREE.PMREMGenerator(gl);
-  setMirrors(film.fromEquirectangular(near).texture, film.fromEquirectangular(far).texture);
-  film.dispose(); near.dispose(); far.dispose();
+  setMirror(photograph(gl, near, far));
+  near.dispose(); far.dispose();
 
   const room: Lit = { lamps: lampsRoom, own: ownRoom, sky: skyRoom, top: topOf('room') };
   const things: Lit = { lamps: lampsProps, own: ownProps, sky: skyProps, top: topOf('props') };

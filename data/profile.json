@@ -25,23 +25,23 @@
       "desc": "Ideas and tasks I send from Telegram land with a Claude agent on my Mac." },
     { "id": "jpass", "name": "jpass", "status": "live", "kind": "Agent security",
       "desc": "AI agents sign in and store keys for me without ever seeing a password." },
-    { "id": "efirio", "name": "Efirio", "status": "idea", "kind": "Voice AI",
-      "desc": "A voice assistant for creators that sees through the camera and plans scripts." }
+    { "id": "lefiria", "name": "Lefiria", "status": "demo", "kind": "Voice AI agent", "link": "https://lefiria-landing.vercel.app",
+      "desc": "Produces a creator's blog, from topics and scripts to a teleprompter for filming." }
   ],
   "pipeline": {
     "title": "One founder, a team of AI agents.",
     "stages": [
       { "name": "Spec", "caption": "I decide what to build and write it down" },
       { "name": "AI agents", "caption": "Claude Code writes most of the code", "key": true },
-      { "name": "Tests", "caption": "240+ end-to-end tests on a copy of the database" },
+      { "name": "Tests", "caption": "550+ end-to-end tests on a copy of the database" },
       { "name": "Review", "caption": "I read every change before it ships" },
       { "name": "Deploy", "caption": "Every push goes live automatically" }
     ]
   },
   "stats": [
     { "id": "weeks", "value": "8", "unit": "weeks", "label": ["from first commit", "to a live marketplace"] },
-    { "id": "commits", "value": "594", "label": ["commits shipped", "to production"] },
-    { "id": "tests", "value": "240+", "label": ["end-to-end tests", "guarding every change"] },
+    { "id": "commits", "value": "1,380+", "label": ["commits shipped", "to production"] },
+    { "id": "tests", "value": "550+", "label": ["end-to-end tests", "guarding every change"] },
     { "id": "ai", "value": "72%", "label": ["of commits written", "by AI agents"] }
   ]
 }

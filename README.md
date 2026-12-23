@@ -18,21 +18,21 @@ I'm Zhantai, founder of **[Tourricon](https://tourricon.com/en)** and an AI prod
 <a href="https://fit-fresh.vercel.app"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/project-fitfresh-dark.svg"><img src="assets/project-fitfresh-light.svg" width="49%" alt="Fit-Fresh, live Telegram Mini App: workouts, progress tracking, a smoothie menu and a PRO plan for a fitness coach."></picture></a>
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/project-jarvis-dark.svg"><img src="assets/project-jarvis-light.svg" width="49%" alt="Mobile Jarvis, live personal AI tool: ideas and tasks sent from Telegram land with a Claude agent on my Mac."></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/project-jpass-dark.svg"><img src="assets/project-jpass-light.svg" width="49%" alt="jpass, live agent security tool: AI agents sign in and store keys without ever seeing a password."></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/project-efirio-dark.svg"><img src="assets/project-efirio-light.svg" width="49%" alt="Efirio, idea stage: a voice AI assistant for creators that sees through the camera and plans scripts."></picture>
+<a href="https://lefiria-landing.vercel.app"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/project-lefiria-dark.svg"><img src="assets/project-lefiria-light.svg" width="49%" alt="Lefiria, demo by invitation: a voice AI agent that produces a creator's blog, from topics and scripts to a teleprompter for filming."></picture></a>
 </p>
 
 ## How I build
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/pipeline-dark.svg"><img src="assets/pipeline-light.svg" width="100%" alt="How I build: one founder, a team of AI agents. 1 Spec: I decide what to build and write it down. 2 AI agents: Claude Code writes most of the code. 3 Tests: 240+ end-to-end tests on a copy of the database. 4 Review: I read every change before it ships. 5 Deploy: every push goes live automatically."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/pipeline-dark.svg"><img src="assets/pipeline-light.svg" width="100%" alt="How I build: one founder, a team of AI agents. 1 Spec: I decide what to build and write it down. 2 AI agents: Claude Code writes most of the code. 3 Tests: 550+ end-to-end tests on a copy of the database. 4 Review: I read every change before it ships. 5 Deploy: every push goes live automatically."></picture>
 
 <p>
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/stat-weeks-dark.svg"><img src="assets/stat-weeks-light.svg" width="49%" alt="8 weeks from first commit to a live marketplace"></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/stat-commits-dark.svg"><img src="assets/stat-commits-light.svg" width="49%" alt="594 commits shipped to production"></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/stat-tests-dark.svg"><img src="assets/stat-tests-light.svg" width="49%" alt="240+ end-to-end tests guarding every change"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/stat-commits-dark.svg"><img src="assets/stat-commits-light.svg" width="49%" alt="1,380+ commits shipped to production"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/stat-tests-dark.svg"><img src="assets/stat-tests-light.svg" width="49%" alt="550+ end-to-end tests guarding every change"></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/stat-ai-dark.svg"><img src="assets/stat-ai-light.svg" width="49%" alt="72% of commits written by AI agents"></picture>
 </p>
 
-<sub>Tourricon's codebase in November 2026. The code is private; I'm glad to walk through the architecture and the code on a call.</sub>
+<sub>Tourricon's codebase in December 2026. I'm glad to walk through the architecture and the code on a call.</sub>
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/pulse-dark.svg"><img src="assets/pulse-light.svg" width="100%" alt="Shipping pulse: my GitHub contributions per week over the last 26 weeks, redrawn every day."></picture>
 
@@ -76,7 +76,7 @@ Write to [connect@tourricon.com](mailto:connect@tourricon.com) or find me on X: 
 
 ## Background
 
-**Education.** Graduated from the Czech University of Life Sciences Prague. Studied information technology at Brno University of Technology. Organization management course at the Kyrgyz-Russian Slavic University, Bishkek.
+**Education.** Graduated from the Czech University of Life Sciences Prague and from the Kyrgyz-Russian Slavic University in Bishkek, where I studied organization management. Also studied information technology at Brno University of Technology.
 
 **Before that.** Graphic designer and web developer at an IT company in Bishkek, then freelance web and digital projects.
 

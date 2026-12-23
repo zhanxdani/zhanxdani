@@ -346,14 +346,14 @@ def button(theme: str, static: bool, label: str, primary: bool) -> str:
 TW, TH = 490, 232
 
 
-PILL = {"live": "LIVE", "building": "IN PROGRESS", "idea": "IDEA"}
+PILL = {"live": "LIVE", "demo": "DEMO", "building": "IN PROGRESS", "idea": "IDEA"}
 
 
 def pill(svg: Svg, x, y, status: str) -> float:
     """A status pill whose top-left corner is (x, y). Returns its width."""
     t = svg.t
-    fg = {"live": t["teal"], "building": t["accent"], "idea": t["muted"]}[status]
-    bg = {"live": t["teal_soft"], "building": t["teal_soft"], "idea": t["hair"]}[status]
+    fg = {"live": t["teal"], "demo": t["accent"], "building": t["accent"], "idea": t["muted"]}[status]
+    bg = {"live": t["teal_soft"], "demo": t["teal_soft"], "building": t["teal_soft"], "idea": t["hair"]}[status]
     label = PILL[status]
     w = 22 + 12 + measure(label, 15, 800, 1.6) + 14
     svg.add(f'<rect x="{n(x)}" y="{n(y)}" width="{n(w)}" height="30" rx="15" fill="{bg}"/>'

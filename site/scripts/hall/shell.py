@@ -6,8 +6,9 @@ import math
 import os
 import bmesh
 import bpy
-from mathutils import Vector
-from kit import Charts, Prop, ball, box, cyl, lathe, new_object, plate, rrect, sheet, spline, strips, torus, tube, web
+from mathutils import Matrix, Vector
+from mathutils.geometry import tessellate_polygon
+from kit import TAU, Charts, Prop, ball, box, cyl, lathe, new_object, plate, rrect, sheet, spline, strips, torus, tube, web
 from paint import WORK, paint, deg
 
 X0, X1 = -4.1, 4.1          # inner faces of the side walls
@@ -16,6 +17,7 @@ FLOOR = 0.01
 RAIL = 1.02                 # top of the wainscot
 WIN = (0.75, 3.35, 1.75, 2.72)   # the window: x from, to; y from, to
 TILE = 0.41                 # one floor tile
+PORTS, PORT, SILL = (-1.2, 0.6), 0.31, 2.1       # the portholes in the left wall: where along it, how wide, how high
 
 
 def ceil_y(z):
@@ -143,6 +145,33 @@ def panel(name, corners, mat, uv, layer, prop, cut=1):
     return ob
 
 
+def pierced(name, corners, holes, mat, uv, layer, prop, face):
+    """A flat piece of wall with holes in it; `face` is the way it looks."""
+    rings = [corners, *holes]
+    flat = [web(*c) for r in rings for c in r]
+    bm = bmesh.new()
+    vs = [bm.verts.new(p) for p in flat]
+    lay = bm.loops.layers.uv.new('UVMap')
+    place = dict(zip(vs, (c for r in rings for c in r)))
+    for tri in tessellate_polygon([[web(*c) for c in r] for r in rings]):
+        f = bm.faces.new([vs[i] for i in tri])
+        f.normal_update()
+        if f.normal.dot(face) < 0:
+            f.normal_flip()
+        if uv:
+            for loop in f.loops:
+                loop[lay].uv = uv(*place[loop.vert])
+    me = bpy.data.meshes.new(name)
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(mat)
+    ob = bpy.data.objects.new(name, me)
+    bpy.context.scene.collection.objects.link(ob)
+    ob['layer'], ob['prop'] = layer, 'shell'
+    prop.parts.append(ob)
+    return ob
+
+
 def build():
     M = mats()
     S = Prop('shell', layer='trim')
@@ -183,7 +212,21 @@ def build():
         x = X1 * side
         # it goes on behind the rail: an edge that only just met it would let the outer wall shine through
         q = [(x, RAIL - 0.03, ZB), (x, RAIL - 0.03, ZF), (x, ceil_y(ZF), ZF), (x, ceil_y(ZB), ZB)]
-        panel('side', q if side > 0 else q[::-1], M['paper'], lambda x, y, z: (z * -side / 0.94, y / 0.94), 'paper', S)
+        if side > 0:
+            panel('side', q, M['paper'], lambda x, y, z: (-z / 0.94, y / 0.94), 'paper', S)
+            continue
+        rings = [[(x, SILL + math.sin(TAU * i / 36) * PORT, z + math.cos(TAU * i / 36) * PORT) for i in range(36)] for z in PORTS]
+        pierced('side', q, rings, M['paper'], lambda x, y, z: (z / 0.94, y / 0.94), 'paper', S, web(1, 0, 0))
+        # the wall is as thick as the back one, and closed on the outside, or daylight would come through it
+        out = X0 - 0.2
+        pierced('outside', [(out, 0, ZB - 0.2), (out, 0, ZF), (out, ceil_y(ZF), ZF), (out, 3.2, ZB - 0.2)], [[(out, b, c) for _, b, c in r] for r in rings], M['hidden'], None, 'standin', S, web(-1, 0, 0))
+        for z in PORTS:
+            pane = plate('glass', [(math.cos(TAU * i / 28) * (PORT - 0.012), math.sin(TAU * i / 28) * (PORT - 0.012)) for i in range(28)], 0.001, M['hidden'], 0)
+            pane.data.transform(Matrix.Translation(web(X0 - 0.11, SILL, z)) @ Matrix.Rotation(math.pi / 2, 4, 'Z'))
+            for v in pane.data.vertices:
+                v.co.x = X0 - 0.11
+            pane['nobake'] = 1
+            S.add(pane, layer='glass')
 
     # ceiling: pressed tin
     n = 6
@@ -359,22 +402,3 @@ def hanging_light(name, bulb, watts, big=1.0):
     l = lamp_light(name + '-shade', bulb + Vector((0, 0, -0.082)), watts * 0.45, kind='AREA').data
     l.shape = 'DISK'
     l.size = 0.48 * big
-
-
-def stand_ins():
-    """Rough shapes for what the web scene still draws itself, so that it shades the room it stands in."""
-    M = mats()
-    P = Prop('stand-ins', layer='standin')
-    red = paint('st-red', '#a8352b', rough=0.6)
-    grey = paint('st-grey', '#6d665e', rough=0.6)
-    copper = paint('st-copper', '#7a3f24', rough=0.6)
-    P.add(box('counter', (4.4, 0.7, 1.0), red, 0.02), web(-1.0, 0, 0.8))
-    P.add(box('counter-top', (4.6, 0.9, 0.06), M['cream'], 0.02), web(-1.0, 1.0, 0.8))
-    P.add(cyl('oven', 1.05, 2.5, copper, 28, r2=0.9), web(-2.5, 0, -1.8))
-    P.add(cyl('robot', 0.36, 1.25, grey, 20, 0.05), web(0.4, 0, -0.9))
-    P.add(ball('robot-head', 0.3, grey), web(0.4, 1.85, -0.9))
-    P.add(box('tv', (1.1, 0.7, 0.86), paint('st-wood', '#5b3018'), 0.02), web(-3.2, 0.62, 1.7))
-    for x in (-2.4, -1.3, -0.2):
-        P.add(cyl('stool', 0.24, 0.12, red, 18, 0.02), web(x, 0.6, 1.7))
-        P.add(cyl('stool-leg', 0.05, 0.6, grey, 10), web(x, 0, 1.7))
-    return P

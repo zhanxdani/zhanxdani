@@ -1,20 +1,31 @@
-"""Builds the hall. For now: the room, its lamps, the Data Lab corner and the jukebox."""
+"""Builds the hall: the room and its lamps, the Data Lab corner and the jukebox, the counter and the kitchen behind it."""
+import counter
 import juke
+import kit
 import lab
+import reactor
+import robot
 import shell
+import tv
+import wall
 
 
 def build():
     M = lab.mats()
     shell.build()
-    shell.stand_ins()
-    # the three lamps over the counter are still drawn by the web scene; here they only shine
-    for i, (x, col) in enumerate(((-2.5, 'tomato'), (-1.0, 'mustard'), (0.5, 'tomato'))):
-        _, bulb = shell.pendant((x, 3.42, 0.9), 0.72, M[col], f'pendant-{i}', layer='standin')
-        shell.hanging_light(f'pendant-{i}', bulb, 62)
     _, bulb = shell.pendant((2.75, shell.ceil_y(-0.35), -0.35), 0.62, M['mint'], 'pendant-lab', 1.15)
     shell.hanging_light('pendant-lab', bulb, 75, 1.15)
     # the oven's corner has always had a little light of its own
     shell.lamp_light('wash', shell.web(-3.7, 2.3, -2.0), 16, 0.2)
     lab.build()
     juke.build(M)
+
+    kit.SET[0] = 'kitchen'
+    for i, (x, col) in enumerate(((-2.5, 'tomato'), (-1.0, 'mustard'), (0.5, 'tomato'))):
+        _, bulb = shell.pendant((x, shell.ceil_y(0.9), 0.9), 0.72 + shell.ceil_y(0.9) - 3.42, M[col], f'pendant-{i}')
+        shell.hanging_light(f'pendant-{i}', bulb, 62)
+    counter.build(M)
+    reactor.build(M)
+    robot.build(M)
+    tv.build(M)
+    wall.build(M)

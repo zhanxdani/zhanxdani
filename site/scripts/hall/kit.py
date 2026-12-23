@@ -12,6 +12,8 @@ from mathutils import Euler, Matrix, Vector
 
 TAU = math.tau
 FONTS = {}
+# Which part of the diner is being built: each has an atlas of its own. hall.py turns it.
+SET = ['props']
 
 
 # The longest strip a bar or a band is unrolled into: longer ones are cut, or they would not pack.
@@ -427,6 +429,7 @@ class Prop:
         self.name = name
         self.layer = layer
         self.parts = []
+        self.pivot = False
         self.frame = Matrix.Translation(web(*at)) @ Matrix.Rotation(turn, 4, 'Z')
 
     def add(self, ob, at=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1), layer=None, fine=1.0):
@@ -438,8 +441,18 @@ class Prop:
         ob['layer'] = layer or self.layer
         ob['prop'] = self.name
         ob['fine'] = fine
+        ob['set'] = SET[0]
+        if self.pivot:
+            ob['pivot'] = [x for row in self.frame for x in row]
         self.parts.append(ob)
         return ob
+
+    def limb(self, layer, at=(0, 0, 0), rot=(0, 0, 0)):
+        """A part of this thing that moves: all that is added to it goes into one mesh, which turns about `at`."""
+        q = Prop(self.name, layer=layer)
+        q.frame = self.frame @ Matrix.LocRotScale(Vector(at), Euler(rot), Vector((1, 1, 1)))
+        q.pivot = True
+        return q
 
     def copy(self, ob, at=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1), layer=None, mat=None, fine=1.0):
         """Another of the same part. The mesh is shared unless it is to be made of something else."""
@@ -547,3 +560,266 @@ def merge(name, obs):
     ob = bpy.data.objects.new(name, me)
     bpy.context.scene.collection.objects.link(ob)
     return ob
+
+
+# ---- lines on the floor plan, and what runs along them
+def fillet(corners, r, n=6):
+    """An open line with its inner corners rounded; `r` is one radius, or one for each corner."""
+    p = [Vector((*q, 0)[:3]) for q in corners]
+    rs = r if isinstance(r, (list, tuple)) else [r] * (len(p) - 2)
+    out = [p[0]]
+    for a, b, c, k in zip(p, p[1:], p[2:], rs):
+        u, v = (a - b).normalized(), (c - b).normalized()
+        half = u.angle(v) / 2
+        t = k / math.tan(half)
+        o = b + (u + v).normalized() * (k / math.sin(half))
+        s, e = b + u * t - o, b + v * t - o
+        whole = s.angle(e)
+        for i in range(n + 1):
+            f = i / n
+            # between the two ends of the arc, at an even pace
+            out.append(o + (s * math.sin((1 - f) * whole) + e * math.sin(f * whole)) / math.sin(whole))
+    out.append(p[-1])
+    return [(q.x, q.y) for q in out]
+
+
+class Line:
+    """A line on the floor plan, measured by its length. What is on its right hand is outside."""
+
+    def __init__(self, pts, step=0.2):
+        self.p, self.n, self.s = [], [], [0.0]
+        q = [Vector((x, y, 0)) for x, y in pts]
+        for a, b in zip(q, q[1:]):
+            k = max(1, math.ceil((b - a).length / step))
+            self.p += [a.lerp(b, i / k) for i in range(k)]
+        self.p.append(q[-1])
+        for a, b in zip(self.p, self.p[1:]):
+            self.s.append(self.s[-1] + (b - a).length)
+        for i in range(len(self.p)):
+            d = [(b - a).normalized() for a, b in zip(self.p[max(i - 1, 0):i + 1], self.p[max(i - 1, 0) + 1:i + 2])]
+            t = sum(d, Vector()).normalized()
+            # at a bend the way out is a little longer, or the moulding would be cut short there
+            self.n.append(Vector((t.y, -t.x, 0)) / max(0.5, t.dot(d[0])))
+        self.long = self.s[-1]
+
+    def at(self, s, out=0.0, up=0.0):
+        i = min(max(0, next((k for k, v in enumerate(self.s) if v >= s), len(self.s) - 1) - 1), len(self.s) - 2)
+        f = (s - self.s[i]) / max(self.s[i + 1] - self.s[i], 1e-9)
+        n = self.n[i].lerp(self.n[i + 1], f)
+        return self.p[i].lerp(self.p[i + 1], f) + n * out + Vector((0, 0, up))
+
+    def cut(self, a, b):
+        """The places along the line from `a` to `b`: its own corners, and both ends."""
+        return [a] + [s for s in self.s if a + 1e-4 < s < b - 1e-4] + [b]
+
+
+def sweep(name, line, prof, mat, a=0.0, b=None, smooth=30):
+    """A moulding: points (out, up) carried along a Line, from `a` to `b` metres."""
+    bm = bmesh.new()
+    rows = [[bm.verts.new(line.at(s, o, u)) for o, u in prof] for s in line.cut(a, line.long if b is None else b)]
+    for p, q in zip(rows, rows[1:]):
+        for i in range(len(prof) - 1):
+            bm.faces.new((p[i], q[i], q[i + 1], p[i + 1]))
+    strips(Charts(bm), rows, False)
+    ob = new_object(name, bm, mat, smooth)
+    outward(ob, line, a)
+    return ob
+
+
+def outward(ob, line, a=0.0):
+    """An open strip does not know its outside: turn it to face away from the line."""
+    s = 0
+    for p in list(ob.data.polygons)[:: max(1, len(ob.data.polygons) // 60)]:
+        k = min(range(len(line.p)), key=lambda i: (line.p[i] - Vector((p.center.x, p.center.y, 0))).length)
+        s += p.normal.dot(line.n[k]) + 0.2 * p.normal.z
+    if s < 0:
+        ob.data.flip_normals()
+
+
+def quilt(name, line, z0, z1, cell, deep, mat, a=0.0, b=None):
+    """Padded steel: diamonds pressed out of a sheet that follows a Line."""
+    b = line.long if b is None else b
+    m, n = max(1, round((b - a) / cell)) * 2, max(1, round((z1 - z0) / cell)) * 2
+    bm = bmesh.new()
+    ch = Charts(bm)
+    v = {}
+    for i in range(m + 1):
+        for j in range(n + 1):
+            v[i, j] = bm.verts.new(line.at(a + (b - a) * i / m, deep if (i + j) % 2 else 0.0, z0 + (z1 - z0) * j / n))
+    spot = lambda i, j: Vector(((b - a) * i / m, (z1 - z0) * j / n))
+    piece = max(2, round(STRIP / ((b - a) / m)))
+    pages = {}
+    for i in range(m + 1):
+        for j in range(n + 1):
+            if not (i + j) % 2:
+                continue
+            o = pages.setdefault(min(i, m - 1) // piece, None) or ch.page()
+            pages[min(i, m - 1) // piece] = o
+            for (p, q), (r, t) in (((1, 0), (0, 1)), ((0, 1), (-1, 0)), ((-1, 0), (0, -1)), ((0, -1), (1, 0))):
+                k, l = (i + p, j + q), (i + r, j + t)
+                if k in v and l in v:
+                    f = bm.faces.new((v[i, j], v[k], v[l]))
+                    ch.lay(f, {v[i, j]: o + spot(i, j), v[k]: o + spot(*k), v[l]: o + spot(*l)})
+    ob = new_object(name, bm, mat, 33)
+    outward(ob, line)
+    return ob
+
+
+def studs(name, places, r, mat, sides=5, tall=0.6):
+    """
+    Rivets and bolt heads: domes at (point, way out). They take no room in the atlas: each is painted like
+    the spot it sits on (layer `stud`, see bake.py).
+    """
+    bm = bmesh.new()
+    for at, n in places:
+        at, n = Vector(at), Vector(n).normalized()
+        u = n.orthogonal().normalized()
+        w = n.cross(u)
+        rings = [[bm.verts.new(at + (u * math.cos(TAU * i / sides) + w * math.sin(TAU * i / sides)) * r * k + n * r * h) for i in range(sides)] for k, h in ((1, -0.05), (0.72, tall * 0.72))]
+        tip = bm.verts.new(at + n * r * tall)
+        for i in range(sides):
+            j = (i + 1) % sides
+            bm.faces.new((rings[0][i], rings[0][j], rings[1][j], rings[1][i]))
+            bm.faces.new((rings[1][i], rings[1][j], tip))
+    ob = new_object(name, bm, mat, 80)
+    # each dome closes over its own foot: make sure it is the outside that shows
+    for p in list(ob.data.polygons)[:1]:
+        near = min(places, key=lambda q: (Vector(q[0]) - p.center).length)
+        if (p.center - Vector(near[0])).dot(p.normal) < 0:
+            ob.data.flip_normals()
+    ob['stud'] = 1
+    return ob
+
+
+def gem(name, r, mat, fine=1):
+    """A ball of flat facets."""
+    bm = bmesh.new()
+    bmesh.ops.create_icosphere(bm, subdivisions=fine, radius=r)
+    return new_object(name, bm, mat, 1)
+
+
+def sector(name, r0, r1, a0, a1, mat, n=12):
+    """A flat piece of a ring facing -Y, from angle to angle, clockwise from the top."""
+    bm = bmesh.new()
+    rows = [[bm.verts.new((math.sin(a) * r, 0, math.cos(a) * r)) for r in (r0, r1)] for a in (a0 + (a1 - a0) * i / n for i in range(n + 1))]
+    for p, q in zip(rows, rows[1:]):
+        bm.faces.new((p[0], p[1], q[1], q[0]))
+    ob = new_object(name, bm, mat)
+    if ob.data.polygons[0].normal.y > 0:
+        ob.data.flip_normals()
+    return ob
+
+
+def picture(name, w, h, mat, bulge=0.0, n=1):
+    """A flat (or slightly swelling) picture facing -Y, centred, with its paint laid 0..1 across it."""
+    grid = [[((j / n - 0.5) * w, -bulge * (1 - (2 * j / n - 1) ** 2) * (1 - (2 * i / n - 1) ** 2), (i / n - 0.5) * h) for j in range(n + 1)] for i in range(n + 1)]
+    ob = sheet(name, grid, mat)
+    if sum(p.normal.y for p in ob.data.polygons) > 0:
+        ob.data.flip_normals()
+    return ob
+
+
+def pour(name, places, make):
+    """Many of one small thing, in one mesh: `places` are (at, rot) pairs."""
+    one = make()
+    obs = []
+    for at, rot in places:
+        o = bpy.data.objects.new(name, one.data.copy())
+        bpy.context.scene.collection.objects.link(o)
+        o.matrix_world = Matrix.LocRotScale(Vector(at), Euler(rot), Vector((1, 1, 1)))
+        obs.append(o)
+    bpy.data.objects.remove(one)
+    return merge(name, obs)
+
+
+def wrap(name, r, h, mat, seg=24, arc=TAU, start=0.0, taper=1.0):
+    """A label round a tin: a picture laid 0..1 along `arc` and up `h`, its middle facing -Y when `start` is 0."""
+    bm = bmesh.new()
+    ch = Charts(bm)
+    uv = bm.loops.layers.uv.new('UVMap')
+    rows = [[bm.verts.new((math.sin(a) * r * k, -math.cos(a) * r * k, z)) for a in (start + arc * (i / seg - 0.5) for i in range(seg + 1))] for z, k in ((0, 1), (h, taper))]
+    o = ch.page()
+    for i in range(seg):
+        vs = (rows[0][i], rows[0][i + 1], rows[1][i + 1], rows[1][i])
+        f = bm.faces.new(vs)
+        at = ((i, 0), (i + 1, 0), (i + 1, 1), (i, 1))
+        ch.lay(f, {v: o + Vector((a / seg * arc * r, b * h)) for v, (a, b) in zip(vs, at)})
+        for loop, (a, b) in zip(f.loops, at):
+            loop[uv].uv = (a / seg, b)
+    ob = new_object(name, bm, mat, 60)
+    if ob.data.polygons[0].normal.dot(ob.data.polygons[0].center) < 0:
+        ob.data.flip_normals()
+    return ob
+
+
+# ---- round a boiler
+def on(R, a, up, out=0.0):
+    """A point on an upright cylinder: `a` is measured from its front (-Y) toward +X."""
+    return Vector((math.sin(a) * (R + out), -math.cos(a) * (R + out), up))
+
+
+def roll(ob, R, a=0.0):
+    """Bends a flat thing that faces -Y round an upright cylinder, its middle at the angle `a`."""
+    for v in ob.data.vertices:
+        t, r = a + v.co.x / R, R - v.co.y
+        v.co.x, v.co.y = math.sin(t) * r, -math.cos(t) * r
+    ob.data.update()
+    return ob
+
+
+def curved(name, R, a0, a1, z0, z1, mat, step=0.1, lip=0.006, hole=None, smooth=40):
+    """
+    A sheet bent round an upright cylinder, with a folded edge. `hole` is (radius, height): a round one in
+    the middle of the front, as seen from straight ahead.
+    """
+    bm = bmesh.new()
+    ch = Charts(bm)
+    o = ch.page()
+    spot = {}
+
+    def vert(s, z, r=R):
+        v = bm.verts.new(on(r, s / R, z))
+        k = 1 + (R - r)
+        spot[v] = o + Vector((s, z)) if r == R else o + Vector((mid[0] + (s - mid[0]) * k, mid[1] + (z - mid[1]) * k))
+        return v
+    s0, s1 = a0 * R, a1 * R
+    mid = ((s0 + s1) / 2, (z0 + z1) / 2)
+    if hole:
+        hr, hz = hole
+        turns = sorted({TAU * i / 60 for i in range(60)} | {math.atan2(z - hz, s) % TAU for s in (s0, s1) for z in (z0, z1)})
+        rows = []
+        for t in turns:
+            c, d = math.cos(t), math.sin(t)
+            far = min((s1 if c > 0 else s0) / c if abs(c) > 1e-6 else 1e9, ((z1 if d > 0 else z0) - hz) / d if abs(d) > 1e-6 else 1e9)
+            near = Vector((math.asin(c * hr / R) * R, hz + d * hr))
+            end = Vector((c * far, hz + d * far))
+            row = [near.lerp(end, k / 5) for k in range(6)]
+            rows.append([vert(q.x, q.y) for q in row] + [vert(end.x, end.y, R - lip)])
+        rows.append(rows[0])
+    else:
+        n, m = max(1, math.ceil((s1 - s0) / step)), max(1, math.ceil((z1 - z0) / 0.5))
+        at = [(s0 + (s1 - s0) * i / n, 1) for i in range(n + 1)]
+        rows = []
+        for i in range(-1, n + 2):
+            s = at[min(max(i, 0), n)][0]
+            edge = i in (-1, n + 1)
+            row = [vert(s, z0, R - lip)] + [vert(s, z0 + (z1 - z0) * j / m, R - lip if edge else R) for j in range(m + 1)] + [vert(s, z1, R - lip)]
+            rows.append(row)
+    for p, q in zip(rows, rows[1:]):
+        for i in range(len(p) - 1):
+            vs = (p[i], q[i], q[i + 1], p[i + 1])
+            if len({tuple(round(x, 5) for x in v.co) for v in vs}) < 3:
+                continue
+            f = bm.faces.new(vs)
+            ch.lay(f, spot)
+            f.normal_update()
+            c = f.calc_center_median()
+            if f.normal.dot(Vector((c.x, c.y, 0))) < -1e-6:
+                f.normal_flip()
+    return new_object(name, bm, mat, smooth)
+
+
+def arc(R, a0, a1, step=0.09, out=0.0):
+    """A Line along the front of an upright cylinder, for sweep()."""
+    n = max(1, math.ceil((a1 - a0) * R / step))
+    return Line([on(R, a0 + (a1 - a0) * i / n, 0, out)[:2] for i in range(n + 1)], 9)

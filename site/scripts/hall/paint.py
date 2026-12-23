@@ -72,11 +72,13 @@ class Nodes:
         return n.outputs[0]
 
 
-def paint(name, color, rough=0.5, metal=0.0, art=None, tile=0.6, spin=(0, 0, 0), wear=0.0, bare='#8d8579', grime=0.55, vary=0.07, dust=0.12, coat=0.0, glow=0.0, clay=None, brushed=False, grain=7, relief=None):
+def paint(name, color, rough=0.5, metal=0.0, art=None, tile=0.6, spin=(0, 0, 0), wear=0.0, bare='#8d8579', grime=0.55, vary=0.07, dust=0.12, coat=0.0, glow=0.0, clay=None, brushed=False, grain=7, relief=None, picture=None, dirt=None, bricks=None, powder=None):
     """
     `color` tints `art` where there is some. `wear` rubs the paint off the edges down to `bare`;
     `grime` darkens the corners dirt collects in; `dust` greys what faces up; `vary` mottles it all,
     in patches as fine as `grain`. `relief` is a tiling height picture laid out by the surface's own UVs.
+    `picture` is painted once across the thing by its own UVs; `dirt` is what gathers in the corners, if it is not soot.
+    `bricks` is how many go across the thing's own UVs, and up them; `powder` is the colour of its dust.
     """
     if name in ALL:
         return ALL[name]
@@ -86,7 +88,7 @@ def paint(name, color, rough=0.5, metal=0.0, art=None, tile=0.6, spin=(0, 0, 0),
     t.nodes.clear()
     N = Nodes(t)
     geo = N.new('ShaderNodeNewGeometry')
-    base = lin(color)
+    base, dirt_co = lin(color), dirt
     m['base'], m['rough'], m['metal'] = base, rough, metal
     if art:
         mp = N.new('ShaderNodeMapping')
@@ -96,6 +98,24 @@ def paint(name, color, rough=0.5, metal=0.0, art=None, tile=0.6, spin=(0, 0, 0),
         tex = N.new('ShaderNodeTexImage', projection='BOX', projection_blend=0.15, image=image(art))
         N.link(mp.outputs[0], tex.inputs['Vector'])
         flat = N.mix(1.0, tex.outputs['Color'], base, 'MULTIPLY')
+    elif picture:
+        uv = N.new('ShaderNodeUVMap', uv_map='UVMap')
+        tex = N.new('ShaderNodeTexImage', image=image(picture), extension='EXTEND')
+        N.link(uv.outputs[0], tex.inputs['Vector'])
+        flat = N.mix(1.0, tex.outputs['Color'], base, 'MULTIPLY')
+    elif bricks:
+        uv = N.new('ShaderNodeUVMap', uv_map='UVMap')
+        tex = N.new('ShaderNodeTexBrick', offset=0.5)
+        size = N.new('ShaderNodeMapping')
+        N.link(uv.outputs[0], size.inputs['Vector'])
+        size.inputs['Scale'].default_value = (bricks[0], bricks[1], 1)
+        N.link(size.outputs[0], tex.inputs['Vector'])
+        for i, v in {'Scale': 1, 'Brick Width': 1, 'Row Height': 1, 'Mortar Size': 0.045, 'Mortar Smooth': 0.3, 'Bias': 0}.items():
+            tex.inputs[i].default_value = v
+        tex.inputs['Color1'].default_value = (*(x * 0.72 for x in base), 1)
+        tex.inputs['Color2'].default_value = (*(x * 1.2 for x in base), 1)
+        tex.inputs['Mortar'].default_value = (*(x * 0.22 for x in base), 1)
+        flat = tex.outputs['Color']
     else:
         flat = base
 
@@ -107,7 +127,7 @@ def paint(name, color, rough=0.5, metal=0.0, art=None, tile=0.6, spin=(0, 0, 0),
     if brushed:
         st = N.new('ShaderNodeMapping')
         N.link(geo.outputs['Position'], st.inputs['Vector'])
-        st.inputs['Scale'].default_value = (4, 4, 90)
+        st.inputs['Scale'].default_value = brushed if isinstance(brushed, tuple) else (4, 4, 90)
         N.link(st.outputs[0], noise.inputs['Vector'])
     spread = N.math('SUBTRACT', noise.outputs[0], 0.5)
     shade = N.math('ADD', 1.0, N.math('MULTIPLY', spread, vary * 4))
@@ -118,13 +138,13 @@ def paint(name, color, rough=0.5, metal=0.0, art=None, tile=0.6, spin=(0, 0, 0),
     ao.inputs['Distance'].default_value = 0.07
     if grime:
         dirt = N.math('MULTIPLY', N.math('SUBTRACT', 1.0, N.ramp(ao.outputs['AO'], 0.25, 0.95)), grime)
-        c = N.mix(dirt, c, tuple(x * 0.16 + y for x, y in zip(base, (0.010, 0.007, 0.004))))
+        c = N.mix(dirt, c, lin(dirt_co) if dirt_co else tuple(x * 0.16 + y for x, y in zip(base, (0.010, 0.007, 0.004))))
         r = N.math('ADD', r, N.math('MULTIPLY', dirt, 0.3), clamp=True)
     if dust:
         up = N.new('ShaderNodeSeparateXYZ')
         N.link(geo.outputs['Normal'], up.inputs[0])
         d = N.math('MULTIPLY', N.math('MULTIPLY', N.ramp(up.outputs[2], 0.75, 1.0), N.ramp(noise.outputs[0], 0.35, 0.75)), dust)
-        c = N.mix(d, c, (0.42, 0.35, 0.27))
+        c = N.mix(d, c, lin(powder) if powder else (0.42, 0.35, 0.27))
         r = N.math('ADD', r, N.math('MULTIPLY', d, 0.5), clamp=True)
     if wear:
         bv = N.new('ShaderNodeBevel', samples=6)
@@ -166,7 +186,7 @@ def paint(name, color, rough=0.5, metal=0.0, art=None, tile=0.6, spin=(0, 0, 0),
         cl.inputs[1].default_value = glow
     else:
         cl = N.new('ShaderNodeBsdfDiffuse', name='clay')
-        N.put(cl.inputs[0], flat if art else (*(lin(clay) if clay else (0.55, 0.52, 0.48) if metal > 0.5 else base), 1))
+        N.put(cl.inputs[0], flat if art or picture else (*(lin(clay) if clay else (0.55, 0.52, 0.48) if metal > 0.5 else base), 1))
     col = N.new('ShaderNodeEmission', name='color')
     N.put(col.inputs[0], c)
     wide = N.new('ShaderNodeAmbientOcclusion', samples=16)

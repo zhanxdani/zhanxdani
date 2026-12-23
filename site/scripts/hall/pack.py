@@ -37,6 +37,9 @@ GLTF = shlex.split(os.environ.get('GLTF', 'npx @gltf-transform/cli'))
 GREY = np.array([0.35, 0.5, 0.15], np.float32)
 # how many of the corners may stay at the least, and how far the rest may move, as a share of the size of its mesh
 KEEP, SLIP = 0.4, 0.0004
+# in how many bits a corner is written down: 13 over the eight metres of the hall are a millimetre, and what is
+# read off a picture is at most a quarter of a pixel out
+BITS = {'hall': (13, 13), 'front': (13, 12)}
 # which pictures of light there are of what
 LIGHTS = {'room': ('lamps', 'own', 'sky'), 'props': ('lamps', 'own', 'sky'), 'kitchen': ('lamps', 'core', 'sky')}
 
@@ -84,6 +87,38 @@ def grow(rgb, on, n=3):
     return rgb, on
 
 
+def shut(openness, lights):
+    """
+    Where one thing covers another: the wall behind a flange, the plank under a pot. No light gets there (but for the
+    grain of the bake) and nobody can look there, but packed pictures are made of squares of four by four, and if one
+    lies half under an edge, its black comes out on the other side. Such places are left out, and get what their
+    neighbours have. Lines a pixel wide stay: they are what makes a corner look like one.
+    """
+    dark = openness < 0.03
+    for a in lights:
+        a = a[..., :3].max(-1)
+        dark &= (a if a.shape == dark.shape else a.repeat(2, 0).repeat(2, 1)) < 0.04
+    whole = dark & np.roll(dark, -1, 0) & np.roll(dark, -1, 1) & np.roll(dark, (-1, -1), (0, 1))
+    off = whole | np.roll(whole, 1, 0) | np.roll(whole, 1, 1) | np.roll(whole, (1, 1), (0, 1))
+    # the edge itself lies half under, too: whoever comes to fill the place would take the darkness from there
+    for _ in range(2):
+        off |= (np.roll(off, 1, 0) | np.roll(off, -1, 0) | np.roll(off, 1, 1) | np.roll(off, -1, 1)) & (openness < 0.6)
+    return off
+
+
+def seen(a, group):
+    """Where a picture of the hall has something to show: on the islands, and not where they are covered. Only what stands in the room is known that well."""
+    on = a[..., 3] > 0
+    if group in ('props', 'kitchen'):
+        off = shut(load(f'orm-{group}')[..., 0], [load(f'{kind}-{group}') for kind in LIGHTS[group]])
+        on &= ~(smaller(off) if off.shape[0] > on.shape[0] else off)
+    return on
+
+
+def smaller(mask):
+    return half(mask[..., None].astype(np.float32))[..., 0] > 0.9
+
+
 def srgb(x):
     x = np.clip(x, 0, 1)
     return np.where(x <= 0.0031308, x * 12.92, 1.055 * np.power(np.maximum(x, 1e-8), 1 / 2.4) - 0.055)
@@ -96,7 +131,7 @@ def byte(x, dither=0.0):
     return (np.clip(x, 0, 1) * 255 + 0.5).astype(np.uint8)
 
 
-def ktx(img, name, colour, q=110):
+def ktx(img, name, colour, q):
     """ETC1S: small to send, and it stays packed on the graphics card. A fourth channel is packed by itself: it may hold something else."""
     png = os.path.join(WORK, f'{name}.png')
     Image.fromarray(img).save(png, compress_level=1)
@@ -132,7 +167,7 @@ def light(notes, groups=None):
         for kind in LIGHTS[group]:
             t = time.time()
             a = load(f'{kind}-{"shell" if group == "room" else group}')
-            on = a[..., 3] > 0
+            on = seen(a, group)
             c = np.minimum(a[..., :3], 40)
             c = calm(c, on)
             c = fill(*grow(c, on))
@@ -145,14 +180,14 @@ def light(notes, groups=None):
             if kind == 'lamps':
                 img = srgb(c / top)
                 if group == 'room':
-                    webp(byte(img, 1.0), 'lamps-room', 92)
+                    webp(byte(img, 1.0), 'lamps-room', 85)
                 else:
-                    ktx(byte(img), f'lamps-{group}', True, 128)
+                    ktx(byte(img), f'lamps-{group}', True, 90)
             else:
                 g = np.sqrt(np.clip(lum / top, 0, 1))[..., None]
                 if g.shape[0] > 1024:
                     g = half(g)
-                webp(byte(g, 1.0)[..., 0], f'{kind}-{group}', 90)
+                webp(byte(g, 1.0)[..., 0], f'{kind}-{group}', 80)
             print(f'PACK   {kind} {group}: up to {top:.2f}, {time.time() - t:.1f}s')
     # the hue of the lamps that have a grey picture
     for kind, names in (('own', ('shell', 'props')), ('core', ('kitchen',))):
@@ -166,15 +201,15 @@ def light(notes, groups=None):
 def color(notes, groups=None):
     for group in groups or ('props', 'kitchen', 'floor'):
         a = load(f'color-{group}')
-        on = a[..., 3] > 0
-        ktx(byte(srgb(fill(*grow(a[..., :3], on)))), group, True)
+        on = seen(a, group)
+        ktx(byte(srgb(fill(*grow(a[..., :3], on)))), group, True, 55)
         a = load(f'orm-{group}')
-        on = a[..., 3] > 0
+        on = seen(a, group)
         # occlusion was found by chance too: its grain would show in every reflection, and weigh as much as all the rest
         a[..., 0] = calm(np.repeat(a[..., :1], 3, 2), on)[..., 0]
         a = fill(*grow(a[..., :3], on))
         # how polished a thing is changes less from place to place than its colour
-        ktx(byte(half(a) if a.shape[0] > 1024 else a), f'{group}-orm', False)
+        ktx(byte(half(a) if a.shape[0] > 1024 else a), f'{group}-orm', False, 40)
 
 
 def probe(notes, places=None):
@@ -190,7 +225,7 @@ def probe(notes, places=None):
             # what falls on a wall from this picture, on average: reflections are dimmed where less light than that arrives
             w = np.cos((np.arange(a.shape[0]) + 0.5) / a.shape[0] * np.pi - np.pi / 2)[:, None]
             notes[f'probe-{where}-{kind}-mean'] = round(float(((a @ GREY) * w).sum() / (w.sum() * a.shape[1])), 4)
-            webp(byte(srgb(a / top)), f'probe-{where}-{kind}', 90)
+            webp(byte(srgb(a / top)), f'probe-{where}-{kind}', 78)
 
 
 def poster(notes):
@@ -203,7 +238,7 @@ def poster(notes):
     for words, font, size, up, ink in (('SHOW ME RAIN', 'Righteous', 0.082, 0.40, '#d9453a'), ('ETL that survives bad weather APIs', 'VT323', 0.044, 0.325, '#4a3a2a')):
         f = ImageFont.truetype(os.path.join(public, 'fonts', f'{font}.ttf'), round(size * metre))
         d.text((img.width / 2, img.height / 2 - up * metre), words, fill=ink, font=f, anchor='mm')
-    webp(np.asarray(img), 'poster', 88)
+    webp(np.asarray(img), 'poster', 78)
 
 
 def glb(notes, name='hall'):
@@ -211,8 +246,8 @@ def glb(notes, name='hall'):
     subprocess.run([*GLTF, 'weld', a, b], check=True, stdout=subprocess.DEVNULL)
     # corners that nobody would miss go: none of the rest may move by more than SLIP of its mesh's size, some 2 mm
     subprocess.run([*GLTF, 'simplify', b, b, '--ratio', str(KEEP), '--error', str(SLIP)], check=True, stdout=subprocess.DEVNULL)
-    # the room's walls set the scale for everything in it: 14 bits over eight metres is half a millimetre
-    subprocess.run([*GLTF, 'meshopt', b, out, '--level', 'high', '--quantize-position', '14', '--quantize-texcoord', '14', '--quantize-normal', '8', '--quantize-generic', '10'], check=True, stdout=subprocess.DEVNULL)
+    place, picture = map(str, BITS[name])
+    subprocess.run([*GLTF, 'meshopt', b, out, '--level', 'high', '--quantize-position', place, '--quantize-texcoord', picture, '--quantize-normal', '8', '--quantize-generic', '10'], check=True, stdout=subprocess.DEVNULL)
     print(f'PACK {os.path.getsize(a) / 1024:.0f} KB of meshes became:')
     say(out)
 
@@ -237,20 +272,20 @@ def front(notes, only=None):
         glb(notes, 'front')
     if 'light' in todo:
         lamps, sky = load('front-lamps'), load('front-sky')
-        on = lamps[..., 3] > 0
+        on = (lamps[..., 3] > 0) & ~smaller(shut(load('front-mask')[..., 0], (lamps, sky)))
         c = fill(*grow(calm(np.minimum(lamps[..., :3], 30), on), on))
         v = fill(*grow(calm(sky[..., :3], on), on)) @ GREY
         top = float(np.percentile((c @ GREY)[on], 99.0)) * 1.1
         mine['lamps'], mine['sky'] = round(top, 4), 1.0
-        ktx(byte(np.dstack([srgb(c / top), np.sqrt(np.clip(v, 0, 1))])), 'light', True, 140)
+        ktx(byte(np.dstack([srgb(c / top), np.sqrt(np.clip(v, 0, 1))])), 'light', True, 80)
         print(f'PACK   lamps up to {top:.2f}, sky {v[on].mean():.2f} on average')
     if 'mask' in todo:
         a = load('front-mask')
-        on = a[..., 3] > 0
+        on = (a[..., 3] > 0) & ~shut(a[..., 0], (load('front-lamps'), load('front-sky')))
         a = fill(*grow(calm(a[..., :3], on), on))
         # it was painted twice as fine as it is sent: nobody can tell the two apart, and it is a quarter of the size
         a = a.reshape(a.shape[0] // 2, 2, a.shape[1] // 2, 2, -1).mean((1, 3))
-        ktx(byte(np.dstack([a[..., :1]] * 3 + [a[..., 1:2]])), 'mask', False, 90)
+        ktx(byte(np.dstack([a[..., :1]] * 3 + [a[..., 1:2]])), 'mask', False, 60)
     if 'ground' in todo:
         a = load('front-ground')
         c = calm(a[..., :3], a[..., 3] > 0)

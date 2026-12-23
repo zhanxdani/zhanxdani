@@ -347,7 +347,7 @@ def walls(M):
             top = lambda q: under(q if s < 0 else -q) + 0.01
             quad = [(u1, lo), (v1, lo), (v1, top(v1)), (u1, top(u1))]
             holes = [[(c + math.cos(TAU * i / 32) * (PORT + 0.012), SILL + math.sin(TAU * i / 32) * (PORT + 0.012)) for i in range(32)][::-1] for c in PORTS if s < 0 and u < c < v]
-            P.add(plate('sheet', quad, 0.02, M['cream'], 0.004, holes, seg=1), (s * (WALL + 0.004), 0, 0), (0, 0, s * math.pi / 2))
+            P.add(plate('sheet', quad, 0.02, M['wall'], 0.004, holes, seg=1), (s * (WALL + 0.004), 0, 0), (0, 0, s * math.pi / 2))
         for q in joints[1:-1]:
             u1 = q if s < 0 else -q
             P.add(plate('batten', [(u1 - 0.018, lo), (u1 + 0.018, lo), (u1 + 0.018, under(q)), (u1 - 0.018, under(q))], 0.012, M['chrome'], 0.004, seg=1), (s * (WALL + 0.014), 0, 0), (0, 0, s * math.pi / 2), fine=0.6)

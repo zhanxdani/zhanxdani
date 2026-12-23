@@ -8,7 +8,7 @@ import { powerAt } from '../lib/power';
 import { play } from '../audio/sound';
 import { person, sceneText } from '../content';
 import { AtomSign } from './AtomSign';
-import { Label } from './common';
+import { Label } from './Label';
 import { usePicture } from './materials';
 import { signLines } from './signLines';
 

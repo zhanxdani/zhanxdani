@@ -1,5 +1,5 @@
 import { useFrame } from '@react-three/fiber';
-import { Text, useTexture } from '@react-three/drei';
+import { useTexture } from '@react-three/drei';
 import { useMemo, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { HOUSE_PIZZA } from '../content';
@@ -9,6 +9,7 @@ import { useStore } from '../state/store';
 import { play } from '../audio/sound';
 import { day } from './daylight';
 import { poolTexture } from './fx';
+import { NEW_CORNER } from './hall/flag';
 import { pizzaShape } from './pizza';
 import type { ThreeElements } from '@react-three/fiber';
 
@@ -126,18 +127,6 @@ export function Hoverable({ hid: id, onActivate, children, disabled, glow, ...re
   );
 }
 
-/** 3D text with the self-hosted fonts. */
-export function Label({
-  children, font = 'righteous', size = 0.3, color = P.cream, ...rest
-}: { children: string; font?: 'righteous' | 'vt323' | 'monoton'; size?: number; color?: string } & Omit<ThreeElements['mesh'], 'children'>) {
-  const file = font === 'vt323' ? '/fonts/VT323.ttf' : font === 'monoton' ? '/fonts/Monoton.ttf' : '/fonts/Righteous.ttf';
-  return (
-    <Text font={file} fontSize={size} color={color} anchorX="center" anchorY="middle" {...(rest as object)}>
-      {children}
-    </Text>
-  );
-}
-
 /** Rounded box helper (drei's RoundedBox is heavier than needed everywhere). */
 export function Box({ size, color, metalness = 0.1, roughness = 0.7, ...rest }: { size: [number, number, number]; color: string; metalness?: number; roughness?: number } & ThreeElements['mesh']) {
   return (
@@ -228,8 +217,11 @@ const setupPizza = (t: THREE.Texture | THREE.Texture[]) => {
   }
 };
 
+/** The house's own pizza. In the rebuilt hall nothing shows it larger than its small picture is (scripts/hall/pack.py small). */
+const HOUSE = NEW_CORNER ? HOUSE_PIZZA.replace('/art/', '/art/small/') : HOUSE_PIZZA;
+
 /** A pizza with a puffed rim. `art` is a square top-down painting of a whole pizza, laid over it from above. */
-export function Pizza({ radius = 0.26, art = HOUSE_PIZZA }: { radius?: number; art?: string }) {
+export function Pizza({ radius = 0.26, art = HOUSE }: { radius?: number; art?: string }) {
   const top = useTexture(art, setupPizza);
   return (
     <mesh geometry={pizzaShape(radius)}>

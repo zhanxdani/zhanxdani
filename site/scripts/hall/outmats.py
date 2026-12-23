@@ -40,7 +40,8 @@ def mats():
     coat('brass', '#c79a4b', 0.26, 1, grime=0.6, dust=0.15)
     coat('copper', '#b5683c', 0.34, 1, grime=0.8, dust=0.15)
     coat('rusty', '#6d4027', 0.86, 0.1, grime=0.6)
-    # the house
+    # the house: the low sun stands square on its west wall, and anything lighter than this burns out there
+    coat('wall', '#ab9c78', 0.46, wear=0.7, rust=0.8)
     coat('roofing', '#587f76', 0.55, 0.15, wear=0.55, rust=1, dust=0.6)
     coat('tar', '#2b2724', 0.92, dust=0.6)
     coat('soffit', '#d8cba9', 0.6, grime=0.7, dust=0)
@@ -70,7 +71,7 @@ def mats():
     coat('roadgreen', '#2f5f3a', 0.45, wear=0.7, rust=0.8)
     # the car: the site gives its paint another colour when it has been earned
     coat('carpaint', '#a81d18', 0.2, 0.0, wear=0.15, rust=0.2, grime=0.5, dust=0.12)
-    coat('carcream', '#e6d9bb', 0.32, wear=0.1, grime=0.5, dust=0.25)
+    coat('carcream', '#c2b393', 0.36, wear=0.1, grime=0.5, dust=0.25)
     coat('carhide', '#7c1c17', 0.55, grime=0.6, dust=0.15)
     coat('whitewall', '#e6dfd0', 0.7, grime=0.6, dust=0.2)
     # what shines: the site gives each its own light

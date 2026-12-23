@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { P } from '../lib/palette';
 import { useMat } from './materials';
 import { person, sceneText } from '../content';
-import { Label, Lamp } from './common';
+import { Lamp } from './common';
+import { Label } from './Label';
 import { halves } from './signLines';
 
 /**

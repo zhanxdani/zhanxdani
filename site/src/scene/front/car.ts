@@ -3,24 +3,26 @@ import { person } from '../../content';
 import { P } from '../../lib/palette';
 import { textPlate } from '../../lib/textures';
 import { clearGlass } from './glass';
-import { outdoors, type Baked } from './light';
+import { outdoors, paintNumber, type Baked } from './light';
 import type { Place } from './load';
 
 type Loose = { shape: THREE.BufferGeometry; lies: THREE.Matrix4; stands: THREE.Matrix4 };
 
 /** Half the way between the axles, half the track, and how high the hubs are. */
 const AXLE = 1.38, TRACK = 0.7, HUB = 0.33;
-/** The carton on the bonnet: its middle. */
-const CARTON = { x: 1.32, y: 0.955 };
+/** The carton on the bonnet: its middle, and the paints of the cardboard and of what is in it. */
+const CARTON = { x: 1.32, y: 0.955, paints: ['kraft', 'stone2', 'mustard', 'red'].map(paintNumber) };
 
 /**
  * The light was baked with the carton shut, so it is dark in there. Whatever looks toward the middle of it
- * is only seen once the lid is up: it takes the light of the place where the lid lay.
+ * is only seen once the lid is up: it takes the light of the place where the lid lay. The bonnet under it looks
+ * that way too, and is left alone.
  */
 function daylightInside(shape: THREE.BufferGeometry, lies: THREE.Matrix4, middle: THREE.Vector3, [u, v]: number[]) {
-  const at = shape.getAttribute('position'), looks = shape.getAttribute('normal'), baked = shape.getAttribute('baked');
+  const at = shape.getAttribute('position'), looks = shape.getAttribute('normal'), baked = shape.getAttribute('baked'), part = shape.getAttribute('part');
   const p = new THREE.Vector3(), n = new THREE.Vector3();
   for (let i = 0; i < at.count; i++) {
+    if (!CARTON.paints.includes(Math.round(part.getX(i) * 64))) continue;
     p.fromBufferAttribute(at, i).applyMatrix4(lies).sub(middle);
     if (Math.abs(p.x) > 0.256 || Math.abs(p.z) > 0.256 || Math.abs(p.y) > 0.06) continue;
     n.fromBufferAttribute(looks, i).transformDirection(lies);

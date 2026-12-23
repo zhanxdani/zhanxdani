@@ -30,10 +30,13 @@ import { day } from './daylight';
 import { SUN_AZIMUTH, Z } from './layout';
 import { ZonePanels } from '../ui/panels/ZonePanels';
 
-/** The rebuilt diner brings its own models and loaders, the first one its own pictures: only the one that is asked for is fetched. */
-const Hall = lazy(() => import('./hall/Hall').then((m) => ({ default: m.Hall })));
-const Front = lazy(() => import('./front/Front').then((m) => ({ default: m.Front })));
-const OldDiner = lazy(() => import('./OldDiner').then((m) => ({ default: m.OldDiner })));
+/**
+ * The rebuilt diner brings its own models and loaders, the first one its own pictures: only the one that
+ * is asked for is fetched, and at once, not when the scene gets to it.
+ */
+const inside = NEW_CORNER ? import('./NewDiner').then((m) => ({ default: m.NewDiner })) : import('./OldDiner').then((m) => ({ default: m.OldDiner }));
+inside.catch(() => { /* said again to whoever draws it */ });
+const Inside = lazy(() => inside);
 
 const HOT = [new THREE.Vector3(Z.menu.x, 2.9, Z.menu.z), new THREE.Vector3(Z.reactor.x, 1.25, Z.reactor.z + 0.9)];
 const tmp = new THREE.Vector3();
@@ -85,7 +88,7 @@ export function Pizzeria() {
       <Daylight />
       <Ground />
       <Building />
-      {NEW_CORNER ? <><Front /><Hall /></> : <OldDiner />}
+      <Inside />
       <HoloPizza />
       <Patrons />
       <Walker />

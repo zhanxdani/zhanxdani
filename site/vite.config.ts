@@ -42,6 +42,8 @@ export default defineConfig({
     target: 'es2020',
     chunkSizeWarningLimit: 1400,
     rolldownOptions: {
+      // an effect that is not used, and that does not say of itself that it can be left out: 50 KB
+      treeshake: { moduleSideEffects: [{ test: /node_modules[\\/]n8ao[\\/]/, sideEffects: false }] },
       output: {
         codeSplitting: {
           // A group takes in everything its modules import unless told not to, and the 3D group
@@ -50,9 +52,10 @@ export default defineConfig({
           includeDependenciesRecursively: false,
           groups: [
             { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom|cookie|set-cookie-parser|zustand|use-sync-external-store)[\\/]/, priority: 30 },
-            // three's own loaders stay out of it: only the rebuilt corner of the hall uses them.
-            // @babel holds a helper of theirs: outside, it lands in one of the scene's parts, and the two wait for each other
-            { name: 'r3f', test: /node_modules[\\/](?!three[\\/]examples[\\/]jsm[\\/](?:loaders|libs)[\\/])(three|@react-three|@babel|postprocessing|troika[^\\/]*|three-stdlib|maath|n8ao|bidi-js|webgl-sdf-generator|its-fine|react-reconciler|suspend-react|react-use-measure)[\\/]/, priority: 20 },
+            // Not everything 3D is wanted at once, so some of it stays outside: three's own loaders belong to
+            // the rebuilt hall, and the text library (troika, with drei's Text) to the first one.
+            // @babel holds a helper of theirs: outside, it lands in one of the scene's parts, and the two wait for each other.
+            { name: 'r3f', test: /node_modules[\\/](?!three[\\/]examples[\\/]jsm[\\/](?:loaders|libs)[\\/]|@react-three[\\/]drei[\\/]core[\\/]Text\.js)(three|@react-three|@babel|postprocessing|three-stdlib|maath|its-fine|react-reconciler|suspend-react|react-use-measure)[\\/]/, priority: 20 },
           ],
         },
       },

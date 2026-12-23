@@ -330,8 +330,10 @@ export function makePane() {
         vec3 see = normalize( vPos - cameraPosition ), n = normalize( vNor );
         if ( dot( see, n ) > 0.0 ) n = - n;
         float f = 0.04 + 0.96 * pow( 1.0 - max( 0.0, dot( - see, n ) ), 5.0 );
+        // the room was photographed from close under a lamp: from the window its glare would be several times too large
+        vec3 room = min( hallMirror( vPos, reflect( see, n ), 0.6, 1.0, 1.0 ), vec3( 1.0, 0.75, 0.45 ) );
         // both faces of the glass send some back
-        gl_FragColor = vec4( hallMirror( vPos, reflect( see, n ), 0.6, 1.0, 1.0 ) * min( 1.0, 2.0 * f ) + uSky * 0.004, min( 1.0, f + 0.05 ) );
+        gl_FragColor = vec4( room * min( 1.0, 2.0 * f ) + uSky * 0.004, min( 1.0, f + 0.05 ) );
       }`,
     transparent: true,
     premultipliedAlpha: true,

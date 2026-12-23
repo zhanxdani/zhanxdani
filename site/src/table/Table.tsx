@@ -171,7 +171,7 @@ export default function Table({ active = true, diner = 'none', onDiner }: Props)
     ...products.map((p, i) => ({ id: p.id, label: p.name, x: 120 + i * STEP, y: BOX_Y, w: BOX, h: BOX, box: true })),
     { id: 'menu', label: 'Stack', x: 120, y: LOW_Y, w: 440, h: 520 },
     { id: 'check', label: 'How I work with AI', x: 620, y: LOW_Y, w: 420, h: 560 },
-    { id: 'receipt', label: 'Experience', x: 1100, y: LOW_Y, w: 420, h: 670 },
+    { id: 'receipt', label: 'Experience', x: 1100, y: LOW_Y, w: 420, h: 696 },
     { id: 'datalab', label: 'Data Lab', x: 1580, y: LOW_Y, w: 440, h: 460 },
     { id: 'napkin', label: 'Contact', x: 2080, y: LOW_Y, w: 380, h: 380 },
   ], []);

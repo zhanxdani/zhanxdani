@@ -379,7 +379,7 @@ and converted to WebP, except the product screenshots in `shots/`. No stock imag
 | `sand.webp`, `floor.webp`, `wood.webp` | desert sand and the dirt lot, diner floor and back wall | Figma AI image generation |
 | `billboard.webp` | roadside billboard | Figma AI image generation |
 | `tourricon.webp`, `fit-fresh.webp`, `mobile-jarvis.webp`, `jpass.webp`, `lefiria.webp` | product posters: pizza boxes, kiosk lightboxes, Menu panel, `/cv` for a product without a screenshot | Figma AI image generation |
-| `shots/*.webp` | `/cv` | screenshots of the products themselves, December 2026 (the Mobile Jarvis inbox is filled with invented tasks) |
+| `shots/*.webp` | `/cv` | screenshots of the products themselves, December 2026 (Mobile Jarvis and Fit-Fresh are filled with invented data) |
 | `pizza-*.webp` | painted tops of the pizzas under the cloches | Higgsfield |
 | `rain.webp`, `postcard.webp`, `wallpaper.webp` | Data Lab poster, framed postcard, diner wallpaper | Higgsfield |
 | `testcard.webp` | idle picture on the About television | Higgsfield |

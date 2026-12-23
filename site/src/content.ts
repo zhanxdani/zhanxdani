@@ -124,6 +124,8 @@ const productsDefault: Product[] = [
     proud:
       'Caught a bug only iPhones could see: WebKit cancels a navigation that starts while the app boots. Every Mini App change is now also checked in WebKit.',
     stack: ['TypeScript', 'React', 'Telegram Mini Apps', 'Playwright'],
+    shot: '/art/shots/fit-fresh.webp',
+    shotAlt: 'Two Fit-Fresh screens in Russian, with demo data: the week of workouts on the home screen, and a weight chart on the progress screen.',
     toppings: ['Telegram', 'React', 'WebKit'],
   },
   {
@@ -136,7 +138,7 @@ const productsDefault: Product[] = [
     blurb:
       'An inbox for thoughts and tasks: ideas sent from Telegram land with a Claude agent on my Mac.',
     role: 'Solo developer. Built for my own daily use.',
-    proud: 'A task I tick gets done without me: the agent works through the inbox on its own and sends the report back.',
+    proud: 'Claude sorts the inbox and does the tasks I tick; the report lands back in the inbox.',
     stack: ['TypeScript', 'Telegram Mini Apps', 'Claude Code'],
     shot: '/art/shots/mobile-jarvis.webp',
     shotAlt: 'The Mobile Jarvis inbox with example tasks; one is marked "Claude\'s on it".',
@@ -284,7 +286,7 @@ const dataScienceRaw = pick('dataScience', {
     {
       name: 'Water Pollution Risk Explorer',
       url: 'https://github.com/zhanxdani/Bachelour-Project-App_3.0.',
-      text: 'My bachelor thesis in progress: pollution risk for the rivers Bečva (Czechia) and Chu (Kyrgyzstan), in Python and GIS. Water levels are real; nitrates are synthetic for now.',
+      text: 'The app from my bachelor thesis: pollution risk for the rivers Bečva (Czechia) and Chu (Kyrgyzstan), in Python and GIS. It runs on real water levels and demo nitrate values.',
       tools: ['Python', 'GIS', 'Machine learning'],
     },
   ],
@@ -352,9 +354,9 @@ export const experience: Job[] = pick('experience', [
 ]);
 
 export const education = pick('education', [
-  { school: 'Czech University of Life Sciences Prague', note: 'Data Science, Faculty of Environmental Sciences (bachelor\'s)', period: '2024 – 2027 (expected)' },
+  { school: 'Czech University of Life Sciences Prague', note: 'Data Science, Faculty of Environmental Sciences (bachelor\'s)', period: 'Graduated' },
   { school: 'Brno University of Technology', note: 'Information technology', period: '2022 – 2024' },
-  { school: 'Kyrgyz-Russian Slavic University, Bishkek', note: 'Organization management', period: '2020 – 2025' },
+  { school: 'Kyrgyz-Russian Slavic University, Bishkek', note: 'Organization management (bachelor\'s)', period: '2020 – 2025' },
 ]);
 
 export const zones = [

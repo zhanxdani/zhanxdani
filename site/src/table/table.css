@@ -133,7 +133,7 @@
 .check-total b { color: #d9453a; }
 
 /* ---------- receipt ---------- */
-.receipt { width: 420px; height: 670px; padding: 26px 28px 30px; background: #fffaf0; box-shadow: 0 10px 22px rgba(70,30,8,0.3); rotate: 1deg; font-size: 13.5px;
+.receipt { width: 420px; min-height: 696px; padding: 26px 28px 30px; background: #fffaf0; box-shadow: 0 10px 22px rgba(70,30,8,0.3); rotate: 1deg; font-size: 13.5px;
   -webkit-mask: radial-gradient(circle at 8px 100%, transparent 7px, #000 7.5px) -8px 0 / 16px 100%; mask: radial-gradient(circle at 8px 100%, transparent 7px, #000 7.5px) -8px 0 / 16px 100%; }
 .receipt h3 { margin: 0; text-align: center; font: 400 26px/1 'Righteous', sans-serif; }
 .receipt-sub { margin: 8px 0 12px; padding-bottom: 8px; text-align: center; letter-spacing: 3px; text-transform: uppercase; font-size: 12px; border-bottom: 2px dashed #2a1a0c; }

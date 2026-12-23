@@ -8,20 +8,8 @@ import { powerAt } from '../lib/power';
 import { MAT } from './materials';
 import { Ground } from './Ground';
 import { Building } from './Building';
-import { AtomSign } from './AtomSign';
-import { MarqueeSign } from './MarqueeSign';
-import { Billboard } from './Billboard';
-import { Signpost } from './Signpost';
-import { MenuKiosk } from './zones/MenuKiosk';
-import { ReactorOven } from './zones/ReactorOven';
-import { RobotChef } from './zones/RobotChef';
 import { Patrons } from './zones/Patrons';
-import { Jukebox } from './zones/Jukebox';
-import { DataLab } from './zones/DataLab';
 import { NEW_CORNER } from './hall/flag';
-import { TvAbout } from './zones/TvAbout';
-import { DeliveryCar } from './zones/DeliveryCar';
-import { Props } from './Props';
 import { Walker } from './walk/Walker';
 import { Driver } from './drive/Driver';
 import { Cat } from '../easter/Cat';
@@ -42,8 +30,10 @@ import { day } from './daylight';
 import { SUN_AZIMUTH, Z } from './layout';
 import { ZonePanels } from '../ui/panels/ZonePanels';
 
-/** The rebuilt corner brings its own model and loaders: they are fetched only when it is asked for. */
+/** The rebuilt diner brings its own models and loaders, the first one its own pictures: only the one that is asked for is fetched. */
 const Hall = lazy(() => import('./hall/Hall').then((m) => ({ default: m.Hall })));
+const Front = lazy(() => import('./front/Front').then((m) => ({ default: m.Front })));
+const OldDiner = lazy(() => import('./OldDiner').then((m) => ({ default: m.OldDiner })));
 
 const HOT = [new THREE.Vector3(Z.menu.x, 2.9, Z.menu.z), new THREE.Vector3(Z.reactor.x, 1.25, Z.reactor.z + 0.9)];
 const tmp = new THREE.Vector3();
@@ -95,26 +85,16 @@ export function Pizzeria() {
       <Daylight />
       <Ground />
       <Building />
-      <AtomSign />
-      <MarqueeSign />
-      <Billboard />
-      <Signpost />
-      <MenuKiosk />
+      {NEW_CORNER ? <><Front /><Hall /></> : <OldDiner />}
       <HoloPizza />
-      <ReactorOven />
-      <RobotChef />
       <Patrons />
-      {NEW_CORNER ? <Hall /> : <><Jukebox /><DataLab /></>}
-      <TvAbout />
-      <DeliveryCar />
-      <Props />
       <Walker />
       <Driver />
       <Cat />
       <Ufo />
       <HiddenDuck />
       <DeliveryGame />
-      <Steam position={[-2.2, 1.08, 0.75]} />
+      <Steam position={NEW_CORNER ? [-1.3, 1.089, 0.64] : [-2.2, 1.08, 0.75]} />
       <FlyingScooter />
       <Tumbleweed />
       <PizzaRain />

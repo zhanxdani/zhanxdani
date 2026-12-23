@@ -4,6 +4,9 @@ import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { P } from '../../lib/palette';
 import { useStore } from '../../state/store';
+import { Cast } from '../cast';
+import { Mat } from '../game/parts';
+import { NEW_CORNER } from '../hall/flag';
 import { TiledBox, useSheet } from '../materials';
 import { SPEED, clearance, floorY, indoors, input, nearZone, resolve, walker } from './walk';
 import { useLook } from './useLook';
@@ -29,33 +32,40 @@ export function blob() {
   return new THREE.CanvasTexture(c);
 }
 
+/** The insulated pizza bag: padded by a picture, or where the courier is cast in one piece by the shader. */
+const Bag = NEW_CORNER
+  ? () => <mesh position={[0, 1.2, -0.3]}><boxGeometry args={[0.4, 0.4, 0.2]} /><meshStandardMaterial color="#e9a40c" roughness={0.6} userData={{ weave: 'quilt' }} /></mesh>
+  : () => {
+    const bag = useSheet('bag', 1, 1, false);
+    return <TiledBox castShadow position={[0, 1.2, -0.3]} size={[0.4, 0.4, 0.2]} tile={0.4}><meshStandardMaterial map={bag} bumpMap={bag} bumpScale={1.2} roughness={0.6} /></TiledBox>;
+  };
+
 /**
  * The courier: an atomic-age delivery rider in a jumpsuit and a bubble helmet, pizza bag on
  * the back. Built facing +z; the limbs hang from pivots so the walk cycle is four rotations.
  */
 function Courier({ legL, legR, armL, armR, body }: Record<'legL' | 'legR' | 'armL' | 'armR' | 'body', React.RefObject<THREE.Group | null>>) {
   const emblem = useTexture('/art/emblem.webp');
-  const cloth = useSheet('cloth', 3, 2), bag = useSheet('bag', 1, 1, false);
-  const suit = { color: P.tomato, roughness: 0.72, map: cloth, bumpMap: cloth, bumpScale: 1 };
+  const suit = <Mat c={P.tomato} r={0.72} t="cloth" />;
   const trim = { color: P.cream, roughness: 0.5 };
   const limb = (ref: React.RefObject<THREE.Group | null>, x: number) => (
-    <group ref={ref} position={[x, 0.86, 0]}>
-      <mesh castShadow position={[0, -0.36, 0]}><capsuleGeometry args={[0.088, 0.5, 6, 12]} /><meshStandardMaterial {...suit} /></mesh>
+    <group ref={ref} position={[x, 0.86, 0]} userData={{ joint: true }}>
+      <mesh castShadow position={[0, -0.36, 0]}><capsuleGeometry args={[0.088, 0.5, 6, 12]} />{suit}</mesh>
       <mesh castShadow position={[0, -0.78, 0.045]}><boxGeometry args={[0.16, 0.13, 0.29]} /><meshStandardMaterial {...trim} /></mesh>
     </group>
   );
   const arm = (ref: React.RefObject<THREE.Group | null>, x: number) => (
-    <group ref={ref} position={[x, 1.4, 0]} rotation={[0, 0, x > 0 ? 0.1 : -0.1]}>
-      <mesh castShadow position={[0, -0.25, 0]}><capsuleGeometry args={[0.066, 0.36, 6, 10]} /><meshStandardMaterial {...suit} /></mesh>
+    <group ref={ref} position={[x, 1.4, 0]} rotation={[0, 0, x > 0 ? 0.1 : -0.1]} userData={{ joint: true }}>
+      <mesh castShadow position={[0, -0.25, 0]}><capsuleGeometry args={[0.066, 0.36, 6, 10]} />{suit}</mesh>
       <mesh castShadow position={[0, -0.54, 0]}><sphereGeometry args={[0.082, 12, 10]} /><meshStandardMaterial {...trim} /></mesh>
     </group>
   );
   return (
-    <group ref={body}>
+    <group ref={body}><Cast>
       {limb(legL, 0.115)}
       {limb(legR, -0.115)}
       {/* jumpsuit, belt and buckle, the house emblem on the chest */}
-      <mesh castShadow position={[0, 1.17, 0]}><capsuleGeometry args={[0.2, 0.34, 8, 16]} /><meshStandardMaterial {...suit} /></mesh>
+      <mesh castShadow position={[0, 1.17, 0]}><capsuleGeometry args={[0.2, 0.34, 8, 16]} />{suit}</mesh>
       <mesh position={[0, 0.93, 0]}><cylinderGeometry args={[0.205, 0.205, 0.07, 18]} /><meshStandardMaterial {...trim} /></mesh>
       <mesh position={[0, 0.93, 0.2]}><boxGeometry args={[0.09, 0.075, 0.03]} /><meshStandardMaterial color={P.brass} metalness={0.9} roughness={0.3} /></mesh>
       <mesh position={[0, 1.3, 0.202]}><circleGeometry args={[0.075, 24]} /><meshStandardMaterial map={emblem} transparent roughness={0.6} /></mesh>
@@ -68,11 +78,10 @@ function Courier({ legL, legR, armL, armR, body }: Record<'legL' | 'legR' | 'arm
       <mesh position={[0, 1.7, 0]} rotation={[0, Math.PI / 2, 0]}><torusGeometry args={[0.2165, 0.013, 6, 30, Math.PI]} /><meshStandardMaterial color={P.tomato} roughness={0.5} /></mesh>
       <mesh position={[0.13, 1.93, -0.04]} rotation={[0, 0, -0.25]}><cylinderGeometry args={[0.005, 0.007, 0.2, 6]} /><meshStandardMaterial color={P.chrome} metalness={0.9} roughness={0.3} /></mesh>
       <mesh position={[0.157, 2.03, -0.04]}><sphereGeometry args={[0.026, 10, 8]} /><meshStandardMaterial color={P.lampHot} emissive={P.lamp} emissiveIntensity={2.2} toneMapped={false} /></mesh>
-      {/* the insulated pizza bag */}
-      <TiledBox castShadow position={[0, 1.2, -0.3]} size={[0.4, 0.4, 0.2]} tile={0.4}><meshStandardMaterial map={bag} bumpMap={bag} bumpScale={1.2} roughness={0.6} /></TiledBox>
+      <Bag />
       <mesh position={[0, 1.2, -0.402]} rotation={[0, Math.PI, 0]}><circleGeometry args={[0.13, 28]} /><meshStandardMaterial map={emblem} transparent roughness={0.6} /></mesh>
       <mesh position={[0, 1.405, -0.3]}><boxGeometry args={[0.41, 0.02, 0.21]} /><meshStandardMaterial color={P.tomato} roughness={0.6} /></mesh>
-    </group>
+    </Cast></group>
   );
 }
 

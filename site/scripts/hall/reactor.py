@@ -7,7 +7,7 @@ and the needles, lowers the rods, and writes the two texts it owns: the warning 
 import math
 import os
 from mathutils import Matrix, Vector
-from kit import (TAU, Prop, arc, ball, box, curved, cyl, gem, lathe, loft, on, picture, plate, roll, rrect, sector, sheet, spline, studs, sweep, text, torus, tube, web, wrap)
+from kit import (TAU, Prop, arc, ball, box, curved, gem, lathe, on, plate, roll, sector, sheet, spline, studs, sweep, text, torus, tube, web, wrap)
 from paint import WORK, paint, deg
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -26,8 +26,8 @@ def mats(M):
         copper=paint('copper', '#c9713f', rough=0.3, metal=1, vary=0.17, grain=4, dust=0, grime=0.9, clay='#8a4a2c', dirt='#4d7364'),
         copperband=paint('copperband', '#d98a56', rough=0.24, metal=1, vary=0.1, dust=0, grime=0.8, clay='#8a4a2c', dirt='#3f4a3a'),
         iron=paint('iron', '#3a3733', rough=0.55, metal=1, vary=0.12, dust=0.25, grime=0.7, clay='#2e2b28'),
-        firebrick=paint('firebrick', '#b98a62', rough=0.95, vary=0.1, dust=0, grime=0.7, bricks=(15, 11)),
-        hearth=paint('hearth', '#b9a68c', rough=0.9, vary=0.14, dust=0, grime=0.5),
+        firebrick=paint('firebrick', '#8a6446', rough=0.95, vary=0.1, dust=0, grime=0.7, bricks=(15, 11)),
+        hearth=paint('hearth', '#988670', rough=0.9, vary=0.14, dust=0, grime=0.5),
         porcelain=paint('porcelain', '#e9dcc4', rough=0.18, dust=0, grime=0.8, coat=0.5),
         hazard=paint('hazard', '#ffffff', rough=0.5, picture=os.path.join(WORK, 'hazard.png'), grime=0.8, dust=0.2, vary=0.06),
         core=paint('core', '#5cff7a', glow=3.0),
@@ -134,12 +134,12 @@ def mouth(P, M):
     # the core: a crystal in three brass orbits, between two porcelain insulators
     C = Vector((0, -0.24, 1.315))
     P.add(gem('live_core', 0.135, M['core'], 1), C, layer='live_core')
-    for i in range(3):
-        P.add(torus('orbit', 0.232, 0.0072, M['brass'], 32, 5), C, (math.radians(62), 0, i * TAU / 6 + 0.35), fine=0.7)
+    G = P.limb('live_orbit', C)
     for i in range(3):
         a, t = i * TAU / 6 + 0.35, 0.9 + i * 2.1
+        G.add(torus('orbit', 0.232, 0.0072, M['brass'], 32, 5), (0, 0, 0), (math.radians(62), 0, a), fine=0.7)
         p = Matrix.Rotation(a, 3, 'Z') @ Matrix.Rotation(math.radians(62), 3, 'X') @ Vector((math.cos(t) * 0.232, math.sin(t) * 0.232, 0))
-        P.add(ball('electron', 0.021, M['core'], 10, 6), C + p, layer='live_electrons')
+        G.add(ball('electron', 0.021, M['core'], 10, 6), p, layer='live_electrons')
     for up, turn in ((0.232, 0), (-0.232, math.pi)):
         ribs = [(0.0, 0.0), (0.016, 0.002), (0.02, 0.012)]
         for i in range(4):

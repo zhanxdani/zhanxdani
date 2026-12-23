@@ -7,7 +7,7 @@ import math
 import os
 import random
 from mathutils import Matrix, Vector
-from kit import (TAU, Prop, ball, box, cyl, lathe, lens, loft, merge, picture, plate, pour, rrect, sheet, spline, studs, sweep, text, torus, tube, web, wrap, Line)
+from kit import TAU, Prop, ball, box, lathe, loft, merge, picture, plate, rrect, sheet, spline, studs, text, tube, web, wrap
 from paint import WORK, paint, deg
 from shell import FLOOR, PORTS, X0, ZB, lamp_light
 
@@ -175,7 +175,6 @@ def pizza_box(P, M, at, turn, top, w, d):
 def jar(P, M, at, kind, r, h):
     P.add(lathe(kind, [(r - 0.006, 0.001), (r, 0.010), (r, h - 0.036), (r - 0.006, h - 0.020), (r - 0.012, h - 0.014)], M[kind], 18, 50), at)
     P.add(lathe('lid', [(r - 0.007, h - 0.018), (r - 0.007, h - 0.002), (r - 0.010, h), (0, h)], M['chrome'], 18), at, fine=0.7)
-    w = r * 1.25
     tag = wrap('tag', r + 0.0006, h * 0.30, M['paperwhite'], 6, 1.15, -0.2)
     P.add(tag, (at[0], at[1], at[2] + h * 0.28))
 
@@ -285,7 +284,7 @@ def postcard(M):
     w, h = 0.86, 0.65
     P.add(plate('frame', rrect(w + 0.13, h + 0.13, 0.012, 1), 0.030, M['gilt'], 0.006, [rrect(w + 0.055, h + 0.055, 0.004, 1)]), (0, -0.034, 0))
     P.add(plate('mount', rrect(w + 0.06, h + 0.06, 0.004, 1), 0.004, M['mat_board'], 0, [rrect(w - 0.004, h - 0.004, 0.002, 1)]), (0, -0.018, 0), fine=0.5)
-    P.add(picture('card', w, h, M['postcard']), (0, -0.0135, 0), fine=1.45)
+    P.add(picture('card', w, h, M['postcard']), (0, -0.0135, 0), fine=1.1)
 
 
 def sconce(M):

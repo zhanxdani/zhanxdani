@@ -39,7 +39,7 @@ def build(M):
 def case(P, M):
     w, h = 1.10, 0.86
     P.add(loft('case', [(-0.285, w - 0.075, h - 0.075, 0.07), (-0.330, w - 0.066, h - 0.066, 0.075), (-0.342, w - 0.050, h - 0.050, 0.083), (-0.345, w - 0.026, h - 0.026, 0.093), (-0.337, w - 0.008, h - 0.008, 0.10), (-0.318, w, h, 0.104),
-                       (0.23, w, h, 0.104), (0.262, w - 0.03, h - 0.03, 0.094)], M['walnut'], 5, (False, True)), (0, 0, MID), fine=0.9)
+                       (0.23, w, h, 0.104), (0.262, w - 0.03, h - 0.03, 0.094)], M['walnut'], 5, (False, True)), (0, 0, MID), fine=0.75)
     # the tube looks out of a cream mask with a gilt lip
     tx, tz = TUBE
     hole = [(x + tx, z + tz - MID) for x, z in rrect(0.745, 0.580, 0.115, 7)]

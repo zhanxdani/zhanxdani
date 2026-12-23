@@ -1,140 +1,169 @@
 import * as THREE from 'three';
-import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
-import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { lightByBake, makePane, setMirror, topOf, type Lit } from './light';
+import { fuelRods } from '../../content';
+import { fetchParts } from '../ktx';
+import { hang } from './hang';
+import { PLACES, lightByBake, makeGlass, makeLit, makeMirror, makeNotice } from './light';
 import { photograph } from './mirror';
-import { makeReadings, makeScope, makeTerminal } from './screens';
-
-const DIR = '/hall/';
+import { makeNotices, makeReadings, makeScope, makeTelevision, makeTerminal } from './screens';
 
 /** Where the recorder's pen touches the paper: how far along it, and from where to where it can go across. */
 type Pen = { along: number; from: number; to: number };
 
 /**
  * Lays the recorder's paper out in metres. The mesh only knows which row is which; the shader that
- * rules and inks it wants to know how far each one is from the slot the paper comes out of.
+ * rules and inks it wants to know how far each one is from the slot the paper comes out of. Packing
+ * may have left a row only one of its ends: where the other would be is read off that edge.
  */
 function rule(paper: THREE.Mesh, pen: THREE.Object3D): Pen & { size: THREE.Vector2 } {
   const pos = paper.geometry.getAttribute('position'), uv = paper.geometry.getAttribute('uv');
-  type Row = { v: number; s: number; ends: THREE.Vector3[] };
-  const rows = new Map<number, Row>();
   const rowOf = (i: number) => Math.round(uv.getY(i) * 1000);
+  const edges = [new Map<number, THREE.Vector3>(), new Map<number, THREE.Vector3>()], keys = new Set<number>();
   for (let i = 0; i < pos.count; i++) {
-    const k = rowOf(i), row = rows.get(k) ?? { v: uv.getY(i), s: 0, ends: [] };
-    rows.set(k, row);
     const side = uv.getX(i) < 0.01 ? 0 : uv.getX(i) > 0.99 ? 1 : -1;
-    if (side >= 0) row.ends[side] = new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(paper.matrixWorld);
+    keys.add(rowOf(i));
+    if (side >= 0) edges[side].set(rowOf(i), new THREE.Vector3().fromBufferAttribute(pos, i).applyMatrix4(paper.matrixWorld));
   }
-  const list = [...rows.values()].sort((a, b) => a.v - b.v);
+  const order = [...keys].sort((a, b) => a - b), sides = edges.map((e) => [...e].sort((a, b) => a[0] - b[0]));
+  const endAt = (side: number, k: number) => {
+    const edge = sides[side], i = Math.max(1, edge.findIndex(([at]) => at >= k)), [k0, a] = edge[i - 1], [k1, b] = edge[i];
+    return a.clone().lerp(b, THREE.MathUtils.clamp((k - k0) / (k1 - k0), 0, 1));
+  };
+  const list = order.map((k) => ({ k, s: 0, ends: [endAt(0, k), endAt(1, k)] }));
   const nib = pen.getWorldPosition(new THREE.Vector3());
   const line = new THREE.Line3(), near = new THREE.Vector3();
   let best = Infinity, along = 0;
   list.forEach((row, i) => {
     if (!i) return;
-    const last = list[i - 1], step = row.ends[0].distanceTo(last.ends[0]);
-    row.s = last.s + step;
+    const last = list[i - 1];
     line.start.lerpVectors(last.ends[0], last.ends[1], 0.5);
     line.end.lerpVectors(row.ends[0], row.ends[1], 0.5);
-    const k = line.closestPointToPointParameter(nib, true), d = line.at(k, near).distanceTo(nib);
-    if (d < best) { best = d; along = last.s + step * k; }
+    const step = line.distance();
+    row.s = last.s + step;
+    const t = line.closestPointToPointParameter(nib, true), d = line.at(t, near).distanceTo(nib);
+    if (d < best) { best = d; along = last.s + step * t; }
   });
-  const metres = new Float32Array(uv.count * 2);
-  for (let i = 0; i < uv.count; i++) { metres[i * 2] = uv.getX(i); metres[i * 2 + 1] = rows.get(rowOf(i))!.s; }
+  const far = new Map(list.map((row) => [row.k, row.s])), metres = new Float32Array(uv.count * 2);
+  for (let i = 0; i < uv.count; i++) { metres[i * 2] = uv.getX(i); metres[i * 2 + 1] = far.get(rowOf(i))!; }
   paper.geometry.setAttribute('uv', new THREE.BufferAttribute(metres, 2));
   const [a, b] = list[0].ends;
   return { along, from: a.z, to: b.z, size: new THREE.Vector2(a.distanceTo(b), list[list.length - 1].s) };
 }
 
+/** What hangs on hooks, in the order it was numbered in: see `moves` in scripts/hall/bake.py. */
+const MOVES = {
+  props: ['live_reel', 'live_reel2', 'live_disc', 'live_arm', 'live_pen', 'live_hour', 'live_minute', 'live_second'],
+  kitchen: [
+    'live_core', 'live_orbit', 'live_needle0', 'live_needle1', 'live_needle2', 'live_chef', 'live_lids', 'live_antenna',
+    'live_upper_l', 'live_upper_r', 'live_fore_l', 'live_fore_r', 'live_pin', 'live_channel', 'live_rod',
+  ],
+} as const;
+
 async function build(gl: THREE.WebGLRenderer) {
-  const packed = new KTX2Loader().detectSupport(gl);
-  const plain = new THREE.TextureLoader();
-  const sharp = Math.min(8, gl.capabilities.getMaxAnisotropy());
-
-  /** A compressed picture for the model's own layout. */
-  const ktx = async (name: string) => { const t = await packed.loadAsync(`${DIR}${name}.ktx2`); t.anisotropy = sharp; return t; };
-  /** A picture laid out like the model: from the top down. */
-  const webp = async (path: string, wrap: THREE.Wrapping = THREE.ClampToEdgeWrapping) => {
-    const t = await plain.loadAsync(path);
-    t.flipY = false;
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.anisotropy = sharp;
-    t.wrapS = t.wrapT = wrap;
-    return t;
-  };
-  /** Baked light changes slowly: it is never seen smaller than it is, and can do without the smaller copies. */
-  const light = async (name: string) => { const t = await webp(`${DIR}${name}.webp`); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.anisotropy = 1; return t; };
-  const grey = async (name: string) => { const t = await light(name); t.format = THREE.RedFormat; t.colorSpace = THREE.NoColorSpace; return t; };
-  const round = async (name: string) => {
-    const t = await plain.loadAsync(`${DIR}${name}.webp`);
-    t.mapping = THREE.EquirectangularReflectionMapping;
-    t.colorSpace = THREE.SRGBColorSpace;
-    return t;
-  };
-
-  const [gltf, props, propsOrm, floor, floorOrm, lampsProps, ownProps, skyProps, lampsRoom, ownRoom, skyRoom, near, far, tin, wood, paper, poster] = await Promise.all([
-    new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${DIR}hall.glb`),
-    ktx('props'), ktx('props-orm'), ktx('floor'), ktx('floor-orm'), ktx('lamps-props'), grey('own-props'), grey('sky-props'),
-    light('lamps-room'), grey('own-room'), grey('sky-room'), round('probe-lamps'), round('probe-sky'),
-    webp(`${DIR}tin.webp`, THREE.RepeatWrapping), webp('/art/wood.webp', THREE.RepeatWrapping), webp('/art/wallpaper.webp', THREE.MirroredRepeatWrapping), webp(`${DIR}poster.webp`),
-  ]);
-  packed.dispose();
+  const [gltf, inLab, inKitchen, forRoom, forProps, forKitchen, props, propsOrm, kitchen, kitchenOrm, floor, floorOrm, tin, wood, paper, laminate, poster] = await fetchParts(gl, '/hall/', ({ model, ktx, webp, light, grey, round }) => {
+    /** Takes the photograph that things near one place mirror. */
+    const mirrorOf = async (place: keyof typeof PLACES) => {
+      const [near, far] = await Promise.all([round(`probe-${place}-lamps`), round(`probe-${place}-sky`)]);
+      const mirror = makeMirror(photograph(gl, near, far), place);
+      near.dispose(); far.dispose();
+      return mirror;
+    };
+    return Promise.all([
+      model('hall'),
+      mirrorOf('lab'), mirrorOf('kitchen'),
+      Promise.all([light('lamps-room'), grey('own-room'), grey('sky-room')]),
+      Promise.all([ktx('lamps-props'), grey('own-props'), grey('sky-props')]),
+      Promise.all([ktx('lamps-kitchen'), grey('core-kitchen'), grey('sky-kitchen')]),
+      ktx('props'), ktx('props-orm'), ktx('kitchen'), ktx('kitchen-orm'), ktx('floor'), ktx('floor-orm'),
+      webp('tin', THREE.RepeatWrapping), webp('/art/wood.webp', THREE.RepeatWrapping), webp('/art/wallpaper.webp', THREE.MirroredRepeatWrapping),
+      webp('laminate', THREE.RepeatWrapping), webp('poster'),
+    ]);
+  });
   for (const t of [floor, floorOrm]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   tin.colorSpace = THREE.NoColorSpace;
 
-  setMirror(photograph(gl, near, far));
-  near.dispose(); far.dispose();
-
-  const room: Lit = { lamps: lampsRoom, own: ownRoom, sky: skyRoom, top: topOf('room') };
-  const things: Lit = { lamps: lampsProps, own: ownProps, sky: skyProps, top: topOf('props') };
+  const room = makeLit('room', inLab, forRoom), lab = makeLit('props', inLab, forProps), cook = makeLit('kitchen', inKitchen, forKitchen);
   const { scene } = gltf;
   scene.updateMatrixWorld(true);
+  const known = new Map<string, THREE.Mesh>();
   const part = (name: string) => {
-    const o = scene.getObjectByName(name);
+    const o = known.get(name) ?? scene.getObjectByName(name) as THREE.Mesh | undefined;
     if (!o) throw new Error(`hall: the model has no "${name}"`);
-    return o as THREE.Mesh;
+    known.set(name, o);
+    return o;
+  };
+  const rest = new Map<string, THREE.Quaternion>();
+  /** Turns a part from the way it stood in the model, about one of its own axes: x to its right, y up, z to its front. */
+  const turn = (name: string, axis: 'x' | 'y' | 'z', angle: number) => {
+    const o = part(name), stood = rest.get(name) ?? o.quaternion.clone();
+    rest.set(name, stood);
+    o.quaternion.copy(stood);
+    if (axis === 'y') o.rotateY(angle); else if (axis === 'z') o.rotateZ(angle); else o.rotateX(angle);
   };
 
-  const readings = makeReadings(), terminal = makeTerminal(), scope = makeScope();
+  const readings = makeReadings(), terminal = makeTerminal(), scope = makeScope(), television = makeTelevision(), notices = makeNotices();
   const pen = rule(part('live_paper'), part('live_pen'));
   const chart = { tSeries: { value: readings.tex }, uRun: { value: 0 }, uPen: { value: pen.along }, uPaper: { value: pen.size } };
 
   const surface = (p: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(p);
-  const skin = { map: props, roughnessMap: propsOrm, metalnessMap: propsOrm, roughness: 1, metalness: 1 };
+  const skin = (map: THREE.Texture, orm: THREE.Texture) => surface({ map, roughnessMap: orm, metalnessMap: orm, roughness: 1, metalness: 1 });
+  // what stands, what hangs and what there are several of are drawn in different ways: each has a copy of its own, or three.js would look for the right shader anew on every frame
+  const ofLab = () => lightByBake(skin(props, propsOrm), lab, { glows: true }), ofKitchen = () => lightByBake(skin(kitchen, kitchenOrm), cook, { glows: true });
   /** What each mesh is made of, and which of its layouts the baked light follows. */
   const dress: Record<string, [THREE.Material, string?]> = {
-    floor: [lightByBake(surface({ map: floor, roughnessMap: floorOrm, metalnessMap: floorOrm, roughness: 1, metalness: 1 }), room, { tiles: true }), 'uv1'],
+    floor: [lightByBake(skin(floor, floorOrm), room, { tiles: true }), 'uv1'],
     wood: [lightByBake(surface({ map: wood, color: '#c9a888', roughness: 0.42 }), room), 'uv1'],
     paper: [lightByBake(surface({ map: paper, roughness: 0.85 }), room), 'uv1'],
     ceiling: [lightByBake(surface({ color: '#e6dcc4', normalMap: tin, normalScale: new THREE.Vector2(1, -1), roughness: 0.42 }), room, { tin: true }), 'uv1'],
     trim: [lightByBake(surface({}), room, { painted: true }), 'uv'],
-    props: [lightByBake(surface(skin), things, { glows: true }), 'uv'],
-    poster: [lightByBake(surface({ map: poster, roughness: 0.75 }), things), 'uv1'],
-    live_paper: [lightByBake(surface({ roughness: 0.9, side: THREE.DoubleSide }), things, { chart }), 'uv1'],
+    props: [ofLab(), 'uv'],
+    props_moving: [ofLab(), 'uv'],
+    kitchen: [ofKitchen(), 'uv'],
+    kitchen_moving: [ofKitchen(), 'uv'],
+    'live_rod-mesh': [ofKitchen(), 'uv'],
+    top: [lightByBake(surface({ map: laminate, roughness: 0.34 }), cook), 'uv1'],
+    poster: [lightByBake(surface({ map: poster, roughness: 0.75 }), lab), 'uv1'],
+    live_paper: [lightByBake(surface({ roughness: 0.9, side: THREE.DoubleSide }), lab, { chart }), 'uv1'],
     live_term: [terminal.mat],
     live_scope: [scope.mat],
-    glass: [makePane()],
+    live_tube: [television.mat],
+    live_text: [makeNotice(notices.tex)],
+    live_jar: [makeGlass(inKitchen)],
+    glass: [makeGlass(inLab)],
   };
-  const moving = lightByBake(surface(skin), things);
 
-  scene.traverse((o) => {
-    const m = o as THREE.Mesh;
-    if (!m.isMesh) return;
-    const [material, layout] = dress[m.name] ?? [moving, 'uv'];
+  const meshes: THREE.Mesh[] = [];
+  scene.traverse((o) => { if ((o as THREE.Mesh).isMesh) meshes.push(o as THREE.Mesh); });
+  for (const m of meshes) {
+    if (!(m.name in dress)) throw new Error(`hall: nobody knows what "${m.name}" is made of`);
+    const [material, layout] = dress[m.name], g = m.geometry;
     m.material = material;
-    const g = m.geometry;
     if (layout) g.setAttribute('baked', g.getAttribute(layout));
     for (const [from, to] of [['_i', 'part'], ['_col', 'paint'], ['_rm', 'finish']]) {
       if (!g.hasAttribute(from)) continue;
       g.setAttribute(to, g.getAttribute(from));
       g.deleteAttribute(from);
     }
-    if (m.name in dress) { m.updateMatrix(); m.matrixAutoUpdate = false; }
-  });
+    m.updateMatrix();
+    m.matrixAutoUpdate = false;
+  }
+  for (const [set, hooks] of Object.entries(MOVES)) hang(part(`${set}_moving`), hooks.map(part));
+
+  // one fuel rod was modelled: there is one for every name on the board
+  const rod = part('live_rod-mesh'), rods = new THREE.InstancedMesh(rod.geometry, rod.material, fuelRods.length);
+  const stood = rod.matrixWorld.clone();
+  rods.frustumCulled = false;
+  scene.add(rods);
+  rod.removeFromParent();
+
+  // the cook's limbs go where he turns, and his forearms where his arms do
+  const chef = part('live_chef');
+  for (const name of ['live_lids', 'live_antenna', 'live_upper_l', 'live_upper_r', 'live_pin', 'live_jar']) chef.attach(part(name));
+  for (const side of ['l', 'r']) part(`live_upper_${side}`).attach(part(`live_fore_${side}`));
+
   // the roof and the outer walls already keep the sun off these
   for (const name of ['floor', 'ceiling', 'paper']) part(name).userData.noCast = true;
 
-  return { scene, part, readings, terminal, scope, chart, pen };
+  return { scene, part, turn, readings, terminal, scope, television, notices, chart, pen, rods: { mesh: rods, stood } };
 }
 
 export type HallParts = Awaited<ReturnType<typeof build>>;

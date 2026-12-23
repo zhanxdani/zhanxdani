@@ -2,44 +2,67 @@
 Turns the model into what the site loads. Each step leaves its result in .work/, so one can be redone
 without the others:
 
-    python bake.py mesh                 build, drop what is never seen, unwrap -> hall.blend
-    python bake.py color|orm            the atlas for the furniture
-    python bake.py floor                the tiling picture of the floor
-    python bake.py lamps|own|sky props|shell [samples]   light, for the furniture or for the room
-    python bake.py probe                what the room looks like from its middle, for reflections
-    python bake.py glb                  the meshes themselves
+    python bake.py mesh                      build, drop what is never seen, unwrap -> hall.blend
+    python bake.py color|orm SET             the atlas of a set of furniture: `props` or `kitchen`
+    python bake.py floor                     the tiling picture of the floor
+    python bake.py lamps|own|core|sky SET|shell [samples]    light, for the furniture or for the room
+    python bake.py probe lab|kitchen         what the room looks like from a place in it, for reflections
+    python bake.py glb                       the meshes themselves
 
 Then pack.py encodes the pictures and the meshes into public/hall/.
 """
-import json
 import math
 import os
-import random
 import sys
 import time
 import bpy
+import bmesh
 import numpy as np
-from mathutils import Vector
-from mathutils.bvhtree import BVHTree
+from mathutils import Matrix
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from kit import web  # noqa: E402
-from paint import WORK, lin  # noqa: E402
+from paint import WORK  # noqa: E402
 
 BLEND = os.path.join(WORK, 'hall.blend')
 ATLAS = 2048
 LIGHT = 1024
-PROBE = (1.7, 1.55, 0.1)        # where the room is photographed from: clear of the furniture
+# where the room is photographed from, clear of the furniture: things mirror the photograph taken nearest to them
+PROBES = {'lab': (1.7, 1.55, 0.1), 'kitchen': (-0.95, 1.62, 0.05)}
 
 ROOM = ('floor', 'wood', 'paper', 'ceiling', 'trim')
-# parts the site moves; the rest of the furniture is one mesh
-MOVING = ('live_reel', 'live_reel2', 'live_disc', 'live_arm', 'live_pen', 'live_hour', 'live_minute', 'live_second')
-SPINS = ('live_reel', 'live_disc', 'live_hour', 'live_minute', 'live_second')
-# parts with a picture of their own: they take light from the furniture's lightmap
-PICTURES = ('live_paper', 'poster')
-SCREENS = ('live_term', 'live_scope')
-# what shines, by the slot the site switches it with; 1 and 2 are the unlit parts of the two things one can click
-GLOW = {'lab': 1, 'jukebox': 2, 'live_arch': 3, 'live_glow': 4, 'live_keys': 5, 'live_lamps': 9, 'live_bulb': 21, 'live_strip': 22, 'live_ruby': 23, 'pendant': 24}
+# The furniture comes in two sets. Each has an atlas and pictures of light of its own, one mesh for what stands
+# still and one for what the site moves (`moves`, in the order the site numbers them by).
+SETS = {
+    'props': dict(
+        moves=('live_reel', 'live_reel2', 'live_disc', 'live_arm', 'live_pen', 'live_hour', 'live_minute', 'live_second'),
+        spins=('live_reel', 'live_disc', 'live_hour', 'live_minute', 'live_second'),
+        # parts with a picture of their own: they only take light from the atlas, and how much of it each gets
+        pictures={'live_paper': 0.22, 'poster': 0.22},
+        screens=('live_term', 'live_scope'),
+        # what shines, by the slot the site switches it with
+        glow={'live_arch': 3, 'live_glow': 4, 'live_keys': 5, 'live_lamps': 9, 'live_bulb': 21, 'live_strip': 22, 'live_ruby': 23, 'pendant': 24},
+        # how close one comes to what moves: 1 is as close as can be
+        near=0.85,
+        # the unlit parts of what one can click
+        touch={1: ('bench', 'terminal', 'keyboard', 'scope', 'recorder', 'desk-lamp', 'printout', 'manuals', 'mug'), 2: ('jukebox',)},
+    ),
+    'kitchen': dict(
+        moves=('live_core', 'live_orbit', 'live_needle0', 'live_needle1', 'live_needle2', 'live_chef', 'live_lids', 'live_antenna',
+               'live_upper_l', 'live_upper_r', 'live_fore_l', 'live_fore_r', 'live_pin', 'live_channel', 'live_rod'),
+        spins=('live_orbit', 'live_pin', 'live_channel'),
+        pictures={'top': 0.5},
+        screens=('live_tube', 'live_text', 'live_jar'),
+        glow={'live_core': 4, 'live_electrons': 30, 'live_crit': 5, 'live_jewels': 6, 'pendant': 10, 'live_brain': 13, 'live_eyes': 14, 'live_tip': 15,
+              'live_sconce': 16, 'live_shelf': 17, 'live_voice': 18, 'live_chest': 27},
+        near=0.62,
+        touch={1: ('reactor', 'rods'), 2: ('chef',), 3: ('tv',)},
+    ),
+}
+# moving things that are meshes of their own: the site hangs up as many rods as it needs, and the jar is of glass
+ALONE = ('live_rod',)
+# what is not to leave its shade behind on the things round it when it goes
+SHADELESS = ('live_core', 'live_orbit', 'live_needle0', 'live_needle1', 'live_needle2', 'live_pin', 'live_rod', 'live_upper_l', 'live_upper_r', 'live_fore_l', 'live_fore_r')
 
 
 def clean():
@@ -66,11 +89,38 @@ def join(name, obs):
     return ob
 
 
-def number(ob, i):
-    """What the site calls this part by, and how finely it is to be painted: kept on the mesh, so that joining does not lose them."""
+def number(ob, S):
+    """What the site calls each part by, and how finely it is to be painted: kept on the mesh, so that joining does not lose them."""
     me = ob.data
-    me.attributes.new('_I', 'FLOAT', 'POINT').data.foreach_set('value', np.full(len(me.vertices), float(i), np.float32))
+    touch = next((k for k, props in S['touch'].items() if ob.get('prop') in props), 0)
+    slot = S['glow'].get(ob.get('layer'))
+    mark = np.full(len(me.vertices), float(touch if slot is None else slot + int(ob.get('i', 0))), np.float32)
+    if ob.get('layer') == 'live_rod':
+        # it shines only in places, with the light of the core
+        for p in me.polygons:
+            if me.materials[p.material_index].name == 'core':
+                mark[list(p.vertices)] = S['glow']['live_electrons']
+    me.attributes.new('_I', 'FLOAT', 'POINT').data.foreach_set('value', mark)
     me.attributes.new('fine', 'FLOAT', 'FACE').data.foreach_set('value', np.full(len(me.polygons), float(ob.get('fine', 1)), np.float32))
+
+
+def pieces(me):
+    """The faces of a mesh, sorted into what hangs together."""
+    root = list(range(len(me.vertices)))
+
+    def find(a):
+        while root[a] != a:
+            root[a] = root[root[a]]
+            a = root[a]
+        return a
+    for p in me.polygons:
+        a = find(p.vertices[0])
+        for v in p.vertices[1:]:
+            root[find(v)] = a
+    out = {}
+    for p in me.polygons:
+        out.setdefault(find(p.vertices[0]), []).append(p.index)
+    return list(out.values())
 
 
 def flatten(ob, small=0.085):
@@ -85,271 +135,34 @@ def flatten(ob, small=0.085):
         me.attributes['fine'].data.foreach_set('value', np.full(len(me.polygons), 0.2, np.float32))
         return
     co = np.array([v.co for v in me.vertices])
-    if (co.max(0) - co.min(0)).max() > small:
-        return
-    n = np.array([p.normal for p in me.polygons])
-    a = np.array([p.area for p in me.polygons])
-    axes = np.vstack([np.eye(3), -np.eye(3)])
-    # the side most of what is left faces, now that the hidden faces are gone
-    ax = axes[np.argmax(((n @ axes.T).clip(0) * a[:, None]).sum(0))]
-    u = np.array([ax[1], ax[2], ax[0]])
-    v = np.cross(ax, u)
-    deep = (co @ ax).max() - co @ ax
-    q = np.stack([co @ u, co @ v], 1)
-    q -= (q.max(0) + q.min(0)) / 2
-    r = np.linalg.norm(q, axis=1, keepdims=True)
-    q += q / np.maximum(r, 1e-6) * deep[:, None]
+    way = np.array([p.normal for p in me.polygons])
+    area = np.array([p.area for p in me.polygons])
     uv = me.uv_layers.get('Atlas') or me.uv_layers.new(name='Atlas')
+    flat = np.empty(len(me.loops) * 2, np.float32)
+    uv.data.foreach_get('uv', flat)
+    flat = flat.reshape(-1, 2)
     vi = np.empty(len(me.loops), np.int32)
     me.loops.foreach_get('vertex_index', vi)
-    uv.data.foreach_set('uv', q[vi].astype(np.float32).ravel())
-    me.attributes.new('charted', 'INT', 'FACE').data.foreach_set('value', np.ones(len(me.polygons), np.int32))
-
-
-# ---- mesh
-def eyes():
-    """Where a camera may be: all over the free floor, and out on the street in front."""
-    pts = []
-    for x in (-3.4, -1.6, 0.0, 0.9, 1.7, 2.4, 3.0, 3.6):
-        for z in (-1.7, -1.2, -0.6, 0.1, 0.9, 1.7, 2.6):
-            for y in (0.45, 1.0, 1.55, 2.1, 2.8):
-                # not inside the counter, the bench or the machines along the back wall
-                if (x < 1.4 and 0.35 < z < 1.25 and y < 1.1) or (x > 3.1 and z < 0.5 and y < 1.7) or (z < -1.55 and y < 1.8) or (x < -1.3 and z < -0.6):
-                    continue
-                pts.append(web(x, y, z))
-    for x in (-2.5, 0.0, 2.5, 4.5):
-        for z in (4.5, 7.5, 11):
-            for y in (1.2, 2.4, 4.0):
-                pts.append(web(x, y, z))
-    # and round the back, looking in through the window
-    for x in (0.4, 2.1, 3.8):
-        for z in (-4.2, -6.5):
-            pts.append(web(x, 1.7, z))
-    return pts
-
-
-class Solid:
-    """Everything that can stand between an eye and a face, as one tree. The site's own outer walls count."""
-
-    def __init__(self):
-        vs = [web(x, y, z) for x in (-4.13, 4.13) for y, z in ((-0.1, -2.75), (-0.1, 2.83), (4.2, 2.83), (4.2, -2.75))]
-        # and the chrome that closes their front ends
-        vs += [web(x * s, y, 2.83) for s in (-1, 1) for x, y in ((4.1, -0.1), (4.34, -0.1), (4.34, 4.2), (4.1, 4.2))]
-        fs, n = [[4 * i + j for j in range(4)] for i in range(4)], 16
-        self.start = {}         # the number of each part's first face
-        self.labels = [(0, None)]
-        for o in bpy.data.objects:
-            if o.type != 'MESH' or o.get('layer') == 'glass':
-                continue
-            m = o.matrix_world
-            self.start[o.name] = len(fs)
-            self.labels.append((len(fs), None if o.get('layer') == 'standin' else f"{o.get('prop')}/{o.name.split('.')[0]}"))
-            vs += [m @ v.co for v in o.data.vertices]
-            fs += [[n + i for i in p.vertices] for p in o.data.polygons]
-            n += len(o.data.vertices)
-        self.vs, self.fs = vs, fs
-        self.tree = BVHTree.FromPolygons(vs, fs, epsilon=0)
-        self.ray_cast = self.tree.ray_cast
-
-    def looks(self, spots, n, seed):
-        """Rays from the eyes to places all over everything: small parts get more of them than their size would."""
-        rnd = np.random.default_rng(seed)
-        size = np.array([(self.vs[f[1]] - self.vs[f[0]]).cross(self.vs[f[2]] - self.vs[f[0]]).length for f in self.fs]) ** 0.5 + 1e-4
-        for i, k, a, b, c in zip(rnd.choice(len(self.fs), n, p=size / size.sum()), rnd.integers(0, len(spots), n), rnd.random(n), rnd.random(n), rnd.random(n)):
-            f = self.fs[i]
-            j = 1 + int(c * (len(f) - 2))
-            x, y, z = self.vs[f[0]], self.vs[f[j]], self.vs[f[j + 1]]
-            if a + b > 1:
-                a, b = 1 - a, 1 - b
-            eye = spots[k]
-            yield eye, (x + (y - x) * a + (z - x) * b - eye).normalized()
-
-    def glance(self, spots, n=1500000, near=1.0):
-        """For both sides of every face, how close an eye that happened to look at it was (0 when none did)."""
-        out = np.zeros((2, len(self.fs)), np.float32)
-        for eye, d in self.looks(spots, n, 5):
-            at, normal, i, far = self.ray_cast(eye, d)
-            if at is not None:
-                side = int(normal.dot(d) > 0)
-                out[side, i] = max(out[side, i], 1 / max(far, near))
-        return out
-
-    def of(self, ob, glanced):
-        """The part of `glanced` that is about one object's faces."""
-        k = self.start[ob.name]
-        return glanced[:, k:k + len(ob.data.polygons)].copy()
-
-
-def holes(before, spots, n=500000):
-    """
-    Looks at the finished meshes the way the site draws them, front sides only, and names every part through
-    which one sees what is behind it: a face was dropped that shows, or it faces the wrong way.
-    """
-    vs, fs, twins = [], [], set()
-    key = lambda c, n: (*(round(x, 4) for x in c), *(round(x) for x in n * 2))
-    for o in bpy.data.objects:
-        if o.type != 'MESH' or o.get('layer') == 'glass':
+    done = np.zeros(len(me.polygons), np.int32)
+    axes = np.vstack([np.eye(3), -np.eye(3)])
+    for faces in pieces(me):
+        ls = [l for f in faces for l in me.polygons[f].loop_indices]
+        c = co[vi[ls]]
+        if (c.max(0) - c.min(0)).max() > small:
             continue
-        m, r, k = o.matrix_world, o.matrix_world.to_3x3(), len(vs)
-        vs += [m @ v.co for v in o.data.vertices]
-        for p in o.data.polygons:
-            fs.append([k + i for i in p.vertices])
-            twins.add(key(m @ p.center, (r @ p.normal).normalized()))
-    tree = BVHTree.FromPolygons(vs, fs, epsilon=0)
-    starts = np.array([k for k, _ in before.labels])
-    found = {}
-    for eye, d in before.looks(spots, n, 9):
-        at, _, i, far = before.ray_cast(eye, d)
-        if at is None:
-            continue
-        name = before.labels[int(np.searchsorted(starts, i, 'right')) - 1][1]
-        if name is None:
-            continue
-        hit, normal, j, reach = tree.ray_cast(eye, d)
-        if hit is None or reach > far + 0.0015:
-            why = 'missing'
-        elif normal.dot(d) > 0.02 and key(sum((vs[q] for q in fs[j]), Vector()) / len(fs[j]), -normal) not in twins:
-            why = 'turned'
-        else:
-            continue
-        f = found.setdefault((name, why), [0, at])
-        f[0] += 1
-    print(f'BAKE looked {n} times, {sum(f[0] for f in found.values())} times through a hole')
-    for (name, why), (k, at) in sorted(found.items(), key=lambda x: -x[1][0])[:25]:
-        print(f'BAKE   {why} {name}: {k} times, first at x {at.x:.3f}, y {at.z:.3f}, z {-at.y:.3f}')
-
-
-def samples(me):
-    """
-    Where to look at each face from outside. The middle does for a small one. A large one may be covered
-    all over but for a rim, so it is looked at along its edges too, and at points spread over it.
-    """
-    me.calc_loop_triangles()
-    tris = {}
-    for t in me.loop_triangles:
-        tris.setdefault(t.polygon_index, []).append(t)
-    co = [v.co.copy() for v in me.vertices]
-    rnd = random.Random(3)
-    out = []
-    for p in me.polygons:
-        c = p.center.copy()
-        pts = [c]
-        if p.area > 0.0004:
-            pts += [c + (co[i] - c) * 0.86 for i in p.vertices]
-        if p.area > 0.004:
-            ring = [co[i] for i in p.vertices]
-            for u, v in zip(ring, ring[1:] + ring[:1]):
-                n = min(12, int((v - u).length / 0.12) + 1)
-                for k in range(n):
-                    e = u.lerp(v, (k + 0.5) / n)
-                    d = c - e
-                    pts.append(e + d * min(0.2, 0.012 / max(d.length, 1e-6)))
-            for t in tris[p.index]:
-                x, y, z = (co[i] for i in t.vertices)
-                for _ in range(min(16, int(t.area / 0.01) + 1)):
-                    r, q = rnd.random(), rnd.random()
-                    if r + q > 1:
-                        r, q = 1 - r, 1 - q
-                    pts.append(x + (y - x) * r + (z - x) * q)
-        out.append(pts)
-    return out
-
-
-def seen(ob, tree, spots, near=1.0):
-    """For every face, how close an eye that sees it can come (0 when none does)."""
-    out = np.zeros(len(ob.data.polygons), np.float32)
-    at = samples(ob.data)
-    for p in ob.data.polygons:
-        c, n = p.center, p.normal
-        front = sorted(((s - c).length, k) for k, s in enumerate(spots) if (s - c).dot(n) > 0.02)
-        for d, k in front:
-            s = spots[k]
-            hit = False
-            for q in at[p.index]:
-                a = q + n * 0.0006
-                v = s - a
-                if tree.ray_cast(a, v.normalized(), v.length)[0] is None:
-                    hit = True
-                    break
-            if hit:
-                out[p.index] = 1 / max(d, near)
-                break
-    return out
-
-
-def behind(ob, tree, spots):
-    """For every face, how much of its back somebody looks at. Blender draws that side too, the site does not."""
-    m, r = ob.matrix_world, ob.matrix_world.to_3x3()
-    out = np.zeros(len(ob.data.polygons))
-    at = samples(ob.data)
-    for p in ob.data.polygons:
-        n = (r @ p.normal).normalized()
-        c = m @ p.center
-        back = [s for s in spots if (s - c).dot(n) < -0.05 * (s - c).length]
-        hits = 0
-        for q in at[p.index]:
-            a = m @ q - n * 0.0006
-            for s in back:
-                v = s - a
-                if tree.ray_cast(a, v.normalized(), v.length)[0] is None:
-                    hits += 1
-                    break
-        out[p.index] = hits / len(at[p.index])
-    return out
-
-
-def orient(ob, tree, spots, glanced):
-    """
-    Turns a part whose faces point away from everyone, and gives a second side to what is looked at from both.
-    Returns how near one comes to each face, as far as the glances tell.
-    """
-    import bmesh
-    me = ob.data
-    front, back = tree.of(ob, glanced)
-    size = np.array([p.area for p in me.polygons]) * 1e4
-    b = behind(ob, tree, spots)
-    if (size * b).sum() >= 1:
-        me.flip_normals()
-        other = behind(ob, tree, spots)
-        if (size * other).sum() < (size * b).sum():
-            print(f"BAKE turned {ob.get('prop')}/{ob.name.split('.')[0]}: {(size * b).sum():.0f} cm2 was seen from behind, now {(size * other).sum():.0f}")
-            b, front, back = other, back, front
-        else:
-            me.flip_normals()
-    twice = np.nonzero((b > 0) | (back > 0))[0]
-    if not len(twice) or ob.get('layer') in MOVING + PICTURES + SCREENS:
-        return front
-    if size[twice].sum() > 20:
-        print(f"BAKE two sides for {ob.get('prop')}/{ob.name.split('.')[0]}: {len(twice)} faces, {size[twice].sum():.0f} cm2")
-    bm = bmesh.new()
-    bm.from_mesh(me)
-    bm.faces.ensure_lookup_table()
-    firsts = [bm.faces[i] for i in twice]
-    done = bmesh.ops.duplicate(bm, geom=firsts)
-    copies = [(done['face_map'][f], i) for f, i in zip(firsts, twice)]
-    # a hair behind the first ones: two faces in one place would keep the light off each other
-    for v in done['geom']:
-        if isinstance(v, bmesh.types.BMVert):
-            v.co -= sum((f.normal for f in v.link_faces), Vector()).normalized() * 0.0004
-    bmesh.ops.reverse_faces(bm, faces=[f for f, _ in copies])
-    bm.faces.index_update()
-    near = np.zeros(len(bm.faces), np.float32)
-    near[:len(front)] = front
-    for f, i in copies:
-        near[f.index] = back[i]
-    bm.to_mesh(me)
-    bm.free()
-    return near
-
-
-def drop(ob, keep):
-    import bmesh
-    bm = bmesh.new()
-    bm.from_mesh(ob.data)
-    bm.faces.ensure_lookup_table()
-    bmesh.ops.delete(bm, geom=[bm.faces[i] for i in np.nonzero(~keep)[0]], context='FACES')
-    bm.to_mesh(ob.data)
-    bm.free()
+        # the side most of what is left faces, now that the hidden faces are gone
+        ax = axes[np.argmax(((way[faces] @ axes.T).clip(0) * area[faces, None]).sum(0))]
+        u = np.array([ax[1], ax[2], ax[0]])
+        v = np.cross(ax, u)
+        deep = (c @ ax).max() - c @ ax
+        q = np.stack([c @ u, c @ v], 1)
+        q -= (q.max(0) + q.min(0)) / 2
+        r = np.linalg.norm(q, axis=1, keepdims=True)
+        flat[ls] = q + q / np.maximum(r, 1e-6) * deep[:, None]
+        done[faces] = 1
+    if done.any():
+        uv.data.foreach_set('uv', flat.ravel())
+        me.attributes.new('charted', 'INT', 'FACE').data.foreach_set('value', done)
 
 
 def unwrap(obs, layer, weigh, margin, angle=66, shape='CONCAVE'):
@@ -442,123 +255,178 @@ def fill(obs, layer):
     return a, area
 
 
+# ---- mesh
+def world_space(ob):
+    ob.data.transform(ob.matrix_world)
+    ob.matrix_world.identity()
+
+
+def trim_down(ob, near, shows, room=False):
+    """Leaves out the faces nobody sees, and notes how finely the others are to be painted. False when nothing is left."""
+    from sight import drop
+    if not near.any():
+        return False
+    drop(ob, near > 0)
+    me = ob.data
+    fine = np.empty(len(me.polygons), np.float32)
+    me.attributes['fine'].data.foreach_get('value', fine)
+    up = np.array([p.normal.z for p in me.polygons])
+    # what faces the floor is looked at the least
+    me.attributes['fine'].data.foreach_set('value', (fine * np.clip(near[near > 0] * 1.35, 0.42, 1.25) * shows[near > 0] * np.where(up < -0.6, 0.4, 1)).astype(np.float32))
+    if not room:
+        flatten(ob)
+    return True
+
+
+def keep_layouts(ob):
+    """Of the layouts a part was made with, only the atlas is kept, and the one its paint is laid out by, until that is baked."""
+    names = ('Atlas', 'UVMap') if any(m.get('laid') for m in ob.data.materials) else ('Atlas',)
+    for k in [l.name for l in ob.data.uv_layers if l.name not in names]:
+        ob.data.uv_layers.remove(ob.data.uv_layers[k])
+
+
+def weight(ob):
+    w = np.empty(len(ob.data.polygons), np.float32)
+    ob.data.attributes['fine'].data.foreach_get('value', w)
+    return w
+
+
 def mesh():
     clean()
     import hall
-    t0 = time.time()
+    from sight import Solid, eyes, face, holes, ring, study
+    t0 = t = time.time()
     hall.build()
     obs = [o for o in bpy.data.objects if o.type == 'MESH']
-    by = {}
+    # the second reel is the first one again, a little turned
+    twin = next(o for o in obs if o.get('layer') == 'live_reel2')
+    twin.name = 'live_reel2'
+    rooms = {k: [o for o in obs if o.get('layer') == k] for k in ROOM}
+    still, limbs, own = {k: [] for k in SETS}, {k: {} for k in SETS}, []
     for o in obs:
-        by.setdefault(o.get('layer'), []).append(o)
-    # number what shines, and what can be clicked
-    lab = {'bench', 'terminal', 'keyboard', 'scope', 'recorder', 'desk-lamp', 'printout', 'manuals', 'mug'}
-    for o in obs:
-        if o.data.users > 1:
+        ly = o.get('layer')
+        if o.data.users > 1 and o != twin:
             o.data = o.data.copy()
-        ly, pr = o.get('layer'), o.get('prop')
-        i = GLOW['lab'] if pr in lab else GLOW['jukebox'] if pr == 'jukebox' else 0
-        if ly in GLOW:
-            i = GLOW[ly] + int(o.get('i', 0))
-        number(o, i)
-    moving = [o for k in MOVING for o in by.get(k, [])]
-    pictures = [o for k in PICTURES for o in by[k]]
-    screens = [o for k in SCREENS for o in by[k]]
-    lit = [o for k in GLOW for o in by.get(k, [])]
-    tree = Solid()
-    print(f'BAKE built {time.time() - t0:.1f}s', len(obs), 'parts')
+        if ly in ROOM:
+            number(o, SETS['props'])
+            world_space(o)
+        if ly in ROOM + ('glass', 'standin') or o == twin:
+            continue
+        S = SETS[o['set']]
+        number(o, S)
+        limb = o.get('limb') or (ly if ly in S['moves'] else None)
+        if limb in S['moves']:
+            if 'pivot' not in o:
+                o['pivot'] = [x for row in o.matrix_world for x in row]
+            limbs[o['set']].setdefault(limb, []).append(o)
+        elif ly in S['pictures'] or ly in S['screens']:
+            own.append(o)
+        else:
+            still[o['set']].append(o)
+        world_space(o)
+    standins, panes = ([o for o in obs if o.get('layer') == k] for k in ('standin', 'glass'))
+    print(f'BAKE built {time.time() - t:.1f}s', len(obs), 'parts')
 
     # part by part: drop the faces nobody can see, note how close one can come to the rest
     t = time.time()
-    spots = eyes()
-    all_, left = 0, 0
-    gone = []
-    glanced = tree.glance(spots)
-    for o in moving:
-        orient(o, tree, spots, glanced)
-    for o in by['props'] + lit + by['trim']:
-        o.data.transform(o.matrix_world)
-        o.matrix_world.identity()
-        near = orient(o, tree, spots, glanced)
-        w = np.maximum(seen(o, tree, spots), near)
-        all_ += len(w)
-        if not w.any():
+    fixed = [o for k in SETS for o in still[k]] + rooms['trim']
+    solid = Solid(fixed + [o for k in ROOM if k != 'trim' for o in rooms[k]] + [o for o in own if o['layer'] != 'live_jar'] + standins, walls=True)
+    guests, staff = eyes(solid)
+    all_, gone = 0, []
+    for o, seen, rarely in zip(fixed, study(fixed, solid, guests, 1500000), study(fixed, solid, staff, 700000)):
+        all_ += len(o.data.polygons)
+        # what one only comes close to behind the counter can be painted more coarsely
+        seen = np.maximum(seen, rarely * np.array([0.6, 0.6, 1, 0.6, 0.6], np.float32)[:, None])
+        if not trim_down(o, *face(o, seen), o.get('layer') == 'trim'):
             gone.append(o)
-            continue
-        drop(o, w > 0)
-        left += len(o.data.polygons)
-        fine = o.data.attributes['fine']
-        f = np.empty(len(o.data.polygons), np.float32)
-        fine.data.foreach_get('value', f)
-        up = np.array([p.normal.z for p in o.data.polygons])
-        # what faces the floor is looked at the least
-        fine.data.foreach_set('value', (f * np.clip(w[w > 0] * 1.35, 0.42, 1.25) * np.where(up < -0.6, 0.4, 1)).astype(np.float32))
-        if o.get('layer') != 'trim':
-            flatten(o)
-    for o in gone:
-        for v in by.values():
-            if o in v:
-                v.remove(o)
-        if o in lit:
-            lit.remove(o)
-        bpy.data.objects.remove(o)
-    print(f'BAKE {all_} faces, {left} ever seen, {len(gone)} parts never ({time.time() - t:.1f}s)')
-    for o in moving:
-        flatten(o)
-    props = join('props', by['props'] + lit)
-    rooms = {k: join(k, by[k]) for k in ROOM}
-    glass = join('glass', by['glass'])
-    glass['layer'] = 'glass'
-    for o in moving + pictures + screens:
-        o.name = o.data.name = o['layer']
-        o['layer'] = 'live'
-    weigh = {}
-    for o in [props] + moving + [rooms['trim']]:
-        w = np.empty(len(o.data.polygons), np.float32)
-        o.data.attributes['fine'].data.foreach_get('value', w)
-        weigh[o.name] = w
-    # the pictures keep their own layout for what is drawn on them; the furniture's lightmap has a place for each
+    print(f'BAKE {all_} faces stand still, {sum(len(o.data.polygons) for o in fixed if o not in gone)} are ever seen, {len(gone)} parts never ({time.time() - t:.1f}s)')
+    t, all_, checks = time.time(), 0, []
+    for k in SETS:
+        for limb, parts in limbs[k].items():
+            alone, round_it = Solid(parts), ring(parts)
+            for o, seen in zip(parts, study(parts, alone, round_it, 40 * len(alone.fs) + 4000)):
+                all_ += len(o.data.polygons)
+                near, shows = face(o, seen)
+                if not trim_down(o, np.where(near > 0, SETS[k]['near'], 0), shows):
+                    gone.append(o)
+            checks.append((limb, alone, round_it, [o for o in parts if o not in gone]))
+    print(f'BAKE {all_} faces move, {sum(len(o.data.polygons) for c in checks for o in c[3])} are ever seen ({time.time() - t:.1f}s)')
+
+    # what takes the most room, in the atlas and in the file
+    for k in SETS:
+        room, tris = {}, {}
+        for o in [*still[k], *(o for limb in limbs[k].values() for o in limb)]:
+            if o not in gone:
+                a = np.array([(p.area, len(p.vertices) - 2) for p in o.data.polygons])
+                name = f"{o.get('prop')}/{o.name.split('.')[0]}"
+                room[name] = room.get(name, 0) + float((a[:, 0] * weight(o) ** 2).sum())
+                tris[o.get('prop')] = tris.get(o.get('prop'), 0) + int(a[:, 1].sum())
+        print(f'BAKE {k} needs {sum(room.values()):.1f} m2:', ', '.join(f'{n} {a:.2f}' for n, a in sorted(room.items(), key=lambda x: -x[1])[:40]))
+        print(f'BAKE {k} has {sum(tris.values())} triangles:', ', '.join(f'{n} {a}' for n, a in sorted(tris.items(), key=lambda x: -x[1])[:30]))
+
+    # one mesh to everything that is drawn at once
     t = time.time()
-    for o in pictures:
-        weigh[o.name] = np.full(len(o.data.polygons), 0.22)
-        o.data.uv_layers[0].name = 'UVMap'
-    group = [props] + [o for o in moving if o.name != 'live_reel2'] + pictures
-    for o in group:
-        if o not in pictures:
-            for l in [l.name for l in o.data.uv_layers if l.name != 'Atlas']:
-                o.data.uv_layers.remove(o.data.uv_layers[l])
-    unwrap(group, 'Atlas', weigh, 0.0011)
-    a, area = fill(group, 'Atlas')
-    print(f'BAKE atlas: {a:.0%} filled, {area:.1f} m2, about {math.sqrt(a / area) * ATLAS:.0f} px/m ({time.time() - t:.1f}s)')
+    for k in SETS:
+        parts = [o for o in still[k] if o not in gone]
+        for o in parts + [o for limb in limbs[k].values() for o in limb if o not in gone]:
+            keep_layouts(o)
+        still[k] = join(k, parts)
+        for limb, parts in limbs[k].items():
+            pivot = Matrix(np.array(parts[0]['pivot']).reshape(4, 4).tolist())
+            ob = join(limb, [o for o in parts if o not in gone])
+            ob.data.transform(pivot.inverted())
+            ob.matrix_world = pivot
+            limbs[k][limb] = ob
+    rooms = {k: join(k, [o for o in rooms[k] if o not in gone]) for k in ROOM}
+    join('glass', panes)['layer'] = 'glass'
+    apart = {}
+    for o in own:
+        apart.setdefault(o['layer'], []).append(o)
+    for name, parts in apart.items():
+        join(name, parts)['layer'] = 'screen'
+    for o in gone:
+        bpy.data.objects.remove(o)
+    twin.data = bpy.data.objects['live_reel'].data
+
+    for k, S in SETS.items():
+        pictures = [bpy.data.objects[p] for p in S['pictures']]
+        for o in pictures:
+            o.data.uv_layers[0].name = 'UVMap'
+        group = [still[k], *limbs[k].values(), *pictures]
+        weigh = {o.name: np.full(len(o.data.polygons), S['pictures'][o.name]) if o in pictures else weight(o) for o in group}
+        t = time.time()
+        unwrap(group, 'Atlas', weigh, 0.0011)
+        a, area = fill(group, 'Atlas')
+        print(f'BAKE atlas of {k}: {a:.0%} filled, {area:.1f} m2, about {math.sqrt(a / area) * ATLAS:.0f} px/m ({time.time() - t:.1f}s)')
 
     # the room: the ceiling and the far side of the hall can do with less
     t = time.time()
-    room = list(rooms.values())
-    for o in room:
-        k = {'ceiling': 0.35, 'wood': 0.8, 'trim': 0.62, 'floor': 1.3}.get(o.name, 1.0)
+    weigh = {}
+    for o in rooms.values():
+        k = {'ceiling': 0.35, 'wood': 0.8, 'floor': 1.3}.get(o.name, 1.0)
         w = np.full(len(o.data.polygons), k, np.float32)
+        if o.name == 'trim':
+            w *= 0.62
+            keep_layouts(o)
+            if 'Atlas' in o.data.uv_layers:
+                o.data.uv_layers['Atlas'].name = 'Light'
         for p in o.data.polygons:
             if o.name == 'wood' and p.normal.y > 0.5:        # the outside of the back wall
                 w[p.index] = 0.12
-            elif p.center.x < 0 and o.name != 'floor':
-                w[p.index] *= 0.7
         weigh[o.name] = w
-    for o in room:
-        if o.name == 'trim':
-            for l in [l.name for l in o.data.uv_layers if l.name != 'Atlas']:
-                o.data.uv_layers.remove(o.data.uv_layers[l])
-            o.data.uv_layers['Atlas'].name = 'Light'
-    unwrap(room, 'Light', weigh, 0.0022)
-    a, area = fill(room, 'Light')
+    unwrap(list(rooms.values()), 'Light', weigh, 0.0022)
+    a, area = fill(rooms.values(), 'Light')
     print(f'BAKE room: {a:.0%} filled, {area:.1f} m2, about {math.sqrt(a / area) * LIGHT:.0f} px/m ({time.time() - t:.1f}s)')
     tris = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in bpy.data.objects if o.type == 'MESH' and o.get('layer') != 'standin'}
     print('BAKE triangles', sum(tris.values()), tris)
-    holes(tree, spots)
-    twin, reel = bpy.data.objects['live_reel2'], bpy.data.objects['live_reel']
-    twin.data = reel.data
-    twin['layer'] = 'twin'
+    glass = ('glass', 'live_jar')
+    holes(solid, guests + staff, [o for o in bpy.data.objects if o.type == 'MESH' and o.name not in glass and not any(o.name in S['moves'] for S in SETS.values())])
+    for limb, alone, round_it, _ in checks:
+        if limb in ('live_chef', 'live_fore_r', 'live_rod'):
+            holes(alone, round_it, [bpy.data.objects[limb]], 100000)
     os.makedirs(WORK, exist_ok=True)
     bpy.ops.wm.save_as_mainfile(filepath=BLEND)
+    print(f'BAKE meshes done in {time.time() - t0:.0f}s')
 
 
 # ---- pictures
@@ -572,12 +440,13 @@ def load():
     return paint
 
 
-def groups():
+def group(name):
+    """The layout a set is painted by, and all that is painted in it."""
     o = bpy.data.objects
-    return {
-        'props': ('Atlas', [o['props']] + [o[k] for k in MOVING + PICTURES if k != 'live_reel2']),
-        'shell': ('Light', [o[k] for k in ROOM]),
-    }
+    if name == 'shell':
+        return 'Light', [o[k] for k in ROOM]
+    S = SETS[name]
+    return 'Atlas', [o[name]] + [o[k] for k in S['moves'] + tuple(S['pictures']) if k != 'live_reel2']
 
 
 def cycles(samples, bounces=5):
@@ -602,15 +471,15 @@ def world(level):
     w.node_tree.nodes['Background'].inputs[1].default_value = level
 
 
-OWN = ('desk-lamp', 'picture')      # lamps that belong to the corner and not to the ceiling
+# lamps that do not go on and off with the ones on the ceiling: the Data Lab's own, and the core of the oven
+LAMPS = {'desk-lamp': 'own', 'picture': 'own', 'core': 'core'}
 
 
 def light(kind):
-    """Leaves on only the lights the picture is of: the ceiling's lamps, the corner's own, or the sky."""
+    """Leaves on only the lights the picture is of: the ceiling's lamps, the lab corner's own, the oven's core, or the sky."""
     for o in bpy.data.objects:
         if o.type == 'LIGHT':
-            own = o.name.startswith(OWN)
-            o.hide_render = not ((kind == 'lamps' and not own) or (kind == 'own' and own))
+            o.hide_render = LAMPS.get(o.name.split('.')[0], 'lamps') != kind
     for m in bpy.data.materials:
         n = m.node_tree and m.node_tree.nodes.get('clay')
         if n and n.type == 'EMISSION':
@@ -623,13 +492,12 @@ def light(kind):
 def shade(kind):
     """Shuts the room up as the diner is: a roof that throws shade, and no light through solid walls."""
     from shell import ceil_y
-    import bmesh
     me = bpy.data.meshes.new('lid')
     bm = bmesh.new()
     q = [(-5.2, -3.0), (5.2, -3.0), (5.2, 4.4), (-5.2, 4.4)]
     bm.faces.new([bm.verts.new(web(x, ceil_y(z) + 0.06, z)) for x, z in q])
-    for x in (-4.2, 4.2):
-        bm.faces.new([bm.verts.new(web(x, y, z)) for y, z in ((-0.1, -2.8), (-0.1, 2.85), (ceil_y(2.85) + 0.06, 2.85), (ceil_y(-2.8) + 0.06, -2.8))])
+    # on the left the model's own outer wall does, with the portholes in it
+    bm.faces.new([bm.verts.new(web(4.2, y, z)) for y, z in ((-0.1, -2.8), (-0.1, 2.85), (ceil_y(2.85) + 0.06, 2.85), (ceil_y(-2.8) + 0.06, -2.8))])
     # the lot: what light comes up off it is counted with the sky's
     bm.faces.new([bm.verts.new(web(x, -0.06, z)) for x, z in ((-40, -40), (40, -40), (40, 40), (-40, 40))])
     bm.to_mesh(me)
@@ -644,7 +512,7 @@ def shade(kind):
     bpy.context.scene.collection.objects.link(bpy.data.objects.new('lid', me))
 
 
-def shoot(obs, layer, size, kind):
+def shoot(obs, layer, size, kind, spins=()):
     """Bakes the objects into one picture. Returns it as an array, bottom row first, and where it was painted."""
     img = bpy.data.images.new('bake', size, size, alpha=True, float_buffer=True)
     img.colorspace_settings.name = 'Non-Color'
@@ -667,7 +535,7 @@ def shoot(obs, layer, size, kind):
             bpy.ops.object.bake(type='EMIT')
         else:
             bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'})
-        if kind != 'EMIT' and o.name in SPINS:
+        if kind != 'EMIT' and o.name in spins:
             # what turns cannot carry its own light and shade round with it: it is lit evenly, by what falls on it on average
             img.pixels.foreach_get(px)
             p = px.reshape(size, size, 4)
@@ -680,26 +548,34 @@ def shoot(obs, layer, size, kind):
     return px.reshape(size, size, 4)
 
 
-def texture(what, group='props', samples=None, size=None):
+def clear_the_glass():
+    for o in bpy.data.objects:
+        if o.name in ('glass', 'live_jar'):
+            o.hide_render = True
+
+
+def texture(what, name='props', samples=None, size=None):
     t = time.time()
     paint = load()
-    layer, obs = groups()[group]
-    for o in bpy.data.objects:
-        if o.get('layer') == 'glass':
-            o.hide_render = True
+    layer, obs = group(name)
+    clear_the_glass()
+    for k in SHADELESS:
+        o = bpy.data.objects[k]
+        o.visible_shadow = o.visible_diffuse = False
     if what in ('color', 'orm'):
+        from sight import sides_apart
         cycles(int(samples or 12))
         paint.show(what)
-        px = shoot(obs, layer, int(size or ATLAS), 'EMIT')
+        px = shoot(sides_apart(obs), layer, int(size or ATLAS), 'EMIT')
     else:
         cycles(int(samples or 256))
         paint.show('clay')
         light(what)
         shade(what)
-        px = shoot(obs, layer, int(size or LIGHT), 'DIFFUSE')
-    np.save(os.path.join(WORK, f'{what}-{group}.npy'), px.astype(np.float16))
+        px = shoot(obs, layer, int(size or LIGHT), 'DIFFUSE', SETS[name]['spins'] if name in SETS else ())
+    np.save(os.path.join(WORK, f'{what}-{name}.npy'), px.astype(np.float16))
     on = px[..., 3] > 0
-    print(f'BAKE {what} {group}: {px.shape[0]} px, {on.mean():.0%} painted, mean {px[on][:, :3].mean(0).round(3)}, max {px[..., :3].max():.2f}, {time.time() - t:.0f}s')
+    print(f'BAKE {what} {name}: {px.shape[0]} px, {on.mean():.0%} painted, mean {px[on][:, :3].mean(0).round(3)}, max {px[..., :3].max():.2f}, {time.time() - t:.0f}s')
 
 
 def floor():
@@ -726,8 +602,8 @@ def floor():
     print(f'BAKE floor {time.time() - t:.0f}s')
 
 
-def probe(samples=96, width=1024):
-    """The room seen all round from its middle, once by its lamps and once by the sky alone."""
+def probe(where='lab', samples=96, width=1024):
+    """The room seen all round from one place, once by its lamps and once by the sky alone."""
     from look import roof
     paint = load()
     paint.show('full')
@@ -741,49 +617,97 @@ def probe(samples=96, width=1024):
     cam.type = 'PANO'
     cam.panorama_type = 'EQUIRECTANGULAR'
     ob = bpy.data.objects.new('probe', cam)
-    ob.location = web(*PROBE)
+    ob.location = web(*PROBES[where])
     ob.rotation_euler = (math.pi / 2, 0, 0)
     s.collection.objects.link(ob)
     s.camera = ob
     roof()
-    for o in bpy.data.objects:
-        if o.get('layer') == 'glass':
-            o.hide_render = True
+    clear_the_glass()
     for kind in ('lamps', 'sky'):
         t = time.time()
         light(kind)
         for m in bpy.data.materials:
             n = m.node_tree and m.node_tree.nodes.get('full')
-            if n and m.name in ('screen', 'lit', 'bulb'):
-                n.inputs['Emission Strength'].default_value = {'screen': 1.2, 'lit': 2.2, 'bulb': 14}[m.name] if kind == 'lamps' else 0
+            if n and m.get('glow'):
+                n.inputs['Emission Strength'].default_value = {'screen': 1.2, 'lit': 2.2}.get(m.name, m['glow']) if kind == 'lamps' else 0
         for o in bpy.data.objects:
             if o.type == 'LIGHT':
                 o.hide_render = kind == 'sky'
-        s.render.filepath = os.path.join(WORK, f'probe-{kind}.exr')
+        s.render.filepath = os.path.join(WORK, f'probe-{where}-{kind}.exr')
         bpy.ops.render.render(write_still=True)
         img = bpy.data.images.load(s.render.filepath)
         px = np.empty(len(img.pixels), np.float32)
         img.pixels.foreach_get(px)
         px = px.reshape(img.size[1], img.size[0], 4)
-        np.save(os.path.join(WORK, f'probe-{kind}.npy'), px[..., :3].astype(np.float16))
-        print(f'BAKE probe {kind}: mean {px[..., :3].mean((0, 1)).round(3)}, max {px[..., :3].max():.1f}, {time.time() - t:.0f}s')
+        np.save(os.path.join(WORK, f'probe-{where}-{kind}.npy'), px[..., :3].astype(np.float16))
+        print(f'BAKE probe {where} {kind}: mean {px[..., :3].mean((0, 1)).round(3)}, max {px[..., :3].max():.1f}, {time.time() - t:.0f}s')
 
 
 # ---- meshes
+def tag(me, name, value):
+    """A number on every vertex. The packer keeps such numbers between 0 and 1."""
+    a = me.attributes.get(name) or me.attributes.new(name, 'FLOAT', 'POINT')
+    a.data.foreach_set('value', np.full(len(me.vertices), value / 32, np.float32))
+
+
+def hook(name, at):
+    """The point a moving part turns about: an empty node, for the site to move."""
+    ob = bpy.data.objects.new('hook', None)
+    bpy.context.scene.collection.objects.link(ob)
+    ob.matrix_world = at.copy()
+    return ob
+
+
 def glb():
     """The meshes as the site will hold them: no materials, only what its own shader reads."""
-    import paint
     load()
-    keep = [o for o in bpy.data.objects if o.type == 'MESH' and o.get('layer') not in (None, 'standin', 'twin')]
-    twin = bpy.data.objects['live_reel2']
-    for o in keep:
-        me = o.data
+    o = bpy.data.objects
+    furniture, hooks = [], {}
+    for k, S in SETS.items():
+        for me in {ob.data for ob in [o[k]] + [o[m] for m in S['moves']]}:
+            i = np.empty(len(me.vertices), np.float32)
+            me.attributes['_I'].data.foreach_get('value', i)
+            me.attributes['_I'].data.foreach_set('value', i / 32)
+        parts = []
+        for n, limb in enumerate(S['moves']):
+            hooks[limb] = hook(limb, o[limb].matrix_world)
+            if limb in ALONE:
+                continue
+            me = o[limb].data.copy()
+            tag(me, '_B', n)
+            part = bpy.data.objects.new('part', me)
+            part.matrix_world = o[limb].matrix_world
+            bpy.context.scene.collection.objects.link(part)
+            parts.append(part)
+        bpy.context.view_layer.update()
+        furniture += [o[k], join(f'{k}_moving', parts)]
+        for limb in S['moves']:
+            if limb in ALONE:
+                # it hangs from its hook as it is
+                ob = o[limb]
+                ob.name = f'{limb}-mesh'
+                ob.parent = hooks[limb]
+                ob.matrix_parent_inverse.identity()
+                ob.matrix_basis.identity()
+                furniture.append(ob)
+            else:
+                o.remove(o[limb])
+    for limb, ob in hooks.items():
+        ob.name = limb
+    screens = [o[k] for S in SETS.values() for k in S['screens']]
+    for obs, extra in ((furniture, 'UVMap'), (screens, 'Atlas')):
+        for ob in obs:
+            if extra in ob.data.uv_layers:
+                ob.data.uv_layers.remove(ob.data.uv_layers[extra])
+    keep = furniture + screens + [o[k] for k in ROOM + ('glass',)] + [o[k] for S in SETS.values() for k in S['pictures']]
+    for ob in keep:
+        me = ob.data
         names = [m.name for m in me.materials]
-        mi = np.empty(len(me.polygons), np.int32)
-        me.polygons.foreach_get('material_index', mi)
-        if o.name == 'trim':
+        if ob.name == 'trim':
             # plain paints: a colour, a roughness and a metalness to each corner are enough
             base = np.array([[*lin_of(m), rough_of(m), metal_of(m)] for m in me.materials], np.float32)
+            mi = np.empty(len(me.polygons), np.int32)
+            me.polygons.foreach_get('material_index', mi)
             split(me, mi)
             mi = np.empty(len(me.polygons), np.int32)
             me.polygons.foreach_get('material_index', mi)
@@ -797,34 +721,14 @@ def glb():
             v[:, :3] *= (1 - shade)[:, None]
             me.attributes.new('_COL', 'FLOAT_VECTOR', 'POINT').data.foreach_set('vector', np.sqrt(v[:, :3]).ravel())
             me.attributes.new('_RM', 'FLOAT2', 'POINT').data.foreach_set('vector', v[:, 3:].ravel())
-        a = me.attributes.get('_I')
-        if a and o.name == 'props':
-            i = np.empty(len(me.vertices), np.float32)
-            a.data.foreach_get('value', i)
-            a.data.foreach_set('value', i / 32)         # the packer keeps such numbers between 0 and 1
-        for extra in [x.name for x in me.attributes if x.name in ('charted', 'fine', 'shade', 'i') or (x.name == '_I' and o.name != 'props')]:
+        for extra in [x.name for x in me.attributes if x.name in ('charted', 'fine', 'shade', 'i') or (x.name == '_I' and ob not in furniture)]:
             me.attributes.remove(me.attributes[extra])
         me.materials.clear()
-        for k in list(o.keys()):
-            del o[k]
-        print('BAKE', o.name, len(me.vertices), 'vertices', [l.name for l in me.uv_layers], [x.name for x in me.attributes if x.name.startswith('_')], names[:3])
-    keep.append(twin)
-    for k in list(twin.keys()):
-        del twin[k]
-    # what moves hangs from a point of its own: the packer may then shift the mesh under it without moving the pivot
-    for o in [o for o in keep if o.name in MOVING]:
-        pivot = bpy.data.objects.new('pivot', None)
-        bpy.context.scene.collection.objects.link(pivot)
-        name = o.name
-        o.name = f'{name}-mesh'
-        pivot.name = name
-        pivot.matrix_world = o.matrix_world.copy()
-        o.parent = pivot
-        o.matrix_parent_inverse.identity()
-        o.matrix_basis.identity()
-        keep.append(pivot)
+        for k in list(ob.keys()):
+            del ob[k]
+        print('BAKE', ob.name, len(me.vertices), 'vertices', [l.name for l in me.uv_layers], [x.name for x in me.attributes if x.name.startswith('_')], names[:3])
     bpy.context.view_layer.update()
-    select(keep)
+    select(keep + list(hooks.values()))
     bpy.ops.export_scene.gltf(filepath=os.path.join(WORK, 'hall.glb'), export_format='GLB', use_selection=True, export_yup=True, export_materials='NONE',
                               export_attributes=True, export_normals=True, export_texcoords=True, export_animations=False, export_apply=False)
     print('BAKE glb', os.path.getsize(os.path.join(WORK, 'hall.glb')) // 1024, 'KB')
@@ -832,7 +736,6 @@ def glb():
 
 def split(me, mi):
     """Parts of different paints share no vertices, so that a colour can sit on each vertex."""
-    import bmesh
     bm = bmesh.new()
     bm.from_mesh(me)
     edges = [e for e in bm.edges if len({f.material_index for f in e.link_faces}) > 1]

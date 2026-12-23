@@ -429,7 +429,7 @@ class Prop:
         self.name = name
         self.layer = layer
         self.parts = []
-        self.pivot = False
+        self.pivot = None       # the name of the moving part this is, when it is one
         self.frame = Matrix.Translation(web(*at)) @ Matrix.Rotation(turn, 4, 'Z')
 
     def add(self, ob, at=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1), layer=None, fine=1.0):
@@ -443,7 +443,7 @@ class Prop:
         ob['fine'] = fine
         ob['set'] = SET[0]
         if self.pivot:
-            ob['pivot'] = [x for row in self.frame for x in row]
+            ob['limb'], ob['pivot'] = self.pivot, [x for row in self.frame for x in row]
         self.parts.append(ob)
         return ob
 
@@ -451,8 +451,22 @@ class Prop:
         """A part of this thing that moves: all that is added to it goes into one mesh, which turns about `at`."""
         q = Prop(self.name, layer=layer)
         q.frame = self.frame @ Matrix.LocRotScale(Vector(at), Euler(rot), Vector((1, 1, 1)))
-        q.pivot = True
+        q.pivot = layer
         return q
+
+    def place(self, name, at, rot=(0, 0, 0), w=0.0, h=0.0, **more):
+        """
+        Somewhere the site puts something of its own, a picture or some words, `w` wide and `h` high: a hook that
+        faces the way the thing does.
+        """
+        ob = bpy.data.objects.new(f'at_{name}', None)
+        bpy.context.scene.collection.objects.link(ob)
+        ob.matrix_world = self.frame @ Matrix.LocRotScale(Vector(at), Euler(rot), Vector((1, 1, 1)))
+        ob['layer'], ob['prop'], ob['set'] = 'place', self.name, SET[0]
+        ob['w'], ob['h'] = float(w), float(h)
+        for k, v in more.items():
+            ob[k] = v
+        return ob
 
     def copy(self, ob, at=(0, 0, 0), rot=(0, 0, 0), scale=(1, 1, 1), layer=None, mat=None, fine=1.0):
         """Another of the same part. The mesh is shared unless it is to be made of something else."""

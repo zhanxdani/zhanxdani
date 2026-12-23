@@ -108,7 +108,6 @@ def roof():
     """The roof slab and the outer walls, which only matter for the sun."""
     from kit import box
     from paint import paint
-    from shell import WIN
     red = paint('roof', '#8e2a22', rough=0.7)
     r = box('roof', (10.4, 6.86, 0.2), red, 0)
     r.location = web(0, 3.46, 0.57)

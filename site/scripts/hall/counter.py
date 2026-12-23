@@ -7,8 +7,8 @@ pizza that comes flying out of the oven: see zones/Patrons.tsx and zones/kitchen
 import math
 import os
 from mathutils import Matrix, Vector
-from kit import (TAU, Line, Prop, ball, box, cyl, fillet, lathe, lens, loft, new_object, plate, prism, quilt, rrect, sheet, spline, studs, sweep, text, torus, tube, web)
-from paint import WORK, paint, deg
+from kit import (TAU, Line, Prop, ball, box, fillet, lathe, lens, loft, plate, prism, quilt, rrect, spline, sweep, text, torus, tube)
+from paint import paint, deg
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 RIGHTEOUS = os.path.join(HERE, '..', '..', 'public', 'fonts', 'Righteous.ttf')
@@ -30,7 +30,7 @@ def mats(M):
         paperwhite=paint('paperwhite', '#f4efe2', rough=0.9, dust=0, vary=0.02),
         emblem=paint('emblem', '#ffffff', rough=0.3, picture='emblem.webp', grime=0.3, dust=0, vary=0.03, coat=0.6),
         # the top is printed: the site lays the picture itself, here it only needs to throw light the same way
-        laminate=paint('laminate', '#d9c9a6', rough=0.3, grime=0, dust=0, vary=0.02),
+        laminate=paint('laminate', '#a9c4b0', rough=0.3, grime=0, dust=0, vary=0.02),
         card=paint('card', '#efe3c6', rough=0.8, dust=0),
     )
     return M
@@ -58,7 +58,7 @@ def counter(M):
     bead = [(0.0, 0.0), (0.012, 0.004), (0.018, 0.013), (0.012, 0.022), (0.0, 0.026)]
     for z in (0.42, 0.694):
         P.add(sweep('bead', L, [(o, u + z) for o, u in bead], M['stainless']))
-    P.add(sweep('band', L, [(0.003, 0.44), (0.003, 0.70)], M['tomato']))
+    P.add(sweep('band', L, [(0.003, 0.44), (0.003, 0.70)], M['tomato']), fine=0.8)
     # three speed lines, broken by the badge
     badge = 1.45
     mid = L.long / 2 + badge
@@ -85,10 +85,14 @@ def counter(M):
     rim = [T.at(s, -0.0115) for s in T.cut(0, T.long)]
     ob = flat_top('top', [(p.x, p.y) for p in rim], H, M['laminate'])
     P.add(ob, layer='top')
-    P.add(box('back-edge', (W + 0.2, 0.012, 0.062), M['alu'], 0.003), (0, D / 2 + 0.1, 0.998))
+    # and its underside, for whoever looks up at it from beside the counter
+    under = flat_top('under', [(p.x, p.y) for p in (T.at(s, -0.03) for s in T.cut(0, T.long))], 0.997, M['alu'])
+    under.data.flip_normals()
+    P.add(under, fine=0.2)
+    P.add(box('back-edge', (W + 0.2, 0.012, 0.062), M['alu'], 0.003), (0, D / 2 + 0.1, 0.998), fine=0.5)
 
     # the cook's side: steel doors under the top
-    P.add(box('back', (W - 0.02, 0.02, 0.88), M['alu'], 0.0), (0, D / 2 - 0.012, 0.118), fine=0.5)
+    P.add(box('back', (W - 0.02, 0.02, 0.88), M['alu'], 0.0), (0, D / 2 - 0.012, 0.118), fine=0.35)
     for i in range(6):
         x = -W / 2 + 0.36 + i * (W - 0.72) / 5
         P.add(box('door', (0.68, 0.016, 0.72), M['stainless'], 0.005), (x, D / 2 + 0.006, 0.16), fine=0.5)
@@ -226,7 +230,15 @@ def menu(M, x, z, turn):
         P.add(text('name', s, size, M[ink], RIGHTEOUS, 0.0006), face @ Vector((0, -0.0014, up)), (a, 0, 0))
 
 
+def pan(M, x, z, r):
+    """The tin a pizza is served on. It stays; the pizzas come and go (hall/Cook.tsx, ambient/Ambient.tsx)."""
+    P = on_top('pan', x, z)
+    P.add(lathe('pan', [(0, 0.0032), (r - 0.022, 0.0032), (r - 0.013, 0.0055), (r - 0.004, 0.0145), (r - 0.0015, 0.0162), (r, 0.0148), (r - 0.009, 0.004), (r - 0.018, 0.0), (0, 0.0)], M['alu'], 40, 40))
+
+
 def things(M):
+    pan(M, -1.85, 0.82, 0.252)
+    pan(M, -1.3, 0.64, 0.288)
     # a cup at each of the places that get sat at, and one left behind
     cup(M, -2.13, 1.06, 0.5, 0.85)
     cup(M, -1.02, 1.07, -0.4, 0.6)

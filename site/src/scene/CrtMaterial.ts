@@ -16,6 +16,8 @@ export function makeCrtMaterial(opts: { color?: string; map?: THREE.Texture | nu
       uPower: { value: 1 },
       uLines: { value: lines },
       uGlitch: { value: 0 },
+      /** The white line an old set opens with: how wide and how high it is by now. */
+      uLine: { value: new THREE.Vector2() },
     },
     vertexShader: /* glsl */ `
       varying vec2 vUv;
@@ -23,7 +25,7 @@ export function makeCrtMaterial(opts: { color?: string; map?: THREE.Texture | nu
     `,
     fragmentShader: /* glsl */ `
       uniform float uTime; uniform vec3 uColor; uniform sampler2D uMap; uniform float uHasMap;
-      uniform float uPower; uniform float uLines; uniform float uGlitch;
+      uniform float uPower; uniform float uLines; uniform float uGlitch; uniform vec2 uLine;
       varying vec2 vUv;
       float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))) * 43758.5453); }
       void main() {
@@ -49,6 +51,8 @@ export function makeCrtMaterial(opts: { color?: string; map?: THREE.Texture | nu
         vec3 col = (base + uColor * 0.06) * scan * flick * vig;
         col += uGlitch * hash(uv * 400.0 + uTime) * 0.15;
         col *= uPower;
+        vec2 off = abs(vUv - 0.5) * 2.0;
+        col = mix(col, vec3(1.0), step(off.x, uLine.x) * step(off.y, uLine.y) * step(0.001, uLine.x));
         gl_FragColor = vec4(col, 1.0);
       }
     `,

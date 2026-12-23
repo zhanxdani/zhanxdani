@@ -1,69 +1,99 @@
 import * as THREE from 'three';
 import notes from './baked.json';
 import { day } from '../daylight';
+import { number, swap } from '../shader';
+import { lampPower } from './live';
 import { CHART } from './screens';
 
 /**
  * The hall's light was worked out once, in Blender (scripts/hall), and painted onto its walls and
- * furniture. It comes in three pictures, put together here on every frame: what the ceiling lamps
- * give, what the corner's own lamps and screens give, and what comes in from the sky. So the breaker
- * and the hour still change the room, for the price of three texture reads and not one lamp. The sun
- * and the moon are not in the pictures: they move, so they stay live, with their shadows.
+ * furniture. It comes in a few pictures, put together here on every frame: what the ceiling lamps
+ * give, what the lab's own lamps and screens give or the core of the oven, and what comes in from the
+ * sky. So the breaker, the oven and the hour still change the room, for the price of three texture
+ * reads and not one lamp. The sun and the moon are not in the pictures: they move, so
+ * they stay live, with their shadows.
  */
 
 /** How bright the baked lamps are next to the scene's own lights. */
 const LAMPS = 1.3;
 const OWN = 1.6;
+const CORE = 1.6;
 /** How much of the sky's light the room takes in: the lot in front of it is sunlit and throws a good deal inside. */
 const SKY = 1.6;
 
-/** What shines, by the number each part was given in the bake: see GLOW in scripts/hall/bake.py. */
-export const SLOT = { lab: 1, jukebox: 2, arch: 3, window: 4, keys: 5, tape: 9, desk: 21, strip: 22, ruby: 23, pendant: 24 } as const;
-export const TAPE_LAMPS = 12;
+/**
+ * What shines, by the number each part was given in the bake: see `glow` and `touch` in scripts/hall/bake.py.
+ * The lab's furniture has the first 32 numbers, the kitchen's the next.
+ */
+export const SLOT = {
+  lab: 1, jukebox: 2, arch: 3, window: 4, keys: 5, tape: 9, desk: 21, strip: 22, ruby: 23, pendant: 24,
+  reactor: 33, chef: 34, tv: 35, core: 36, warning: 37, jewels: 38, pendants: 42, brain: 45, eyes: 46, tip: 47, sconce: 48, shelf: 49, voice: 50, chest: 59, electrons: 62,
+} as const;
+export const TAPE_LAMPS = 12, JEWELS = 4, VOICE = 9, CHEST = 3;
 
 /** The light each numbered part gives off: a colour, and in w how far it is tinted by the part's own paint. */
-const glow = Array.from({ length: 32 }, () => new THREE.Vector4());
+const glow = Array.from({ length: 64 }, () => new THREE.Vector4());
 
 const shared = {
   uLamps: { value: 0 },
-  uOwn: { value: new THREE.Vector3() },
   uSky: { value: new THREE.Vector3() },
-  uGlow: { value: glow },
   /** Seconds, for what wanders by itself: the colours in the jukebox's arch. */
   uTime: { value: 0 },
-  /** The room as polished things mirror it: by its lamps, and in the fourth channel by the sky alone. */
-  tRoom: { value: null as THREE.Texture | null },
-  /** Its coarsest level: what a wholly rough surface reads. */
-  uBlur: { value: 0 },
 };
+/** The colour and the strength of the lab's own lamps, and of the oven's core. */
+const own = { value: new THREE.Vector3() }, core = { value: new THREE.Vector3() };
 
 const c = new THREE.Color();
 
 /** Sets how much of each light there is this frame. Both powers run from 0 to 1; `time` stands still for those who asked for less motion. */
-export function setHall(lamps: number, own: number, time: number) {
+export function setHall(lamps: number, lab: number, time: number) {
   shared.uTime.value = time;
   shared.uLamps.value = LAMPS * lamps;
-  const [r, g, b] = notes['own-hue'];
-  shared.uOwn.value.set(r, g, b).multiplyScalar(OWN * own);
+  lampPower.value = lamps;
+  own.value.fromArray(notes['own-hue']).multiplyScalar(OWN * lab);
   // the room is open to the lot: what comes in is half sky and half the ground it lit
   c.copy(day.sky).lerp(day.ground, 0.5).multiplyScalar(day.hemi * SKY);
   shared.uSky.value.set(c.r, c.g, c.b);
 }
 
-/** Lights one numbered part. `own` = 1 multiplies the light by the part's own paint, 0 leaves it as given, 2 is the jukebox's tube. */
+/** How strongly the core of the oven burns: 1 as it was baked, and more while something is in there with it. */
+export function setCore(power: number) {
+  core.value.fromArray(notes['core-hue']).multiplyScalar(CORE * power);
+}
+
+/** Lights one numbered part. `own` = 1 multiplies the light by the part's own paint, 0 leaves it as given, 2 is the jukebox's tube, 3 a cut stone lit from inside. */
 export function setGlow(slot: number, color: THREE.Color, power: number, own = 0) {
   glow[slot].set(color.r * power, color.g * power, color.b * power, own);
 }
 
-/** Takes the photograph of the room (see mirror.ts). */
-export function setMirror(room: THREE.Texture) {
-  shared.tRoom.value = room;
-  shared.uBlur.value = (room.mipmaps?.length ?? 1) - 1;
+/** The room as polished things mirror it (see mirror.ts), and the place it was photographed from: see PROBES in scripts/hall/bake.py. */
+export const PLACES = { lab: [1.7, 1.55, 0.1], kitchen: [-0.95, 1.62, 0.05] } as const;
+export type Mirror = ReturnType<typeof makeMirror>;
+export function makeMirror(room: THREE.Texture, place: keyof typeof PLACES) {
+  return {
+    tRoom: { value: room },
+    uEye: { value: new THREE.Vector3(...PLACES[place]) },
+    /** Its coarsest level: what a wholly rough surface reads. */
+    uBlur: { value: (room.mipmaps?.length ?? 1) - 1 },
+    /** How much light falls on a wall there, by the lamps and by the sky. */
+    uThere: { value: new THREE.Vector2(notes[`probe-${place}-lamps-mean`], notes[`probe-${place}-sky-mean`]) },
+  };
 }
 
-/** The three pictures of light a group of meshes shares, and how bright a full white is in each. */
-export type Lit = { lamps: THREE.Texture; own: THREE.Texture; sky: THREE.Texture; top: THREE.Vector3 };
-export const topOf = (group: 'room' | 'props') => new THREE.Vector3(notes[`lamps-${group}`], notes[`own-${group}`], notes[`sky-${group}`]);
+type Group = 'room' | 'props' | 'kitchen';
+/** The pictures of light a group of meshes shares, how bright a full white is in each, what they mirror and what in them shines. */
+export type Lit = ReturnType<typeof makeLit>;
+export function makeLit(group: Group, mirror: Mirror, [lamps, near, sky]: THREE.Texture[]) {
+  // the kitchen has the core of its oven where the lab has its own lamps
+  const by = group === 'kitchen' ? 'core' : 'own', at = notes as unknown as Record<string, number>;
+  return {
+    ...mirror,
+    tLamps: { value: lamps }, tOwn: { value: near }, tSky: { value: sky },
+    uOwn: by === 'core' ? core : own,
+    uTop: { value: new THREE.Vector3(at[`lamps-${group}`], at[`${by}-${group}`], at[`sky-${group}`]) },
+    uGlow: { value: group === 'kitchen' ? glow.slice(32) : glow.slice(0, 32) },
+  };
+}
 
 type Options = {
   /** The mesh carries a paint on every corner instead of a picture. */
@@ -77,14 +107,6 @@ type Options = {
   /** The recorder's paper: ruled, moving, and inked as far as the pen. */
   chart?: { tSeries: { value: THREE.Texture }; uRun: { value: number }; uPen: { value: number }; uPaper: { value: THREE.Vector2 } };
 };
-
-/** Swaps one piece of a shader, and says so when three.js has changed and the piece is no longer there. */
-function swap(src: string, from: string, to: string) {
-  if (!src.includes(from)) throw new Error(`hall light: this three.js has no "${from.slice(0, 60)}"`);
-  return src.replace(from, () => to);
-}
-
-const number = (x: number) => x.toFixed(4);
 
 const VERTEX_HEAD = /* glsl */ `
 attribute vec2 baked;
@@ -113,24 +135,24 @@ vBaked = baked;
 #endif
 `;
 
-/** The room seen in a polished surface. Shared with the window pane, which has no other light on it. */
+/** The room seen in a polished surface. Shared with the glass, which has no other light on it. */
 const MIRROR = /* glsl */ `
 uniform float uLamps;
 uniform vec3 uSky;
 uniform float uBlur;
 uniform samplerCube tRoom;
+uniform vec3 uEye;
 
-// the room as a box, and the point it was photographed from
+// the room as a box
 const vec3 ROOM_MIN = vec3( -4.1, 0.0, -2.6 );
 const vec3 ROOM_MAX = vec3( 4.1, 3.3, 2.9 );
-const vec3 ROOM_EYE = vec3( 1.7, 1.55, 0.1 );
 
 vec3 hallMirror( const in vec3 from, in vec3 dir, const in float mip, const in float byLamps, const in float bySky ) {
   // the edge of a thing against the wall may come out a hair behind the wall: from there it would see something else
   vec3 pos = clamp( from, ROOM_MIN + 0.002, ROOM_MAX - 0.002 );
   // the photograph was taken from one place: aim at the point of the walls that is seen from here
   vec3 far = max( ( ROOM_MAX - pos ) / dir, ( ROOM_MIN - pos ) / dir );
-  dir = pos + dir * min( min( far.x, far.y ), far.z ) - ROOM_EYE;
+  dir = pos + dir * min( min( far.x, far.y ), far.z ) - uEye;
   vec4 room = textureLod( tRoom, dir, mip );
   return room.rgb * ( ${number(notes['probe-lamps'])} * uLamps * byLamps ) + room.a * uSky * ( ${number(notes['probe-sky'])} * RECIPROCAL_PI * bySky );
 }
@@ -169,6 +191,7 @@ uniform sampler2D tOwn;
 uniform sampler2D tSky;
 uniform vec3 uTop;
 uniform vec3 uOwn;
+uniform vec2 uThere;
 #ifdef PAINTED
   varying vec3 vPaint;
   varying vec2 vFinish;
@@ -203,8 +226,8 @@ const RADIANCE = (dim: string) => /* glsl */ `{
       ( ( vec4( geometryPosition, 1.0 ) - viewMatrix[ 3 ] ) * viewMatrix ).xyz,
       transformDirectionByInverseViewMatrix( mirrored, viewMatrix ),
       uBlur * material.roughness * ( 2.0 - material.roughness ),
-      mix( clamp( bakedLamps * ${number(1 / notes['probe-lamps-mean'])}, 0.0, 1.0 ), 1.0, 0.25 ),
-      mix( clamp( bakedSky * ${number(1 / notes['probe-sky-mean'])}, 0.0, 1.0 ), 1.0, 0.15 ) ), seen, dull );
+      mix( clamp( bakedLamps / uThere.x, 0.0, 1.0 ), 1.0, 0.25 ),
+      mix( clamp( bakedSky / uThere.y, 0.0, 1.0 ), 1.0, 0.15 ) ), seen, dull );
   }
   radiance += seen${dim};
 }`;
@@ -253,7 +276,7 @@ const PAPER = {
       sheet = mix( sheet, vec3( 0.3, 0.19, 0.1 ), 0.4 * ruled * step( 0.017, edge ) );
       // holes for the drive wheels down both sides
       vec2 hole = vec2( edge - 0.0085, ( fract( along / 0.015 ) - 0.5 ) * 0.015 );
-      sheet *= 1.0 - 0.75 * smoothstep( 0.0033, 0.0022, length( hole ) );
+      sheet *= 0.25 + 0.75 * smoothstep( 0.0022, 0.0033, length( hole ) );
       float at = along / ${number(CHART.step)}, i = floor( at ), k = at - i;
       float a = reading( int( i ) ), b = reading( int( i ) + 1 );
       float line = ( ${number(CHART.low)} + mix( a, b, k * k * ( 3.0 - 2.0 * k ) ) * ${number(CHART.wide)} ) * uPaper.x;
@@ -274,15 +297,16 @@ export function lightByBake(m: THREE.MeshStandardMaterial, lit: Lit, o: Options 
   // faces nobody can see were left out of the meshes, so the sun has to be stopped by the backs of the others
   m.shadowSide = THREE.DoubleSide;
   m.onBeforeCompile = (s) => {
-    Object.assign(s.uniforms, shared, o.chart, { tLamps: { value: lit.lamps }, tOwn: { value: lit.own }, tSky: { value: lit.sky }, uTop: { value: lit.top } });
+    Object.assign(s.uniforms, shared, lit, o.chart);
     s.vertexShader = swap(s.vertexShader, '#include <common>', `#include <common>\n${VERTEX_HEAD}`);
     s.vertexShader = swap(s.vertexShader, '#include <uv_vertex>', `#include <uv_vertex>\n${VERTEX_MAIN}`);
 
     let f = s.fragmentShader;
     f = swap(f, '#include <common>', `#include <common>\n${FRAGMENT_HEAD}${o.chart ? PAPER.head : ''}`);
     if (o.painted) {
-      f = swap(f, '#include <color_fragment>', 'diffuseColor.rgb = vPaint;');
-      f = swap(f, '#include <roughnessmap_fragment>', 'float roughnessFactor = vFinish.x;');
+      f = swap(f, '#include <color_fragment>', 'diffuseColor.rgb = clamp( vPaint, 0.0, 1.0 );');
+      // a groove thinner than a pixel would glint in a row of dots
+      f = swap(f, '#include <roughnessmap_fragment>', 'float roughnessFactor = min( vFinish.x + 3.0 * fwidth( vPaint.g ), 1.0 );');
       f = swap(f, '#include <metalnessmap_fragment>', 'float metalnessFactor = vFinish.y;');
     }
     if (o.tiles) f = swap(f, '#include <color_fragment>', TILES);
@@ -295,7 +319,12 @@ export function lightByBake(m: THREE.MeshStandardMaterial, lit: Lit, o: Options 
       // a lit tube or bulb is a little darker toward its edges, or it would look flat
       float lens = 0.4 + 0.7 * saturate( dot( normal, normalize( vViewPosition ) ) );
       vec3 shine = mix( vec3( lens ), diffuseColor.rgb, min( vGlow.w, 1.0 ) );
-      if ( vGlow.w > 1.5 ) shine = lens * tube( ( ( vec4( - vViewPosition, 1.0 ) - viewMatrix[ 3 ] ) * viewMatrix ).xyz );
+      if ( vGlow.w > 2.5 ) {
+        // every facet sends the light somewhere else: each has a brightness of its own, and one or two flash
+        vec3 facet = ( vec4( normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ), 0.0 ) * viewMatrix ).xyz;
+        float k = 0.5 + 0.5 * sin( dot( facet, vec3( 9.1, 5.3, 7.7 ) ) + 1.3 );
+        shine = vec3( 0.16 + 0.95 * k * k ) + 0.5 * smoothstep( 0.9, 1.0, k );
+      } else if ( vGlow.w > 1.5 ) shine = lens * tube( ( ( vec4( - vViewPosition, 1.0 ) - viewMatrix[ 3 ] ) * viewMatrix ).xyz );
       totalEmissiveRadiance += vGlow.rgb * shine;`);
 
     // the lamps, the sky's bounce and the fill are in the pictures; of the live lights only the one with a shadow counts
@@ -309,6 +338,8 @@ export function lightByBake(m: THREE.MeshStandardMaterial, lit: Lit, o: Options 
     f = swap(f, '#include <lights_fragment_begin>', begin);
     // the furniture's third picture also knows how deep in a corner each point is
     f = swap(f, '#include <lights_fragment_maps>', RADIANCE(m.roughnessMap ? ' * texelRoughness.r' : ''));
+    // an edge that is seen from the side may throw back far more of the sun than one pixel can show
+    f = swap(f, '#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directSpecular = min( reflectedLight.directSpecular, vec3( 3.0 ) );');
     s.fragmentShader = f;
   };
   const key = `hall ${Object.keys(o).join()}`;
@@ -316,10 +347,33 @@ export function lightByBake(m: THREE.MeshStandardMaterial, lit: Lit, o: Options 
   return m;
 }
 
-/** The pane in the back window: the desert shows through it, with the room faintly on top. */
-export function makePane() {
+/** What is written on the black boards of the kitchen: paint, lit as brightly as the wall there is, and lamps that shine by themselves. */
+export function makeNotice(map: THREE.Texture) {
   return new THREE.ShaderMaterial({
-    uniforms: shared,
+    uniforms: { ...shared, uMap: { value: map } },
+    vertexShader: /* glsl */ `
+      varying vec2 vUv;
+      void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }`,
+    fragmentShader: /* glsl */ `
+      uniform sampler2D uMap;
+      uniform float uLamps;
+      uniform vec3 uSky;
+      varying vec2 vUv;
+      void main() {
+        vec4 t = texture2D( uMap, vUv );
+        // of all that is on the boards only the lamps have next to no blue in them
+        float lamp = ( 1.0 - smoothstep( 0.08, 0.16, t.b / max( t.r, 0.01 ) ) ) * step( 0.125, vUv.y );
+        gl_FragColor = vec4( t.rgb * ( uLamps * vec3( 0.62, 0.42, 0.25 ) + uSky * 0.14 + lamp * 1.6 * uLamps ), t.a );
+      }`,
+    transparent: true,
+    depthWrite: false,
+  });
+}
+
+/** Glass: what is behind it shows through, with the room faintly on top. The panes in the windows, and the jar over the cook's head. */
+export function makeGlass(mirror: Mirror) {
+  return new THREE.ShaderMaterial({
+    uniforms: { ...shared, ...mirror },
     vertexShader: /* glsl */ `
       varying vec3 vPos;
       varying vec3 vNor;

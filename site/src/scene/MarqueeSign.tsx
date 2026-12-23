@@ -10,6 +10,7 @@ import { person, sceneText } from '../content';
 import { AtomSign } from './AtomSign';
 import { Label } from './common';
 import { usePicture } from './materials';
+import { signLines } from './signLines';
 
 type TroikaMesh = THREE.Mesh & { textRenderInfo?: { blockBounds: [number, number, number, number] } };
 
@@ -20,19 +21,6 @@ const W = 8.0, H = 2.1;
 const FONT = '/fonts/Righteous.ttf';
 /** How wide a line of lettering may run before it is shrunk to fit between the atom and the bulbs. */
 const ROOM = 5.5;
-
-/**
- * The sign's wording comes from the operator console as one line: the last word goes on the
- * second row in capitals, everything before it on the first. A line break in the text, if
- * there is one, says where to split instead.
- */
-function signLines(text: string): [string, string] {
-  const t = text.trim().replace(/[ \t]+/g, ' ');
-  const nl = t.indexOf('\n');
-  const cut = nl >= 0 ? nl : t.lastIndexOf(' ');
-  if (cut < 0) return [t, ''];
-  return [t.slice(0, cut).replace(/\s+/g, ' ').trim(), t.slice(cut + 1).replace(/\s+/g, ' ').trim().toUpperCase()];
-}
 
 /** Bulb positions around the sign face, evenly spaced along the perimeter. */
 function perimeter(w: number, h: number, step: number) {

@@ -89,7 +89,8 @@ def paint(name, color, rough=0.5, metal=0.0, art=None, tile=0.6, spin=(0, 0, 0),
     N = Nodes(t)
     geo = N.new('ShaderNodeNewGeometry')
     base, dirt_co = lin(color), dirt
-    m['base'], m['rough'], m['metal'] = base, rough, metal
+    m['base'], m['rough'], m['metal'], m['glow'] = base, rough, metal, glow
+    m['laid'] = bool(picture or bricks)        # painted by the thing's own layout, and not by where it stands
     if art:
         mp = N.new('ShaderNodeMapping')
         N.link(geo.outputs['Position'], mp.inputs['Vector'])

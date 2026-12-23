@@ -5,11 +5,10 @@ import * as THREE from 'three';
 import { P } from '../../lib/palette';
 import { aiWorkflow } from '../../content';
 import { useStore } from '../../state/store';
-import { Hoverable, chrome } from '../common';
+import { Hoverable, Pizza, chrome } from '../common';
 import { useDisc, useMat, usePicture, useSheet } from '../materials';
 import { Z } from '../layout';
 import { play } from '../../audio/sound';
-import { Pizza } from './MenuKiosk';
 import { kitchen } from './kitchen';
 import { Wisps } from './Wisps';
 

@@ -9,14 +9,20 @@ import { Desert } from './Desert';
 import { CACTI, LOT_R, groundY } from './terrain';
 import { Lamp, LightPool, StringLights } from './common';
 import { LightCones } from './Atmosphere';
+import { NEW_CORNER } from './hall/flag';
 
 /** The street lamp's beam, from its hood down to the dirt. */
-const STREET_CONE = [{ apex: [8.21, 4.3, 6.5] as [number, number, number], height: 4.3, radius: 2.7 }];
+const STREET_CONE = [{ apex: (NEW_CORNER ? [7.62, 4.3, 6.5] : [8.21, 4.3, 6.5]) as [number, number, number], height: 4.3, radius: 2.7 }];
 import { useMat, usePicture } from './materials';
 import { dusty } from './dust';
+import { lampLit } from './front/light';
 
 /** How much of the haze the lot's packed dirt wears: this is what keeps it pale under an orange sun. */
 const LOT_DUST = dusty(0.4);
+/** Round the rebuilt diner the light of the lamps on the ground is a baked picture. */
+const LOT = NEW_CORNER ? lampLit(LOT_DUST) : LOT_DUST, TRACKS = NEW_CORNER ? lampLit() : undefined;
+// (three.js tells programs apart by the text of the hook, and `lampLit` always hands back the same text)
+const LOT_KEY = () => 'lot', TRACKS_KEY = () => 'tracks';
 
 /** One saguaro as a single geometry: trunk, two arms, their elbows and domed tips. */
 function saguaro() {
@@ -91,22 +97,32 @@ export function Ground() {
   // packed dirt at the scale of the sand around it, so the lot reads as worn ground, not a slab
   const dirt = useMat('sand', LOT_R * 2 / 4.65);
   const tracks = useMemo(() => tireTracks(), []);
-  const pole = useMat('pole', 2, 5);
   return (
     <group>
       <Sky />
       {/* the lot: hard-packed dirt; the looser sand in Desert.tsx laps over its rim */}
       <mesh position={[0, -0.25, 0]}>
         <cylinderGeometry args={[15, 15.4, 0.5, 64]} />
-        <meshStandardMaterial map={dirt} bumpMap={dirt} bumpScale={0.9} color="#a8806a" roughness={1} onBeforeCompile={LOT_DUST} />
+        <meshStandardMaterial map={dirt} bumpMap={dirt} bumpScale={0.9} color="#a8806a" roughness={1} onBeforeCompile={LOT} customProgramCacheKey={LOT_KEY} />
       </mesh>
       {/* tyre tracks worn into it */}
       <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
         <planeGeometry args={[TRACKS_SPAN, TRACKS_SPAN]} />
-        <meshStandardMaterial color="#4b2a1b" alphaMap={tracks} transparent opacity={0.5} depthWrite={false} roughness={1} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} />
+        <meshStandardMaterial color="#4b2a1b" alphaMap={tracks} transparent opacity={0.5} depthWrite={false} roughness={1} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} onBeforeCompile={TRACKS} customProgramCacheKey={TRACKS_KEY} />
       </mesh>
       <Desert />
       <Cacti />
+      {!NEW_CORNER && <FirstLamps />}
+      <LightCones cones={STREET_CONE} offset={2.6} strength={0.16} />
+    </group>
+  );
+}
+
+/** The road sign, the street lamp and what the lamps threw on the ground before the diner was rebuilt. */
+function FirstLamps() {
+  const pole = useMat('pole', 2, 5);
+  return (
+    <group>
       <RoadSign />
       {/* a leaning, rusted power pole with a hooded street lamp */}
       <group position={[8.5, 0, 6.5]} rotation={[0, 0, -0.06]}>
@@ -116,7 +132,6 @@ export function Ground() {
         <Lamp position={[-0.55, 4.36, 0]} offset={2.6} intensity={2.2} distance={11} size={0.07} />
       </group>
       <LightPool position={[8.1, 0.03, 6.5]} size={8} strength={0.32} offset={2.6} />
-      <LightCones cones={STREET_CONE} offset={2.6} strength={0.16} />
       {/* festoons from the roof corner out to the pole, and across to the billboard */}
       <StringLights from={[5.2, 4.05, 3.9]} to={[8.75, 4.6, 6.5]} count={9} sag={0.5} offset={2.5} />
       <StringLights from={[8.75, 4.6, 6.5]} to={[10.3, 4.75, 0.4]} count={12} sag={0.7} offset={2.9} />

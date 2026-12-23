@@ -1,13 +1,15 @@
 import { useFrame } from '@react-three/fiber';
-import { Text } from '@react-three/drei';
-import { useMemo, useRef, useState, type ReactNode } from 'react';
+import { Text, useTexture } from '@react-three/drei';
+import { useMemo, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
+import { HOUSE_PIZZA } from '../content';
 import { P } from '../lib/palette';
 import { powerAt } from '../lib/power';
 import { useStore } from '../state/store';
 import { play } from '../audio/sound';
 import { day } from './daylight';
 import { poolTexture } from './fx';
+import { pizzaShape } from './pizza';
 import type { ThreeElements } from '@react-three/fiber';
 
 /** Every Lamp's light is scaled by this, so the whole diner can be dimmed or brightened in one place. */
@@ -60,6 +62,14 @@ type HoverProps = ThreeElements['group'] & {
   glow?: number;
 };
 
+/** The pointer meets the whole thing or nothing: if it met the parts, it would leave the thing and come back on its way from one to the next. */
+function asOne(this: THREE.Object3D, raycaster: THREE.Raycaster, hits: THREE.Intersection[]) {
+  const own: THREE.Intersection[] = [];
+  for (const part of this.children) raycaster.intersectObject(part, true, own);
+  if (own.length) hits.push({ distance: own[0].distance, point: own[0].point, object: this });
+  return false;
+}
+
 /**
  * Wraps a clickable object: pointer cursor, warm lamp glow on hover,
  * a Geiger click, and a callback on click/tap.
@@ -67,7 +77,7 @@ type HoverProps = ThreeElements['group'] & {
 export function Hoverable({ hid: id, onActivate, children, disabled, glow, ...rest }: HoverProps) {
   const group = useRef<THREE.Group>(null);
   const saved = useRef<Map<THREE.MeshStandardMaterial, [THREE.Color, number]>>(new Map());
-  const [hover, setHover] = useState(false);
+  const lit = useRef(false);
   const set = useStore((s) => s.set);
 
   const apply = (on: boolean) => {
@@ -94,15 +104,16 @@ export function Hoverable({ hid: id, onActivate, children, disabled, glow, ...re
     <group
       ref={group}
       name={id}
+      raycast={asOne}
       {...rest}
       onPointerOver={(e) => {
         if (disabled) return;
         e.stopPropagation();
-        if (!hover) { setHover(true); apply(true); set({ hovered: id }); play('geiger', 1.1); document.body.style.cursor = 'pointer'; }
+        if (!lit.current) { lit.current = true; apply(true); set({ hovered: id }); play('geiger', 1.1); document.body.style.cursor = 'pointer'; }
       }}
       onPointerOut={(e) => {
         e.stopPropagation();
-        if (hover) { setHover(false); apply(false); if (useStore.getState().hovered === id) set({ hovered: null }); document.body.style.cursor = ''; }
+        if (lit.current) { lit.current = false; apply(false); if (useStore.getState().hovered === id) set({ hovered: null }); document.body.style.cursor = ''; }
       }}
       onClick={(e) => {
         if (disabled) return;
@@ -205,6 +216,24 @@ export function LightPool({ position, size = 5, strength = 0.5, offset = 1.5, co
     <mesh position={position} rotation={[-Math.PI / 2, 0, 0]} renderOrder={2}>
       <planeGeometry args={[w, h]} />
       <meshBasicMaterial ref={mat} map={tex} color={color} transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+    </mesh>
+  );
+}
+
+const setupPizza = (t: THREE.Texture | THREE.Texture[]) => {
+  for (const x of Array.isArray(t) ? t : [t]) {
+    x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8;
+    // crop a hair inside the crust so the dark corners of the artwork never show on the rim
+    x.center.set(0.5, 0.5); x.repeat.set(0.975, 0.975);
+  }
+};
+
+/** A pizza with a puffed rim. `art` is a square top-down painting of a whole pizza, laid over it from above. */
+export function Pizza({ radius = 0.26, art = HOUSE_PIZZA }: { radius?: number; art?: string }) {
+  const top = useTexture(art, setupPizza);
+  return (
+    <mesh geometry={pizzaShape(radius)}>
+      <meshStandardMaterial map={top} bumpMap={top} bumpScale={3} roughness={0.62} emissive="#ffffff" emissiveMap={top} emissiveIntensity={0.22} />
     </mesh>
   );
 }

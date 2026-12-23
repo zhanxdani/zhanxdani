@@ -1,4 +1,4 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
@@ -6,6 +6,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { P } from '../../lib/palette';
 import { useStore } from '../../state/store';
 import { PICKUP, run, tick } from '../../game/delivery';
+import { NEW_CORNER } from '../hall/flag';
 import { MAT, usePicture, useSheet } from '../materials';
 import { floorY, walker } from '../walk/walk';
 import { Figure } from './Figures';
@@ -13,8 +14,9 @@ import { Figure } from './Figures';
 const MAX_WEEDS = 7;
 const GOLD = '#ffcf4a';
 
+type BeamProps = { color: string; height?: number };
 /** A column of light that marks where to go, bright enough to find from across the desert. */
-function Beam({ color, height = 20 }: { color: string; height?: number }) {
+function Column({ color, height = 20 }: BeamProps) {
   return (
     <>
       <mesh position={[0, height / 2, 0]} renderOrder={3}>
@@ -28,6 +30,52 @@ function Beam({ color, height = 20 }: { color: string; height?: number }) {
     </>
   );
 }
+
+/** The same as light looks in dusty air: soft at its sides, lost toward the top, and the stronger the further away one stands. On the ground a ring, with ripples running in to it. */
+function Shaft({ color, height = 20 }: BeamProps) {
+  const reduced = useStore((s) => s.reducedMotion);
+  const [shaft, ring] = useMemo(() => {
+    const make = (vertexShader: string, fragmentShader: string) => new THREE.ShaderMaterial({
+      uniforms: { uColor: { value: new THREE.Color(color) }, uTime: { value: 0 } }, vertexShader, fragmentShader,
+      transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+    });
+    return [
+      make(/* glsl */ `
+        varying vec3 vSide, vEye; varying float vUp;
+        void main() {
+          vec4 at = modelViewMatrix * vec4( position, 1.0 );
+          vSide = normalMatrix * normal; vEye = - at.xyz; vUp = uv.y;
+          gl_Position = projectionMatrix * at;
+        }`, /* glsl */ `
+        uniform vec3 uColor; varying vec3 vSide, vEye; varying float vUp;
+        void main() {
+          float facing = abs( dot( normalize( vSide.xz ), normalize( vEye.xz ) ) ), far = smoothstep( 9.0, 70.0, length( vEye ) );
+          float fade = pow( 1.0 - vUp, mix( 1.7, 0.6, far ) ) * smoothstep( 0.0, 0.02, vUp );
+          gl_FragColor = vec4( uColor, mix( 0.13, 0.7, far ) * facing * facing * fade );
+        }`),
+      make(/* glsl */ `
+        varying vec2 vAt;
+        void main() { vAt = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }`, /* glsl */ `
+        uniform vec3 uColor; uniform float uTime; varying vec2 vAt;
+        void main() {
+          float r = length( vAt ), soft = fwidth( r ) + 0.012;
+          float ring = smoothstep( 1.06 - soft, 1.06 + soft, r ) * ( 1.0 - smoothstep( 1.17 - soft, 1.17 + soft, r ) );
+          float wave = fract( - uTime * 0.45 ), run = exp( - pow( ( r - 0.25 - 0.75 * wave ) * 11.0, 2.0 ) ) * wave * 0.5;
+          float glow = 0.2 * exp( - pow( ( r - 1.1 ) * 4.2, 2.0 ) ) + 0.1 * ( 1.0 - smoothstep( 0.0, 1.1, r ) );
+          gl_FragColor = vec4( uColor, 0.75 * ring + run + glow );
+        }`),
+    ];
+  }, [color]);
+  useEffect(() => () => { shaft.dispose(); ring.dispose(); }, [shaft, ring]);
+  useFrame(({ clock }) => { ring.uniforms.uTime.value = reduced ? 1.2 : clock.elapsedTime; });
+  return (
+    <>
+      <mesh position={[0, height / 2, 0]} renderOrder={3} material={shaft}><cylinderGeometry args={[0.5, 0.66, height, 28, 1, true]} /></mesh>
+      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 0]} renderOrder={3} material={ring}><planeGeometry args={[3.4, 3.4]} /></mesh>
+    </>
+  );
+}
+const Beam = NEW_CORNER ? Shaft : Column;
 
 /**
  * The delivery game in the scene: the pickup spot outside the diner, the customer under a beam,

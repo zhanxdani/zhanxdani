@@ -7,6 +7,8 @@ import { P } from '../../lib/palette';
 import { powerAt } from '../../lib/power';
 import { useStore } from '../../state/store';
 import { Hoverable } from '../common';
+import { Kitchen } from './Kitchen';
+import { Touch } from './Touch';
 import { walker } from '../walk/walk';
 import { changeRecord, useRecordKey } from '../zones/records';
 import { SLOT, TAPE_LAMPS, setGlow, setHall } from './light';
@@ -16,18 +18,14 @@ import { CHART, EVERY } from './screens';
 const WHITE = new THREE.Color('#ffffff'), LAMP = new THREE.Color(P.lamp), HOT = new THREE.Color('#ffd9a6'), AMBER = new THREE.Color(P.phosphorAmber), RUBY = new THREE.Color('#ff2a1c');
 const TURN = Math.PI * 2;
 
-/** A box that takes the pointer for a piece of furniture, which is all one mesh and cannot tell what was touched. */
-function Touch({ at, size, turn = 0 }: { at: [number, number, number]; size: [number, number, number]; turn?: number }) {
-  return <mesh visible={false} position={at} rotation={[0, turn, 0]}><boxGeometry args={size} /><meshBasicMaterial /></mesh>;
-}
-
 /** A number that wanders between 0 and 1 from one whole `n` to the next, the same way every time. */
 const chance = (n: number) => { const x = Math.sin(n * 12.9898) * 43758.5453; return x - Math.floor(x); };
 
 /**
- * The rebuilt corner of the hall: the room itself, the Data Lab's bench and the jukebox. All of it was
+ * The rebuilt hall: the room itself, the Data Lab's bench, the jukebox and the kitchen. All of it was
  * modelled and lit in Blender (scripts/hall); what is left to do here is to keep it alive: the
- * record, the tapes, the recorder's pen, the clock, the screens and everything that shines.
+ * record, the tapes, the recorder's pen, the clock, the screens and everything that shines. What
+ * goes on behind the counter is in Kitchen.tsx.
  */
 export function Hall() {
   const gl = useThree((s) => s.gl);
@@ -35,7 +33,6 @@ export function Hall() {
   const lab = useStore((s) => s.zone === 'datalab');
   const setZone = useStore((s) => s.setZone);
   const now = useRef({ drawn: -1, second: -1, tape: 0, open: 0, arm: 0, lit: new Float32Array(TAPE_LAMPS), touched: { datalab: 0, jukebox: 0 } });
-  const rest = useRef(new Map<THREE.Object3D, THREE.Quaternion>());
   useRecordKey();
   // the sun looks through the scene for what casts a shadow only now and then: have it look again
   useEffect(() => { walker.remark = true; }, [hall]);
@@ -43,14 +40,7 @@ export function Hall() {
   useFrame(({ clock, camera }, dt) => {
     const s = useStore.getState(), n = now.current, t = clock.elapsedTime, still = s.reducedMotion;
     const lamps = powerAt(s.powerT, 1.9, 0.8, still), own = powerAt(s.powerT, 2.8, 1, still), juke = powerAt(s.powerT, 2.2, 0.8, still);
-    const { part, chart, pen, readings, terminal, scope } = hall;
-    /** Turns a part from the way it stood in the model, about one of its own axes. */
-    const turn = (name: string, axis: 'x' | 'y' | 'z', angle: number) => {
-      const o = part(name);
-      if (!rest.current.has(o)) rest.current.set(o, o.quaternion.clone());
-      o.quaternion.copy(rest.current.get(o)!);
-      if (axis === 'y') o.rotateY(angle); else if (axis === 'z') o.rotateZ(angle); else o.rotateX(angle);
-    };
+    const { part, turn, chart, pen, readings, terminal, scope } = hall;
 
     setHall(lamps, Math.max(own, juke * 0.4), still ? 0 : t);
     setGlow(SLOT.pendant, HOT, 9 * lamps);
@@ -119,6 +109,7 @@ export function Hall() {
       <Hoverable hid="jukebox" onActivate={changeRecord}>
         <Touch at={[1.85, 0.8, -2.2]} size={[1, 1.62, 0.66]} turn={-0.1} />
       </Hoverable>
+      <Kitchen hall={hall} />
     </group>
   );
 }

@@ -8,8 +8,8 @@ import bmesh
 import bpy
 from mathutils import Matrix, Vector
 from mathutils.geometry import tessellate_polygon
-from kit import TAU, Charts, Prop, ball, box, cyl, lathe, new_object, plate, rrect, sheet, spline, strips, torus, tube, web
-from paint import WORK, paint, deg
+from kit import TAU, Charts, Prop, box, cyl, lathe, new_object, plate, rrect, spline, strips, tube, web
+from paint import WORK, paint
 
 X0, X1 = -4.1, 4.1          # inner faces of the side walls
 ZB, ZF = -2.6, 2.8          # inner face of the back wall, and the open front
@@ -229,7 +229,6 @@ def build():
             S.add(pane, layer='glass')
 
     # ceiling: pressed tin
-    n = 6
     panel('ceiling', [(X0, ceil_y(ZB), ZB), (X1, ceil_y(ZB), ZB), (X1, ceil_y(ZF), ZF), (X0, ceil_y(ZF), ZF)], M['ceiling'], lambda x, y, z: ((x - X0) / 0.547, (z - ZB) / 0.547), 'ceiling', S, cut=4)
 
     trims(S, M)

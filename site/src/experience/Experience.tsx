@@ -1,6 +1,6 @@
 import { usePark } from './park';
 import { Suspense, useEffect, useMemo, useState } from 'react';
-import { Canvas } from '@react-three/fiber';
+import { Canvas, events } from '@react-three/fiber';
 import { EffectComposer, Bloom, Vignette, Noise, ChromaticAberration, ToneMapping, SMAA } from '@react-three/postprocessing';
 import { ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
@@ -12,6 +12,21 @@ import { DebugPanel } from '../easter/DebugPanel';
 import { GFX, useProto } from '../ui/proto';
 import { Pace } from './Pace';
 import { ladder, span } from './quality';
+
+/**
+ * A zone's panel lies over the picture, but inside the same frame: a click on it would go on to the scene, and
+ * land wherever the same few pixels are in the picture. What is not on the picture itself meets nothing.
+ */
+const pointer: typeof events = (store) => {
+  const own = events(store);
+  return {
+    ...own,
+    compute(event, state, previous) {
+      if (event.target === state.gl.domElement) own.compute?.(event, state, previous);
+      else state.raycaster.camera = null!;
+    },
+  };
+};
 
 function Effects({ msaa }: { msaa: number }) {
   const mobile = useStore((s) => s.mobile);
@@ -54,6 +69,7 @@ export function Experience() {
   useEffect(() => { useProto.setState({ dpr }); }, [dpr]);
   return (
     <Canvas
+      events={pointer}
       frameloop={parked ? 'demand' : 'always'}
       shadows="percentage"
       dpr={dpr}

@@ -63,10 +63,10 @@ def font(name, size):
 
 
 def laminate():
-    """Counter tops of 1955: little boomerangs, printed in two inks over cream, half a metre to the tile."""
+    """Counter tops of 1955: little boomerangs, printed over mint, half a metre to the tile."""
     k = 4
     S = N * k
-    img = Image.new('RGB', (S, S), '#eadfc4')
+    img = Image.new('RGB', (S, S), '#a3c4b0')
     rnd = np.random.default_rng(11)
     # where one may go: apart from all the others, across the seams too
     spots = []
@@ -79,7 +79,7 @@ def laminate():
         else:
             break
         spots.append((p, rnd.random() * 2 * np.pi, rnd.integers(0, 5), 0.75 + rnd.random() * 0.45))
-    inks = ('#9fbfae', '#c9764f', '#9fbfae', '#8d8a86', '#d8ad55')
+    inks = ('#efe4c8', '#d0694a', '#efe4c8', '#4f625a', '#e0b352')
 
     def boomerang(size, fat):
         """Two arms from a rounded elbow: drawn as a fat bent line that thins out to its ends."""

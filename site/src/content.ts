@@ -375,6 +375,7 @@ export const sceneText = pick('sceneText', {
   roadSign: 'NEXT PIZZA\n300 MILES',
   billboardChef: 'Atomo the Chef',
   criticalLamp: 'CRITICAL… ally delicious',
+  fuelBoard: "TODAY'S FUEL",
   classified: 'CLASSIFIED',
   loading: 'Warming up the reactor…',
   lever: 'PULL TO START',

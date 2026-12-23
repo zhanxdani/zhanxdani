@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useTexture } from '@react-three/drei';
 import type { ThreeElements } from '@react-three/fiber';
 import * as THREE from 'three';
+import { NEW_CORNER } from './hall/flag';
 
 /** Material sheets generated for the scene (see the README, "Artwork"). */
 export const MAT = {
@@ -133,4 +134,7 @@ export function TiledBox({ size, tile, children, ...rest }: TiledBoxProps) {
   return <mesh geometry={geo} {...rest}>{children}</mesh>;
 }
 
-useTexture.preload(Object.values(MAT));
+/** What the land, the cook and the game need. All else belongs to the first version of the hall: the rebuilt one brings its own. */
+const SHARED: MatName[] = ['env', 'sand', 'road', 'scrub', 'strata', 'weed', 'cactus', 'pole', 'card', 'boxlid', 'dough'];
+// one by one: a list is remembered as a list, and whoever asks for a single sheet of it would wait for it again
+for (const sheet of NEW_CORNER ? SHARED : Object.keys(MAT) as MatName[]) useTexture.preload(MAT[sheet]);

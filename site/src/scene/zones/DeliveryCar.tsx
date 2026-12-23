@@ -9,6 +9,7 @@ import { useStore } from '../../state/store';
 import { Hoverable, chrome, useGlow } from '../common';
 import { TiledBox, useDisc, useSheet } from '../materials';
 import { play } from '../../audio/sound';
+import { AtTheWheel } from '../drive/AtTheWheel';
 import { HOME, atHome, car } from '../drive/drive';
 import { blob } from '../walk/Walker';
 import { walker } from '../walk/walk';
@@ -65,27 +66,6 @@ function Wheel({ x, side, steer, roll }: { x: number; side: 1 | -1; steer?: (g: 
         <mesh position={[0, 0, side * 0.076]} rotation={[0, side > 0 ? 0 : Math.PI, 0]}><circleGeometry args={[0.289, 32]} /><meshStandardMaterial map={face} roughness={0.4} metalness={0.25} /></mesh>
         <mesh position={[0, 0, side * 0.076]} scale={[1, 1, 0.4]}><sphereGeometry args={[0.05, 14, 10]} /><meshStandardMaterial {...chrome} /></mesh>
       </group>
-    </group>
-  );
-}
-
-/** The courier at the wheel, from the chest up: the rest is below the door line. */
-function AtTheWheel() {
-  const cloth = useSheet('cloth', 3, 2);
-  const suit = { color: P.tomato, roughness: 0.72, map: cloth, bumpMap: cloth, bumpScale: 1 };
-  return (
-    <group position={[-0.34, 0.99, 0.36]} rotation={[0, Math.PI / 2, 0]}>
-      <mesh position={[0, 0.2, 0]}><capsuleGeometry args={[0.19, 0.22, 8, 14]} /><meshStandardMaterial {...suit} /></mesh>
-      {[1, -1].map((x) => (
-        <group key={x} position={[x * 0.25, 0.36, 0.06]} rotation={[-1.05, 0, x * 0.32]}>
-          <mesh position={[0, -0.24, 0]}><capsuleGeometry args={[0.062, 0.36, 6, 10]} /><meshStandardMaterial {...suit} /></mesh>
-          <mesh position={[0, -0.5, 0]}><sphereGeometry args={[0.075, 12, 10]} /><meshStandardMaterial color={P.cream} roughness={0.5} /></mesh>
-        </group>
-      ))}
-      <mesh position={[0, 0.5, 0]}><cylinderGeometry args={[0.1, 0.13, 0.1, 14]} /><meshStandardMaterial color={P.cream} roughness={0.5} /></mesh>
-      <mesh position={[0, 0.7, 0]}><sphereGeometry args={[0.215, 26, 20]} /><meshPhysicalMaterial color={P.cream} roughness={0.3} clearcoat={1} clearcoatRoughness={0.15} /></mesh>
-      <mesh position={[0, 0.7, 0]}><sphereGeometry args={[0.2185, 28, 12, Math.PI / 2 - 1.15, 2.3, 1.0, 0.66]} /><meshStandardMaterial color="#17110e" metalness={0.95} roughness={0.08} /></mesh>
-      <mesh position={[0, 0.7, 0]} rotation={[0, Math.PI / 2, 0]}><torusGeometry args={[0.2165, 0.013, 6, 30, Math.PI]} /><meshStandardMaterial color={P.tomato} roughness={0.5} /></mesh>
     </group>
   );
 }

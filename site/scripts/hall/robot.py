@@ -6,7 +6,7 @@ RobotChef.tsx, zones/kitchen.ts), where the site turns him, bends his arms and b
 import math
 import os
 from mathutils import Matrix, Vector
-from kit import (TAU, Prop, arc, ball, box, curved, cyl, gem, lathe, loft, on, picture, plate, pour, prism, roll, rrect, sheet, skin, spline, studs, sweep, text, torus, tube)
+from kit import (TAU, Prop, arc, ball, box, curved, cyl, gem, lathe, loft, plate, pour, prism, roll, rrect, sheet, spline, studs, sweep, text, torus, tube)
 from paint import WORK, paint, deg
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -172,6 +172,7 @@ def head(P, M):
         x = (i - 4) * w / 9.4
         long = 0.034 - 0.0012 * abs(i - 4) ** 1.7
         b = box('live_voice', (0.0085, 0.002, long), M['voice'], 0.0)
+        b['i'] = i
         b.data.transform(Matrix.Translation((x, 0, -long / 2)))
         P.add(roll(b, r + 0.0062), (0, 0, 1.826), layer='live_voice')
     # the jar, closed by a lid with the hat on it

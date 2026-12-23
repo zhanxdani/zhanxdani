@@ -9,7 +9,7 @@ import math
 import os
 import random
 from mathutils import Vector
-from kit import (TAU, Prop, ball, bend, box, cyl, lathe, lens, loft, merge, plate, prism, rrect, sheet, skin, spline, text, torus, tube, web)
+from kit import (TAU, Prop, ball, bend, box, cyl, lathe, lens, loft, merge, plate, prism, rrect, sheet, skin, spline, text, torus, tube)
 from paint import paint, deg
 from shell import lamp_light, mats as shell_mats
 
@@ -440,13 +440,11 @@ def leaf(rows, M):
     import bmesh
     import bpy
     bm = bmesh.new()
-    n = Vector((0, 0, 0))
     vs = [[bm.verts.new(p) for p in row] for row in rows]
     for a, b in zip(vs, vs[1:]):
         for k in range(4):
             f = bm.faces.new((a[k], a[k + 1], b[k + 1], b[k]))
             f.material_index = 1 if k in (0, 3) else 0
-    front = bm.faces[:]
     ret = bmesh.ops.duplicate(bm, geom=bm.verts[:] + bm.edges[:] + bm.faces[:])
     back = [g for g in ret['geom'] if isinstance(g, bmesh.types.BMFace)]
     bmesh.ops.reverse_faces(bm, faces=back)

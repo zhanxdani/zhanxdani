@@ -5,14 +5,7 @@ import { P } from '../lib/palette';
 import { useMat } from './materials';
 import { person, sceneText } from '../content';
 import { Label, Lamp } from './common';
-
-/** Breaks a short sentence into two lines at the space nearest its middle. */
-function halves(text: string): string[] {
-  const mid = text.length / 2;
-  let cut = -1;
-  for (let i = 0; i < text.length; i++) if (text[i] === ' ' && (cut < 0 || Math.abs(i - mid) < Math.abs(cut - mid))) cut = i;
-  return cut < 0 ? [text] : [text.slice(0, cut), text.slice(cut + 1)];
-}
+import { halves } from './signLines';
 
 /**
  * The roadside billboard: Atomo the chef, painted in a 50s ad style, with the

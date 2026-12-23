@@ -1,7 +1,8 @@
-import type { RefObject } from 'react';
+import { useContext, type RefObject } from 'react';
 import type * as THREE from 'three';
 import { P } from '../../lib/palette';
-import { COATS, GOLD, LOUD, SKINS, type Look } from './looks';
+import { Cast } from '../cast';
+import { COATS, GOLD, LOUD, SKINS, Seated, type Look } from './looks';
 import { Coat, Eyes, Legs, Mat, Rest, Wave } from './parts';
 import { Banana, Capybara, Duck, Ghost, Hacker, Loaf, Raccoon, Shiba, Skeleton, TinRobot } from './Memes';
 
@@ -147,5 +148,10 @@ const KINDS = [Lawman, Lady, Scientist, Trucker, Prospector, Visitor, Shiba, Cap
 export function Figure({ kind, hue, gold, arm }: { kind: number; hue: number; gold: boolean; arm: RefObject<THREE.Group | null> }) {
   const Kind = KINDS[kind % KINDS.length];
   const coats = Kind === Visitor ? LOUD : COATS;
-  return <Kind coat={gold ? GOLD : coats[hue % coats.length]} skin={SKINS[(hue + kind) % SKINS.length]} glow={gold} arm={arm} />;
+  const seated = useContext(Seated);
+  return (
+    <Cast look={`${kind} ${hue} ${gold} ${seated}`}>
+      <Kind coat={gold ? GOLD : coats[hue % coats.length]} skin={SKINS[(hue + kind) % SKINS.length]} glow={gold} arm={arm} />
+    </Cast>
+  );
 }

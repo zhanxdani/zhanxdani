@@ -5,7 +5,7 @@ four keys and a speaker. It stands where the web scene has always had it (src/sc
 import math
 import os
 from mathutils import Vector
-from kit import (TAU, Prop, arch, ball, box, cyl, lathe, loft, plate, prism, rrect, sheet, skin, spline, text, torus, tube)
+from kit import (TAU, Prop, arch, ball, box, cyl, lathe, loft, plate, prism, rrect, skin, spline, text, torus, tube)
 from paint import paint, deg
 
 HERE = os.path.dirname(os.path.abspath(__file__))

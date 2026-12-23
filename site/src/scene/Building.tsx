@@ -13,7 +13,7 @@ import { NEW_CORNER } from './hall/flag';
 
 /** The haze under the four pendants: three over the counter, one over the dining floor. */
 const PENDANT_CONES = [
-  ...[-2.5, -1.0, 0.5].map((x) => ({ apex: [x, 2.62, 0.9] as [number, number, number], height: 1.56, radius: 0.82 })),
+  ...[-2.5, -1.0, 0.5].map((x) => ({ apex: [x, NEW_CORNER ? 2.5 : 2.62, 0.9] as [number, number, number], height: NEW_CORNER ? 1.44 : 1.56, radius: 0.82 })),
   { apex: (NEW_CORNER ? [2.75, 2.6, -0.35] : [2.9, 2.66, -0.2]) as [number, number, number], height: 2.62, radius: 1.2 },
 ];
 
@@ -123,33 +123,15 @@ function FirstRoom() {
   );
 }
 
-export function Building() {
+/** The counter, its stools and lamps, and what hung on the walls before the hall was rebuilt. */
+function FirstFurniture() {
   const [postcard, emblem] = useTexture(['/art/postcard.webp', '/art/emblem.webp']);
   useLayoutEffect(() => {
     for (const t of [postcard, emblem]) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; }
   }, [postcard, emblem]);
-  // generated material sheets: enamel wall panels, the standing-seam roof, quilted steel
-  const wall = useMat('mint');
-  const roofT = useMat('roof');
-  const finT = useMat('mustard');
   const quilt = useMat('quilt');
-  const rustT = useMemo(() => rust(), []);
-  const enamel = <meshStandardMaterial map={wall} bumpMap={wall} bumpScale={0.6} roughness={0.5} metalness={0.1} shadowSide={SHADE} />;
-
   return (
     <group>
-      {!NEW_CORNER && <FirstRoom />}
-      {/* the slab stops a hair under the tiles: level with them, the two fought for the same depth */}
-      <mesh position={[0, -0.056, 0]}><boxGeometry args={[9.2, 0.12, 6.2]} /><meshStandardMaterial color="#5a4a42" roughness={0.9} /></mesh>
-      {/* side walls */}
-      {[-1, 1].map((s) => (
-        <group key={s} position={[s * (4.2 + OUT), 1.6, 0]}>
-          <TiledBox receiveShadow size={[0.2, 3.2, 5.6]} tile={1.6}>{enamel}</TiledBox>
-          {NEW_CORNER && <group position={[0, -1.6, 0]}><Gable>{enamel}</Gable></group>}
-          {/* a chrome cap closes the end of the wall that faces the street */}
-          <mesh position={[-s * OUT, CAP / 2 - 1.6, 2.81]}><boxGeometry args={[0.24 + OUT * 2, CAP, 0.04]} /><meshStandardMaterial {...chrome} /></mesh>
-        </group>
-      ))}
       {/* a framed postcard from the road, by the television */}
       <group position={[-4.07, 2.2, 1.75]} rotation={[0, Math.PI / 2, 0]}>
         <mesh position={[0, 0, -0.012]}><boxGeometry args={[1.0, 0.78, 0.03]} /><meshStandardMaterial color={P.brass} metalness={0.8} roughness={0.4} /></mesh>
@@ -160,30 +142,6 @@ export function Building() {
         <group key={z} position={[-4.075, 2.1, z]} rotation={[0, Math.PI / 2, 0]}>
           <mesh><torusGeometry args={[0.36, 0.06, 10, 28]} /><meshStandardMaterial {...chrome} /></mesh>
           <mesh><circleGeometry args={[0.34, 24]} /><meshStandardMaterial color="#3a2420" emissive={P.lamp} emissiveIntensity={0.25} metalness={0.3} roughness={0.2} /></mesh>
-        </group>
-      ))}
-      {/* the boomerang roof: a slab swept up toward the street */}
-      <group position={[0, 3.55, 0.4]} rotation={[-0.16, 0, 0]}>
-        <TiledBox castShadow position={[0, 0, EAVE / 2]} size={[10.4, 0.22, 7.2 - EAVE]} tile={[1.3, 2.4]}><meshStandardMaterial map={roofT} bumpMap={roofT} bumpScale={0.8} color="#c9b3ab" roughness={0.6} metalness={0.15} shadowSide={SHADE} /></TiledBox>
-        <mesh position={[0, 0, 3.62]}><boxGeometry args={[10.5, 0.3, 0.08]} /><meshStandardMaterial {...chrome} /></mesh>
-        <mesh position={[0, 0.1, 3.4]}><boxGeometry args={[10.4, 0.04, 0.5]} /><meshStandardMaterial color={P.cream} roughness={0.7} /></mesh>
-        <mesh position={[-5.2, 0, EAVE / 2]}><boxGeometry args={[0.08, 0.3, 7.2 - EAVE]} /><meshStandardMaterial {...chrome} /></mesh>
-        <mesh position={[5.2, 0, EAVE / 2]}><boxGeometry args={[0.08, 0.3, 7.2 - EAVE]} /><meshStandardMaterial {...chrome} /></mesh>
-        {/* festoons of bare bulbs under the front edge */}
-        {[-5.1, -1.7, 1.7].map((x, i) => (
-          <StringLights key={x} from={[x, -0.2, 3.68]} to={[x + 3.4, -0.2, 3.68]} count={11} sag={0.28} offset={1.8 + i * 0.25} />
-        ))}
-      </group>
-      {/* the upswept fin on the right, a Googie trademark */}
-      <group position={[4.9, 3.9, -1.5]} rotation={[0, 0, 0.55]}>
-        <TiledBox size={[0.12, 2.6, 1.6]} tile={[1.6, 1.3]}><meshStandardMaterial map={finT} bumpMap={finT} bumpScale={0.6} roughness={0.5} metalness={0.1} /></TiledBox>
-        <mesh position={[0, 1.3, 0]}><boxGeometry args={[0.16, 0.1, 1.6]} /><meshStandardMaterial {...chrome} /></mesh>
-      </group>
-      {/* front columns */}
-      {[-4.0, 4.0].map((x) => (
-        <group key={x} position={[x, 0, 2.9]} rotation={[0.12, 0, 0]}>
-          <mesh position={[0, 1.9, 0]}><cylinderGeometry args={[0.09, 0.11, 3.9, 12]} /><meshStandardMaterial {...chrome} /></mesh>
-          <mesh position={[0, 0.03, 0]}><cylinderGeometry args={[0.25, 0.28, 0.08, 14]} /><meshStandardMaterial map={rustT} /></mesh>
         </group>
       ))}
       {/* counter with chrome trim */}
@@ -216,9 +174,67 @@ export function Building() {
       <Pendant position={[-2.5, 3.42, 0.9]} drop={0.75} offset={1.4} intensity={1.9} distance={9} />
       <Pendant position={[-1.0, 3.42, 0.9]} drop={0.75} offset={1.65} intensity={1.9} distance={9} shade={P.mustard} />
       <Pendant position={[0.5, 3.42, 0.9]} drop={0.75} offset={1.9} intensity={1.9} distance={9} />
-      <LightCones cones={PENDANT_CONES} offset={1.9} strength={0.2} />
       {/* a wall sconce by the reactor */}
       <Lamp position={[-3.9, 2.55, -1.9]} offset={2.6} intensity={1.0} distance={6} size={0.06} />
+    </group>
+  );
+}
+
+/** The haze under the pendants, and round the walls and the roof as they were first built: the rebuilt ones are in ./front. */
+export function Building() {
+  return (
+    <group>
+      {!NEW_CORNER && <><FirstRoom /><FirstFurniture /><FirstWalls /></>}
+      <LightCones cones={PENDANT_CONES} offset={1.9} strength={0.2} />
+    </group>
+  );
+}
+
+function FirstWalls() {
+  // generated material sheets: enamel wall panels and the standing-seam roof
+  const wall = useMat('mint');
+  const roofT = useMat('roof');
+  const finT = useMat('mustard');
+  const rustT = useMemo(() => rust(), []);
+  const enamel = <meshStandardMaterial map={wall} bumpMap={wall} bumpScale={0.6} roughness={0.5} metalness={0.1} shadowSide={SHADE} />;
+
+  return (
+    <group>
+      {/* the slab stops a hair under the tiles: level with them, the two fought for the same depth */}
+      <mesh position={[0, -0.056, 0]}><boxGeometry args={[9.2, 0.12, 6.2]} /><meshStandardMaterial color="#5a4a42" roughness={0.9} /></mesh>
+      {/* side walls */}
+      {[-1, 1].map((s) => (
+        <group key={s} position={[s * (4.2 + OUT), 1.6, 0]}>
+          <TiledBox receiveShadow size={[0.2, 3.2, 5.6]} tile={1.6}>{enamel}</TiledBox>
+          {NEW_CORNER && <group position={[0, -1.6, 0]}><Gable>{enamel}</Gable></group>}
+          {/* a chrome cap closes the end of the wall that faces the street */}
+          <mesh position={[-s * OUT, CAP / 2 - 1.6, 2.81]}><boxGeometry args={[0.24 + OUT * 2, CAP, 0.04]} /><meshStandardMaterial {...chrome} /></mesh>
+        </group>
+      ))}
+      {/* the boomerang roof: a slab swept up toward the street */}
+      <group position={[0, 3.55, 0.4]} rotation={[-0.16, 0, 0]}>
+        <TiledBox castShadow position={[0, 0, EAVE / 2]} size={[10.4, 0.22, 7.2 - EAVE]} tile={[1.3, 2.4]}><meshStandardMaterial map={roofT} bumpMap={roofT} bumpScale={0.8} color="#c9b3ab" roughness={0.6} metalness={0.15} shadowSide={SHADE} /></TiledBox>
+        <mesh position={[0, 0, 3.62]}><boxGeometry args={[10.5, 0.3, 0.08]} /><meshStandardMaterial {...chrome} /></mesh>
+        <mesh position={[0, 0.1, 3.4]}><boxGeometry args={[10.4, 0.04, 0.5]} /><meshStandardMaterial color={P.cream} roughness={0.7} /></mesh>
+        <mesh position={[-5.2, 0, EAVE / 2]}><boxGeometry args={[0.08, 0.3, 7.2 - EAVE]} /><meshStandardMaterial {...chrome} /></mesh>
+        <mesh position={[5.2, 0, EAVE / 2]}><boxGeometry args={[0.08, 0.3, 7.2 - EAVE]} /><meshStandardMaterial {...chrome} /></mesh>
+        {/* festoons of bare bulbs under the front edge */}
+        {[-5.1, -1.7, 1.7].map((x, i) => (
+          <StringLights key={x} from={[x, -0.2, 3.68]} to={[x + 3.4, -0.2, 3.68]} count={11} sag={0.28} offset={1.8 + i * 0.25} />
+        ))}
+      </group>
+      {/* the upswept fin on the right, a Googie trademark */}
+      <group position={[4.9, 3.9, -1.5]} rotation={[0, 0, 0.55]}>
+        <TiledBox size={[0.12, 2.6, 1.6]} tile={[1.6, 1.3]}><meshStandardMaterial map={finT} bumpMap={finT} bumpScale={0.6} roughness={0.5} metalness={0.1} /></TiledBox>
+        <mesh position={[0, 1.3, 0]}><boxGeometry args={[0.16, 0.1, 1.6]} /><meshStandardMaterial {...chrome} /></mesh>
+      </group>
+      {/* front columns */}
+      {[-4.0, 4.0].map((x) => (
+        <group key={x} position={[x, 0, 2.9]} rotation={[0.12, 0, 0]}>
+          <mesh position={[0, 1.9, 0]}><cylinderGeometry args={[0.09, 0.11, 3.9, 12]} /><meshStandardMaterial {...chrome} /></mesh>
+          <mesh position={[0, 0.03, 0]}><cylinderGeometry args={[0.25, 0.28, 0.08, 14]} /><meshStandardMaterial map={rustT} /></mesh>
+        </group>
+      ))}
     </group>
   );
 }

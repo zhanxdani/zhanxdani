@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { dataScience } from '../../content';
+import { dataScience, fuelRods, person, sceneText } from '../../content';
 import { P } from '../../lib/palette';
 import { makeCrtMaterial, textCanvas } from '../CrtMaterial';
 import { LOG } from '../zones/labLog';
@@ -49,6 +49,105 @@ export function makeScope() {
       ctx.stroke();
       ctx.shadowBlur = 0;
       tex.needsUpdate = true;
+    },
+  };
+}
+
+/** The television: a station card while nobody is looking, and whose diner this is once it has been switched on. */
+export function makeTelevision() {
+  const W = 512, H = 400;
+  const { ctx, tex, draw, mat } = screen(W, H, 110);
+  const card = new Image();
+  let drawn = '';
+  card.onload = () => { drawn = ''; };
+  card.src = '/art/testcard.webp';
+  const story = [
+    `  ${person.name.toUpperCase()}`,
+    `  ${person.title}`,
+    '',
+    ...person.path.map((p, i) => `  ${i === person.path.length - 1 ? '└' : '├'}─ ${p}`),
+    '',
+    `  ${person.location}`,
+    `  ${person.languages.join(' · ')}`,
+  ];
+  return {
+    mat,
+    /** `lines` of the story are on the screen so far; none of it is the station card. The picture is only drawn again when it changes. */
+    draw(lines: number) {
+      const shown = Math.min(story.length, Math.floor(lines)), now = shown ? `${shown} ${Math.floor(performance.now() / 500) % 2}` : 'card';
+      if (now === drawn) return;
+      drawn = now;
+      if (shown) return draw(story.slice(0, shown), P.phosphorAmber, 30);
+      ctx.clearRect(0, 0, W, H);
+      if (card.naturalWidth) ctx.drawImage(card, 0, 0, W, H);
+      tex.needsUpdate = true;
+    },
+  };
+}
+
+/**
+ * What is written in the kitchen: over the shelves the names of the fuel rods, each with a lamp that lights when
+ * its rod goes down, and the warning on the boiler. One canvas for both: see TEXTS in scripts/hall/reactor.py.
+ */
+export function makeNotices() {
+  const W = 1024, H = 592, STRIP = H / 8;
+  const { ctx, tex } = textCanvas(W, H);
+  tex.flipY = false;
+  tex.anisotropy = 8;
+  // from across the room a line of it is thinner than a pixel, and it is seldom drawn again
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  let drawn = -1;
+  /** Text at most so wide: a longer one is set smaller. `wide` makes up for a place where the canvas is squeezed. */
+  const write = (text: string, x: number, y: number, size: number, room: number, wide = 1) => {
+    ctx.font = `${size}px Righteous, sans-serif`;
+    const k = Math.min(1, room / (ctx.measureText(text).width * wide));
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.scale(k * wide, k);
+    ctx.fillText(text, 0, 0);
+    ctx.restore();
+  };
+  const paint = (lit: number) => {
+    ctx.clearRect(0, 0, W, H);
+    ctx.textBaseline = 'middle';
+    ctx.textAlign = 'center';
+    ctx.fillStyle = P.hazard;
+    write(sceneText.criticalLamp, W / 2, STRIP / 2, 46, W - 60, 1.15);
+    ctx.fillStyle = P.cream;
+    write(sceneText.fuelBoard, W / 2, STRIP + 58, 60, W - 260);
+    for (const s of [-1, 1]) ctx.fillRect(W / 2 + s * (W / 2 - 84) - 50, STRIP + 53, 100, 7);
+    const rows = Math.ceil(fuelRods.length / 2), step = (H - STRIP - 126) / rows;
+    ctx.textAlign = 'left';
+    fuelRods.forEach((r, i) => {
+      const x = 48 + Math.floor(i / rows) * (W / 2 - 14), y = STRIP + 112 + ((i % rows) + 0.5) * step;
+      ctx.fillStyle = P.cream;
+      write(r.name, x + 46, y + 2, Math.min(44, step * 0.52), W / 2 - 118);
+      const on = i < lit;
+      if (on) {
+        const halo = ctx.createRadialGradient(x, y, 8, x, y, 44);
+        halo.addColorStop(0, 'rgba(255,140,30,0.55)');
+        halo.addColorStop(1, 'rgba(255,140,30,0)');
+        ctx.fillStyle = halo;
+        ctx.fillRect(x - 46, y - 46, 92, 92);
+      }
+      ctx.beginPath();
+      ctx.arc(x, y, 17, 0, Math.PI * 2);
+      ctx.fillStyle = on ? '#ffa030' : '#4a2c12';
+      ctx.fill();
+      ctx.lineWidth = 4;
+      ctx.strokeStyle = '#8d8579';
+      ctx.stroke();
+    });
+    tex.needsUpdate = true;
+  };
+  // the lettering may still be on its way
+  void document.fonts?.load('40px Righteous').then(() => { drawn = -1; });
+  return {
+    tex,
+    draw(lit: number) {
+      if (lit === drawn) return;
+      drawn = lit;
+      paint(lit);
     },
   };
 }

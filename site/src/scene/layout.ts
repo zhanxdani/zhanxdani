@@ -1,4 +1,5 @@
 import type { ZoneId } from '../content';
+import { NEW_CORNER } from './hall/flag';
 
 export type CamPreset = {
   pos: [number, number, number];
@@ -42,7 +43,7 @@ export const INTRO_POS: [number, number, number] = [-14, 14, 42];
 
 /** World positions of the zones. The building is centred at the origin, front facing +z. */
 export const Z = {
-  menu: { x: 5.4, z: 3.2 },
+  menu: { x: 5.4, z: NEW_CORNER ? 3.5 : 3.2 },
   reactor: { x: -2.5, z: -1.8 },
   chef: { x: 0.4, z: -0.9 },
   datalab: { x: 3.35, z: -0.9 },

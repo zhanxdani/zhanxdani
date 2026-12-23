@@ -1,23 +1,38 @@
 {
+  "core-hue": [
+    0.5064,
+    1.4738,
+    0.5726
+  ],
+  "core-kitchen": 1.5,
+  "core-kitchen-mean": 0.034,
+  "core-room": 0.0191,
+  "core-room-mean": 0.0011,
+  "lamps-kitchen": 1.5,
+  "lamps-kitchen-mean": 0.3743,
   "lamps-props": 1.5,
-  "lamps-props-mean": 0.2345,
-  "lamps-room": 1.1841,
-  "lamps-room-mean": 0.3175,
+  "lamps-props-mean": 0.2436,
+  "lamps-room": 1.5,
+  "lamps-room-mean": 0.3383,
   "own-hue": [
-    1.6594,
-    0.7774,
-    0.2033
+    1.6666,
+    0.7751,
+    0.1941
   ],
   "own-props": 1.5,
-  "own-props-mean": 0.0541,
-  "own-room": 0.0934,
-  "own-room-mean": 0.0066,
+  "own-props-mean": 0.0513,
+  "own-room": 0.0853,
+  "own-room-mean": 0.0056,
+  "probe-kitchen-lamps-mean": 0.479,
+  "probe-kitchen-sky-mean": 0.1595,
+  "probe-lab-lamps-mean": 0.3938,
+  "probe-lab-sky-mean": 0.1809,
   "probe-lamps": 6.0,
-  "probe-lamps-mean": 0.4474,
   "probe-sky": 1.6,
-  "probe-sky-mean": 0.1868,
-  "sky-props": 0.309,
-  "sky-props-mean": 0.0606,
-  "sky-room": 0.6967,
-  "sky-room-mean": 0.1154
+  "sky-kitchen": 0.5546,
+  "sky-kitchen-mean": 0.1159,
+  "sky-props": 0.3111,
+  "sky-props-mean": 0.0591,
+  "sky-room": 0.7042,
+  "sky-room-mean": 0.1119
 }

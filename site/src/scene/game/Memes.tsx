@@ -1,4 +1,5 @@
 import { P } from '../../lib/palette';
+import { NEW_CORNER } from '../hall/flag';
 import { useSheet } from '../materials';
 import type { Look } from './looks';
 import { Coat, Legs, Mat, Rest, Wave } from './parts';
@@ -93,7 +94,7 @@ export function Duck(l: Look) {
       {/* a bow tie, because it is working */}
       {[-1, 1].map((s) => <mesh key={s} position={[s * 0.09, 0.7, 0.37]} rotation={[0, 0, s * Math.PI / 2]}><coneGeometry args={[0.075, 0.16, 4]} /><Coat look={l} /></mesh>)}
       <mesh position={[0, 0.7, 0.38]}><sphereGeometry args={[0.04, 8, 6]} /><Coat look={l} /></mesh>
-      <group ref={l.arm} position={[0.36, 0.42, 0]}>
+      <group ref={l.arm} position={[0.36, 0.42, 0]} userData={{ joint: true }}>
         <mesh position={[0, 0.2, 0]} scale={[0.3, 0.7, 0.95]}><sphereGeometry args={[0.26, 14, 10]} /><Mat c={yellow} r={0.35} /></mesh>
       </group>
     </>
@@ -230,10 +231,15 @@ export function Banana(l: Look) {
   );
 }
 
+/** Hammered tin: from its sheet, or for a figure that is cast in one piece as a word to its shader. */
+const useHammered = NEW_CORNER
+  ? () => ({ userData: { weave: 'hammer' } })
+  : () => { const map = useSheet('hammer', 2, 2); return { map, bumpMap: map, bumpScale: 0.8 }; };
+
 /** A wind-up tin robot off a Saturday-morning cartoon. */
 export function TinRobot(l: Look) {
-  const hammered = useSheet('hammer', 2, 2);
-  const T = <meshStandardMaterial color="#c9d0d6" map={hammered} bumpMap={hammered} bumpScale={0.8} metalness={0.7} roughness={0.35} />;
+  const hammered = useHammered();
+  const T = <meshStandardMaterial color="#c9d0d6" {...hammered} metalness={0.7} roughness={0.35} />;
   return (
     <>
       {[-1, 1].map((s) => (
@@ -243,7 +249,7 @@ export function TinRobot(l: Look) {
           <mesh position={[s * 0.24, 1.28, 0]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.06, 0.06, 0.08, 10]} />{T}</mesh>
         </group>
       ))}
-      <mesh position={[0, 0.76, 0]}><boxGeometry args={[0.56, 0.6, 0.4]} /><meshStandardMaterial color={l.coat} map={hammered} bumpMap={hammered} bumpScale={0.8} metalness={0.4} roughness={0.45} emissive={l.glow ? '#6a4a00' : '#000000'} /></mesh>
+      <mesh position={[0, 0.76, 0]}><boxGeometry args={[0.56, 0.6, 0.4]} /><meshStandardMaterial color={l.coat} {...hammered} metalness={0.4} roughness={0.45} emissive={l.glow ? '#6a4a00' : '#000000'} /></mesh>
       <mesh position={[0, 0.8, 0.203]}><boxGeometry args={[0.34, 0.26, 0.02]} /><Mat c={P.cream} r={0.5} /></mesh>
       <Glow at={[-0.1, 0.86, 0.215]} r={0.03} c="#ff5a3a" /><Glow at={[0, 0.86, 0.215]} r={0.03} c={P.lamp} /><Glow at={[0.1, 0.86, 0.215]} r={0.03} c="#5cff7a" />
       <mesh position={[0, 0.74, 0.215]}><boxGeometry args={[0.24, 0.05, 0.01]} /><Mat c={dark} /></mesh>

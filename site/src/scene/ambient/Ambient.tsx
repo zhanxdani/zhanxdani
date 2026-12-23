@@ -3,11 +3,13 @@ import { useFrame } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import { NEW_CORNER } from '../hall/flag';
+import { lightAll } from '../hall/live';
 import { MAT } from '../materials';
 import { P } from '../../lib/palette';
+import { Pizza } from '../common';
 import { useStore } from '../../state/store';
 import { ScooterModel } from '../zones/DeliveryScooter';
-import { Pizza } from '../zones/MenuKiosk';
 import { moteTexture } from '../fx';
 import { day } from '../daylight';
 import { groundY, rng } from '../terrain';
@@ -171,18 +173,21 @@ export function DustDevil() {
 export function Steam({ position }: { position: [number, number, number] }) {
   const N = 40;
   const ref = useRef<THREE.Points>(null);
+  const plate = useRef<THREE.Group>(null);
+  const soft = useMemo(() => moteTexture(), []);
   const data = useMemo(() => {
     const p = new Float32Array(N * 3), life = new Float32Array(N);
-    for (let i = 0; i < N; i++) life[i] = Math.random();
+    for (let i = 0; i < N; i++) { life[i] = Math.random(); p[i * 3] = (Math.random() - 0.5) * 0.3; p[i * 3 + 2] = (Math.random() - 0.5) * 0.3; }
     return { p, life };
   }, []);
+  useLayoutEffect(() => { if (NEW_CORNER) lightAll(plate.current); });
   const reduced = useStore((s) => s.reducedMotion);
   useFrame((_, dt) => {
     if (!ref.current) return;
     const { p, life } = data;
     for (let i = 0; i < N; i++) {
-      life[i] += dt * (reduced ? 0.15 : 0.35);
-      if (life[i] > 1) { life[i] = 0; p[i * 3] = (Math.random() - 0.5) * 0.3; p[i * 3 + 2] = (Math.random() - 0.5) * 0.3; }
+      life[i] += Math.min(dt, 0.1) * (reduced ? 0.15 : 0.35);
+      if (life[i] > 1) { life[i] -= 1; p[i * 3] = (Math.random() - 0.5) * 0.3; p[i * 3 + 2] = (Math.random() - 0.5) * 0.3; }
       p[i * 3 + 1] = life[i] * 0.9;
       p[i * 3] += Math.sin(life[i] * 9 + i) * dt * 0.08;
     }
@@ -190,11 +195,11 @@ export function Steam({ position }: { position: [number, number, number] }) {
     (ref.current.material as THREE.PointsMaterial).opacity = useStore.getState().powerT > 3 ? 0.55 : 0;
   });
   return (
-    <group position={position}>
+    <group ref={plate} position={position}>
       <Pizza />
       <points ref={ref}>
         <bufferGeometry><bufferAttribute attach="attributes-position" args={[data.p, 3]} /></bufferGeometry>
-        <pointsMaterial color={P.reactor} size={0.05} transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+        <pointsMaterial map={soft} color={P.reactor} size={0.06} transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
       </points>
     </group>
   );

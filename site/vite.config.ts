@@ -1,4 +1,4 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { execSync } from 'node:child_process';
 
@@ -17,8 +17,26 @@ function contentBranch() {
   return 'main';
 }
 
+/**
+ * Stops the build when two of its parts wait for each other: one of them then runs before what it
+ * needs is there, and the visitor gets the table in place of the diner without a word of why.
+ */
+function noCircles(): Plugin {
+  return {
+    name: 'no-circles',
+    generateBundle(_, bundle) {
+      const needs = (name: string) => { const part = bundle[name]; return part?.type === 'chunk' ? part.imports : []; };
+      for (const name of Object.keys(bundle)) {
+        const seen = new Set<string>(), left = [...needs(name)];
+        for (let next = left.pop(); next; next = left.pop()) if (!seen.has(next)) { seen.add(next); left.push(...needs(next)); }
+        if (seen.has(name)) this.error(`${name} waits for itself, by way of ${needs(name).filter((n) => n !== name).join(', ')}: see the groups in vite.config.ts`);
+      }
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react()],
+  plugins: [react(), noCircles()],
   define: { __CONTENT_BRANCH__: JSON.stringify(contentBranch()) },
   build: {
     target: 'es2020',
@@ -32,8 +50,9 @@ export default defineConfig({
           includeDependenciesRecursively: false,
           groups: [
             { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom|cookie|set-cookie-parser|zustand|use-sync-external-store)[\\/]/, priority: 30 },
-            // three's own loaders stay out of it: only the rebuilt corner of the hall uses them
-            { name: 'r3f', test: /node_modules[\\/](?!three[\\/]examples[\\/]jsm[\\/](?:loaders|libs)[\\/])(three|@react-three|postprocessing|troika[^\\/]*|three-stdlib|maath|n8ao|bidi-js|webgl-sdf-generator|its-fine|react-reconciler|suspend-react|react-use-measure)[\\/]/, priority: 20 },
+            // three's own loaders stay out of it: only the rebuilt corner of the hall uses them.
+            // @babel holds a helper of theirs: outside, it lands in one of the scene's parts, and the two wait for each other
+            { name: 'r3f', test: /node_modules[\\/](?!three[\\/]examples[\\/]jsm[\\/](?:loaders|libs)[\\/])(three|@react-three|@babel|postprocessing|troika[^\\/]*|three-stdlib|maath|n8ao|bidi-js|webgl-sdf-generator|its-fine|react-reconciler|suspend-react|react-use-measure)[\\/]/, priority: 20 },
           ],
         },
       },

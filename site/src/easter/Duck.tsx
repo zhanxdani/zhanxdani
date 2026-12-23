@@ -5,6 +5,7 @@ import { P } from '../lib/palette';
 import { useStore } from '../state/store';
 import { play } from '../audio/sound';
 import { stamp } from '../loyalty/card';
+import { Cast } from '../scene/cast';
 import { car } from '../scene/drive/drive';
 import { Duck } from '../scene/game/Memes';
 import { floorY, walker } from '../scene/walk/walk';
@@ -41,7 +42,7 @@ export function HiddenDuck() {
 
   return (
     <group ref={root} scale={0.5} userData={{ noCast: true }}>
-      <Duck coat={P.tomato} skin="#ffd23a" glow={false} arm={wing} />
+      <Cast lamps={false}><Duck coat={P.tomato} skin="#ffd23a" glow={false} arm={wing} /></Cast>
     </group>
   );
 }

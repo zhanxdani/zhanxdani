@@ -5,6 +5,7 @@ import { P } from '../lib/palette';
 import { useStore } from '../state/store';
 import { play } from '../audio/sound';
 import { befriendCat } from '../loyalty/card';
+import { Cast } from '../scene/cast';
 import { Hoverable } from '../scene/common';
 import { car } from '../scene/drive/drive';
 import { Mat } from '../scene/game/parts';
@@ -126,8 +127,10 @@ export function Cat() {
     if (can !== near.current) { near.current = can; useStore.setState({ nearCat: can }); }
   });
 
+  // what moves by itself, or comes and goes, is cast by itself (scene/cast.tsx)
+  const joint = { joint: true };
   const leg = (i: number, x: number, z: number, white: boolean) => (
-    <group key={i} ref={(l) => { legs.current[i] = l; }} position={[x, 0.2, z]}>
+    <group key={i} ref={(l) => { legs.current[i] = l; }} position={[x, 0.2, z]} userData={joint}>
       <mesh position={[0, -0.09, 0]}><capsuleGeometry args={[0.027, 0.13, 4, 8]} /><Mat c={FUR} r={0.9} t="fur" /></mesh>
       <mesh position={[0, -0.175, 0.012]}><sphereGeometry args={[0.032, 8, 6]} /><Mat c={white ? WHITE : FUR} r={0.9} t="fur" /></mesh>
     </group>
@@ -135,9 +138,9 @@ export function Cat() {
 
   return (
     <group ref={root} position={[SPOT[0], 0, SPOT[1]]} userData={{ noCast: true }}>
-      <Hoverable hid="cat" glow={0.25} onActivate={petCat}>
+      <Hoverable hid="cat" glow={0.25} onActivate={petCat}><Cast>
         {/* sitting up, tail wrapped round */}
-        <group ref={sit}>
+        <group ref={sit} userData={joint}>
           <mesh position={[0, 0.15, -0.04]} scale={[1, 1.05, 1.1]}><sphereGeometry args={[0.15, 18, 14]} /><Mat c={FUR} r={0.9} t="fur" /></mesh>
           <mesh position={[0, 0.27, 0.02]} scale={[0.82, 1.15, 0.85]}><sphereGeometry args={[0.12, 16, 12]} /><Mat c={FUR} r={0.9} t="fur" /></mesh>
           <mesh position={[0, 0.25, 0.1]} scale={[0.6, 1, 0.45]}><sphereGeometry args={[0.1, 14, 10]} /><Mat c={WHITE} r={0.9} t="fur" /></mesh>
@@ -148,24 +151,24 @@ export function Cat() {
             </group>
           ))}
           <group position={[0, 0.385, 0.045]}><Collar r={0.078} /></group>
-          <group ref={headSit} position={[0, 0.475, 0.06]}><Head /></group>
-          <group ref={tailSit} position={[0, 0.04, -0.06]}>
+          <group ref={headSit} position={[0, 0.475, 0.06]} userData={joint}><Head /></group>
+          <group ref={tailSit} position={[0, 0.04, -0.06]} userData={joint}>
             <mesh position={[0, 0, 0]} rotation={[Math.PI / 2, 0, 0.5]}><torusGeometry args={[0.17, 0.026, 6, 16, 2.6]} /><Mat c={FUR} r={0.9} t="fur" /></mesh>
           </group>
         </group>
         {/* on the move: level back, tail up */}
-        <group ref={walk} visible={false}>
+        <group ref={walk} visible={false} userData={joint}>
           <mesh position={[0, 0.24, 0]} rotation={[Math.PI / 2, 0, 0]}><capsuleGeometry args={[0.085, 0.26, 6, 12]} /><Mat c={FUR} r={0.9} t="fur" /></mesh>
           <mesh position={[0, 0.215, 0.14]} scale={[0.7, 0.7, 0.6]}><sphereGeometry args={[0.085, 12, 10]} /><Mat c={WHITE} r={0.9} t="fur" /></mesh>
           {leg(0, 0.055, 0.14, true)}{leg(1, -0.055, 0.14, true)}{leg(2, 0.055, -0.14, true)}{leg(3, -0.055, -0.14, true)}
           <group position={[0, 0.3, 0.2]} rotation={[0.5, 0, 0]}><Collar r={0.07} /></group>
           <group position={[0, 0.37, 0.27]}><Head /></group>
-          <group ref={tailWalk} position={[0, 0.27, -0.2]}>
+          <group ref={tailWalk} position={[0, 0.27, -0.2]} userData={joint}>
             <mesh position={[0, 0.15, -0.03]} rotation={[-0.25, 0, 0]}><capsuleGeometry args={[0.022, 0.28, 4, 8]} /><Mat c={FUR} r={0.9} t="fur" /></mesh>
             <mesh position={[0, 0.31, -0.07]}><sphereGeometry args={[0.027, 8, 6]} /><Mat c={WHITE} r={0.9} t="fur" /></mesh>
           </group>
         </group>
-      </Hoverable>
+      </Cast></Hoverable>
     </group>
   );
 }

@@ -104,7 +104,7 @@ export function Field({ k, path, value, shapes, onChange, bare }: { k: string; p
   } else {
     const s = String(value ?? '');
     if (k in IMAGES) { wide = true; control = <ImageField k={k} value={s} onChange={onChange} />; }
-    else if (k === 'status') control = <select value={s} onChange={(e) => onChange(e.target.value)}><option value="live">live: работает</option><option value="idea">idea: в разработке</option></select>;
+    else if (k === 'status') control = <select value={s} onChange={(e) => onChange(e.target.value)}><option value="live">live: работает</option><option value="demo">demo: по приглашениям</option><option value="idea">idea: в разработке</option></select>;
     else if (LONG.has(k) || s.length > 64 || s.includes('\n')) { wide = true; control = <textarea rows={Math.min(8, Math.max(2, Math.ceil(s.length / 70) + s.split('\n').length - 1))} value={s} onChange={(e) => onChange(e.target.value)} />; }
     else control = <input value={s} onChange={(e) => onChange(e.target.value)} />;
   }

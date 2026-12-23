@@ -1,13 +1,10 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
-import { about, aiWorkflow, dataScience, education, experience, person, products, stack, stats, HOUSE_PIZZA } from '../content';
+import { about, aiWorkflow, cvFile, dataScience, education, experience, figure, person, products, real, stack, stats, HOUSE_PIZZA } from '../content';
 import type { Product } from '../content';
 import { useCanvas } from './useCanvas';
 import type { Rect } from './useCanvas';
 import './table.css';
-
-/** Placeholders waiting for real data are not shown to a visitor. */
-const real = (v?: string) => !!v && !v.includes('TODO');
 
 const BOX = 400;
 const STEP = 480;
@@ -16,6 +13,9 @@ const LOW_Y = 1420;
 
 type Fact = { key: string; label: string; text?: string; chips?: string[]; url?: string };
 
+const STAMP: Record<Product['status'], string> = { live: 'Hot · live', demo: 'By invitation', idea: 'In the oven' };
+const TASTE: Record<Product['status'], string> = { live: 'It is live. Go and try it:', demo: 'Served by invitation for now. Read the menu at the door:', idea: 'Still in the oven. The smell is already here:' };
+
 /** A project is read slice by slice: each slice of its pizza is one thing worth knowing. */
 function factsOf(p: Product): Fact[] {
   const out: Fact[] = [{ key: 'what', label: 'What it is', text: p.blurb }];
@@ -23,7 +23,7 @@ function factsOf(p: Product): Fact[] {
   if (real(p.proud)) out.push({ key: 'proud', label: 'Proud of', text: p.proud });
   if (p.stack.length) out.push({ key: 'stack', label: 'Baked with', chips: p.stack });
   out.push(p.url
-    ? { key: 'taste', label: 'Taste it', text: 'It is live. Go and try it:', url: p.url }
+    ? { key: 'taste', label: 'Taste it', text: TASTE[p.status], url: p.url }
     : { key: 'taste', label: 'Taste it', text: p.status === 'idea' ? 'Still in the oven. Not served yet.' : 'A private kitchen: this one runs for its owner only.' });
   return out;
 }
@@ -87,7 +87,7 @@ function PizzaBox({ p, n, x, open, onToggle }: BoxProps) {
       <div className="pbox-lid">
         <button type="button" className="lid-face lid-out" onClick={() => onToggle(p.id)} tabIndex={open ? -1 : 0} aria-expanded={open}>
           <span className="lid-no">Box No {String(n).padStart(2, '0')}</span>
-          <span className={`lid-stamp ${p.status}`}>{p.status === 'live' ? 'Hot · live' : 'In the oven'}</span>
+          <span className={`lid-stamp ${p.status}`}>{STAMP[p.status]}</span>
           <span className="lid-art" style={{ backgroundImage: `url(${p.art})` }} role="img" aria-label={p.artAlt} />
           <span className="lid-name">{p.name}</span>
           <span className="lid-kind">{p.kind}</span>
@@ -171,7 +171,7 @@ export default function Table({ active = true, diner = 'none', onDiner }: Props)
     ...products.map((p, i) => ({ id: p.id, label: p.name, x: 120 + i * STEP, y: BOX_Y, w: BOX, h: BOX, box: true })),
     { id: 'menu', label: 'Stack', x: 120, y: LOW_Y, w: 440, h: 520 },
     { id: 'check', label: 'How I work with AI', x: 620, y: LOW_Y, w: 420, h: 560 },
-    { id: 'receipt', label: 'Experience', x: 1100, y: LOW_Y, w: 420, h: 640 },
+    { id: 'receipt', label: 'Experience', x: 1100, y: LOW_Y, w: 420, h: 670 },
     { id: 'datalab', label: 'Data Lab', x: 1580, y: LOW_Y, w: 440, h: 460 },
     { id: 'napkin', label: 'Contact', x: 2080, y: LOW_Y, w: 380, h: 380 },
   ], []);
@@ -252,7 +252,7 @@ export default function Table({ active = true, diner = 'none', onDiner }: Props)
               <a href={person.links.github} target="_blank" rel="noreferrer">GitHub</a>
               {real(person.links.linkedin) && <a href={person.links.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>}
               <a href={person.links.x} target="_blank" rel="noreferrer">X</a>
-              <a href={person.links.cvPdf} download>CV as PDF</a>
+              <a href={person.links.cvPdf} download={cvFile}>CV as PDF</a>
             </div>
           </section>
 
@@ -260,12 +260,15 @@ export default function Table({ active = true, diner = 'none', onDiner }: Props)
           <section className="tickets" style={{ left: 960, top: 100 }}>
             <div className="frame-name">Order tickets</div>
             <div className="rail" />
-            {stats.map((s, i) => (
-              <div className="ticket" key={s.id} style={{ rotate: `${[-2, 1.5, -1, 2.5][i % 4]}deg` }}>
-                <b>{s.value}{s.suffix}</b>
-                <span>{s.label}</span>
-              </div>
-            ))}
+            {stats.map((s, i) => {
+              const n = figure(s.value, s.suffix);
+              return (
+                <div className="ticket" key={s.id} style={{ rotate: `${[-2, 1.5, -1, 2.5][i % 4]}deg` }}>
+                  <b className={n.length > 4 ? 'long' : undefined}>{n}</b>
+                  <span>{s.label}</span>
+                </div>
+              );
+            })}
           </section>
 
           <section className="notes" style={{ left: 960, top: 400 }}>
@@ -322,13 +325,17 @@ export default function Table({ active = true, diner = 'none', onDiner }: Props)
             {jobs.map((j) => (
               <div className="receipt-row" key={j.role}>
                 <b>{j.role}</b>
-                {real(j.company) && <span>{j.company}</span>}
-                {real(j.period) && <span>{j.period}</span>}
+                <div>{real(j.company) && <span>{j.company}</span>}{real(j.period) && <i>{j.period}</i>}</div>
                 <p>{j.text}</p>
               </div>
             ))}
             <p className="receipt-sub">education</p>
-            {education.map((e) => <div className="receipt-row" key={e.school}><b>{e.school}</b><span>{e.note}</span></div>)}
+            {education.map((e) => (
+              <div className="receipt-row" key={e.school}>
+                <b>{e.school}</b>
+                <div>{real(e.note) && <span>{e.note}</span>}{real(e.period) && <i>{e.period}</i>}</div>
+              </div>
+            ))}
             <p className="receipt-thanks">*** thank you, come again ***</p>
           </section>
 

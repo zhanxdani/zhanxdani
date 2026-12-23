@@ -16,30 +16,31 @@ export const SECTIONS: Record<string, string> = {
 export const FIELDS: Record<string, string> = {
   name: 'Название / имя', nickname: 'Ник', title: 'Должность', tagline: 'Строка под вывеской', slogan: 'Слоган на билборде',
   pitch: 'Питч одной фразой', location: 'Город', languages: 'Языки', email: 'Email', links: 'Ссылки', github: 'GitHub',
-  linkedin: 'LinkedIn', x: 'X (Twitter)', oldSite: 'Старый сайт', cvPdf: 'Файл CV', path: 'Карьерный путь', current: 'Сейчас',
+  linkedin: 'LinkedIn', x: 'X (Twitter)', cvPdf: 'Файл CV', path: 'Карьерный путь', current: 'Сейчас',
   openTo: 'Открыт к предложениям', id: 'ID (латиница; пусто: возьмётся из названия)', kind: 'Тип', status: 'Статус', url: 'Ссылка',
-  blurb: 'Описание', role: 'Моя роль', proud: 'Чем горжусь', stack: 'Стек', art: 'Постер (4:3)', artAlt: 'Описание постера для незрячих',
+  blurb: 'Описание', role: 'Моя роль', proud: 'Чем горжусь', highlights: 'Ещё факты для /cv', stack: 'Стек', art: 'Постер (4:3)', artAlt: 'Описание постера для незрячих',
+  shot: 'Скриншот для /cv (широкий)', shotPhone: 'Скриншот с телефона для /cv', shotAlt: 'Описание скриншотов для незрячих',
   pizza: 'Картинка пиццы (вид сверху, квадрат)', toppings: 'Топпинги (падают на пиццу)', secret: 'Секретная: открывается после просмотра остальных',
-  value: 'Число', suffix: 'Суффикс', label: 'Подпись', note: 'Примечание', headline: 'Заголовок', steps: 'Шаги', text: 'Текст',
+  value: 'Число', suffix: 'Суффикс', label: 'Подпись', short: 'Короткая подпись для /cv', note: 'Примечание', headline: 'Заголовок', steps: 'Шаги', text: 'Текст',
   robotLines: 'Реплики робота', pineappleLine: 'Реплика про ананас', intro: 'Вступление', projects: 'Проекты', tools: 'Инструменты',
-  series: 'Числа для осциллографа', paragraphs: 'Абзацы', stories: 'Истории', company: 'Компания', period: 'Период', school: 'Учебное заведение',
+  figures: 'Крупные цифры', series: 'Числа для самописца', paragraphs: 'Абзацы', stories: 'Истории', company: 'Компания', period: 'Период', school: 'Учебное заведение',
   sign: 'Вывеска', roadSign: 'Дорожный знак', billboardChef: 'Имя шефа на билборде', criticalLamp: 'Табличка у лампы', classified: 'Надпись «засекречено»',
   loading: 'Текст загрузки', lever: 'Подпись рычага', stable: 'Сообщение после перегрузки', bugFixed: 'Сообщение «баг починен»',
   earlier: 'Раньше', design: 'Дизайн',
 };
 
 /** Fields that get a multi-line box. */
-export const LONG = new Set(['blurb', 'proud', 'text', 'pitch', 'intro', 'artAlt', 'role', 'roadSign']);
+export const LONG = new Set(['blurb', 'proud', 'text', 'pitch', 'intro', 'artAlt', 'shotAlt', 'role', 'roadSign']);
 /** Fields that hold a picture. */
-export const IMAGES: Record<string, [number, number]> = { art: [1024, 768], pizza: [512, 512] };
+export const IMAGES: Record<string, [number, number]> = { art: [1024, 768], pizza: [512, 512], shot: [1520, 784], shotPhone: [460, 920] };
 
 /** A line of guidance under a section's title. */
 export const HINTS: Record<string, string> = {
   person: 'Имя, контакты и ссылки: их показывают Delivery, About и страница /cv.',
-  products: 'Каждый проект: пицца под колпаком в киоске и карточка в меню. В киоске помещается до 7.',
-  stats: 'Крупные цифры в Reactor Oven и на странице /cv.',
+  products: 'Каждый проект: пицца под колпаком в киоске и карточка в меню. В киоске помещается до 7. На странице /cv первый проект показан крупно, остальные списком.',
+  stats: 'Крупные цифры: AI Chef, стол и страница /cv.',
   fuelRods: 'Стержни в печи: от 1 до 12, по одному на технологию.',
   aiWorkflow: 'Шаги процесса и реплики робота-повара.',
-  dataScience: 'Терминал Data Lab: проекты, инструменты и числа для осциллографа.',
+  dataScience: 'Терминал Data Lab: проекты, инструменты, крупные цифры и числа, которые рисует самописец.',
   sceneText: 'Надписи на вывеске, знаках и экранах. Вывеска: последнее слово идёт второй строкой крупно, остальное первой. В подписи дорожного знака перенос строки сохраняется.',
 };

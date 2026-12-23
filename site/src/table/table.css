@@ -42,6 +42,7 @@
 .ticket { width: 200px; height: 226px; padding: 38px 16px 14px; background: #fffaf0; box-shadow: 0 8px 14px rgba(70,30,8,0.28); transform-origin: 50% 0;
   -webkit-mask: radial-gradient(circle at 8px 100%, transparent 7px, #000 7.5px) -8px 0 / 16px 100%; mask: radial-gradient(circle at 8px 100%, transparent 7px, #000 7.5px) -8px 0 / 16px 100%; }
 .ticket b { display: block; font: 400 62px/1 'Righteous', sans-serif; color: #d9453a; }
+.ticket b.long { font-size: 48px; line-height: 62px; }
 .ticket span { display: block; margin-top: 12px; font-size: 14.5px; line-height: 1.35; }
 
 /* ---------- stories ---------- */
@@ -78,6 +79,7 @@
 .lid-no { position: absolute; left: 32px; top: 30px; font-size: 13px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; }
 .lid-stamp { position: absolute; right: 30px; top: 26px; padding: 3px 10px; border: 2px solid currentColor; border-radius: 4px; font-size: 12.5px; font-weight: 600; letter-spacing: 1px; text-transform: uppercase; rotate: 5deg; }
 .lid-stamp.idea { color: #6b4a2c; }
+.lid-stamp.demo { color: #1f5d5b; }
 .lid-art { position: absolute; left: 50%; top: 72px; width: 172px; height: 172px; margin-left: -86px; border-radius: 50%; background: center / cover; box-shadow: 0 0 0 4px #f8efd6, 0 0 0 7px #b7382e, 0 6px 12px rgba(60,25,5,0.35); }
 .lid-name { position: absolute; left: 24px; right: 24px; top: 262px; font: 400 36px/1 'Righteous', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lid-kind { position: absolute; left: 24px; right: 24px; top: 304px; font-size: 14px; font-weight: 600; color: #6b4a2c; }
@@ -111,9 +113,9 @@
 /* ---------- menu card ---------- */
 .menu-card { width: 440px; height: 520px; padding: 30px 34px; background: #2a1a12; color: #f4e7c5; border-radius: 10px; box-shadow: 0 12px 26px rgba(40,15,5,0.45), inset 0 0 0 6px #2a1a12, inset 0 0 0 8px #c9973f; }
 .menu-card h3 { margin: 0 0 6px; font: 400 40px/1 'Monoton', 'Righteous', sans-serif; color: #ffb14a; text-align: center; }
-.menu-card h4 { margin: 16px 0 6px; font: 400 17px/1 'Righteous', sans-serif; color: #e3b23c; letter-spacing: 1px; text-transform: uppercase; }
+.menu-card h4 { margin: 14px 0 6px; font: 400 17px/1 'Righteous', sans-serif; color: #e3b23c; letter-spacing: 1px; text-transform: uppercase; }
 .menu-card ul { list-style: none; margin: 0; padding: 0; }
-.menu-card li { display: flex; align-items: baseline; gap: 8px; font-size: 15px; line-height: 1.6; }
+.menu-card li { display: flex; align-items: baseline; gap: 8px; font-size: 15px; line-height: 1.5; }
 .menu-card li i { flex: 1; border-bottom: 2px dotted rgba(244,231,197,0.35); }
 .menu-card li b { font-weight: 400; color: #b9a58d; font-size: 13px; }
 
@@ -131,13 +133,15 @@
 .check-total b { color: #d9453a; }
 
 /* ---------- receipt ---------- */
-.receipt { width: 420px; height: 640px; padding: 26px 28px 30px; background: #fffaf0; box-shadow: 0 10px 22px rgba(70,30,8,0.3); rotate: 1deg; font-size: 13.5px;
+.receipt { width: 420px; height: 670px; padding: 26px 28px 30px; background: #fffaf0; box-shadow: 0 10px 22px rgba(70,30,8,0.3); rotate: 1deg; font-size: 13.5px;
   -webkit-mask: radial-gradient(circle at 8px 100%, transparent 7px, #000 7.5px) -8px 0 / 16px 100%; mask: radial-gradient(circle at 8px 100%, transparent 7px, #000 7.5px) -8px 0 / 16px 100%; }
 .receipt h3 { margin: 0; text-align: center; font: 400 26px/1 'Righteous', sans-serif; }
 .receipt-sub { margin: 8px 0 12px; padding-bottom: 8px; text-align: center; letter-spacing: 3px; text-transform: uppercase; font-size: 12px; border-bottom: 2px dashed #2a1a0c; }
 .receipt-row { margin-bottom: 12px; }
-.receipt-row b, .receipt-row span { display: block; }
-.receipt-row span { color: #6b4a2c; }
+.receipt-row b { display: block; }
+/* the date stands where a till prints the price; under a long line it moves to its own */
+.receipt-row div { display: flex; flex-wrap: wrap; column-gap: 12px; color: #6b4a2c; }
+.receipt-row i { margin-left: auto; font-style: normal; }
 .receipt-row p { margin: 4px 0 0; }
 .receipt-thanks { margin: 14px 0 0; text-align: center; font-size: 12px; letter-spacing: 1px; }
 

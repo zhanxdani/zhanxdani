@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { about, person, products, stats } from '../content';
+import { about, figure, person, products, real, stats } from '../content';
 import { useStore, type Fact, type Game } from '../state/store';
 import { play } from '../audio/sound';
 import { BUTTES, SPEED, indoors, resolve, walker } from '../scene/walk/walk';
@@ -60,10 +60,9 @@ export const REGULARS: string[][] = [
   ['Trash Panda', 'Dumpster Dan'],
 ];
 
-const real = (s: string) => s.trim().length > 0 && !/TODO/i.test(s);
 /** Everything a golden order can hand over, drawn from the same content the zones show. */
 export const FACTS: Fact[] = [
-  ...stats.map((s) => ({ id: `stat-${s.id}`, title: `${s.value}${s.suffix}`, text: s.label })),
+  ...stats.map((s) => ({ id: `stat-${s.id}`, title: figure(s.value, s.suffix), text: s.label })),
   ...about.stories.map((s, i) => ({ id: `story-${i}`, title: s.title, text: s.text })),
   { id: 'pitch', title: person.title, text: person.pitch },
   { id: 'path', title: 'The road here', text: person.path.join(' → ') },

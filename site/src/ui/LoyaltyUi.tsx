@@ -1,10 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../state/store';
-import { person, sceneText } from '../content';
+import { cvFile, person, real, sceneText } from '../content';
 import { SECRETS, SECRETS_FOR_GOLD, STAMPS, cardFull, count, goldEarned, setGold } from '../loyalty/card';
 
 const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
-const todo = (v: string) => !v || v.startsWith('TODO');
 /** Each stamp lands a little crooked, the same way every time. */
 const tilt = (i: number) => ((i * 37) % 17) - 8;
 
@@ -16,10 +15,10 @@ function Coupon() {
       <b>One free conversation</b>
       <p>Good for one talk with {person.name} about your product, your team, or your pizza order.</p>
       <div className="coupon-links">
-        {!todo(person.email) && <a className="btn-go" href={`mailto:${person.email}?subject=${encodeURIComponent('Redeeming my loyalty coupon')}`}>Redeem by email</a>}
-        {!todo(person.links.linkedin) && <a href={person.links.linkedin} target="_blank" rel="noreferrer">LinkedIn ↗</a>}
+        {real(person.email) && <a className="btn-go" href={`mailto:${person.email}?subject=${encodeURIComponent('Redeeming my loyalty coupon')}`}>Redeem by email</a>}
+        {real(person.links.linkedin) && <a href={person.links.linkedin} target="_blank" rel="noreferrer">LinkedIn ↗</a>}
         <a href={person.links.github} target="_blank" rel="noreferrer">GitHub ↗</a>
-        <a href={person.links.cvPdf} download>CV (PDF)</a>
+        <a href={person.links.cvPdf} download={cvFile}>CV (PDF)</a>
         <a href="/cv">Plain CV</a>
       </div>
     </div>

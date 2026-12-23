@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { useStore } from '../state/store';
-import { person } from '../content';
+import { cvFile, person } from '../content';
 import { toggleMute } from '../audio/sound';
 import { start } from '../game/delivery';
 import { PHASES, useDay } from '../scene/daylight';
@@ -68,7 +68,7 @@ export function PhoneBar() {
           <div className="pb-links">
             <a href="/cv">Plain CV</a>
             <a href={person.links.github} target="_blank" rel="noreferrer">GitHub</a>
-            <a href={person.links.cvPdf} download>PDF</a>
+            <a href={person.links.cvPdf} download={cvFile}>PDF</a>
           </div>
         </div>
       )}

@@ -23,12 +23,12 @@ npm run build      # production build in dist/
 npm run preview    # serve dist/ on http://localhost:4173
 ```
 
-Regenerate the synthesized sounds or the placeholder PDF:
+Regenerate the synthesized sounds or the PDF of the CV:
 
 ```bash
 node scripts/gen-sounds.mjs          # public/sounds/*.ogg (needs ffmpeg; keeps .wav without it)
 node scripts/gen-tunes.mjs           # only the jukebox's three records (gen-sounds runs it too)
-python3 scripts/gen-placeholder-pdf.py
+npm run cv                           # builds the site and prints /cv to public/cv.pdf (needs Chrome)
 ```
 
 ## The table and the diner
@@ -40,8 +40,8 @@ project written inside it; each slice of the pizza is one thing to know (what it
 proud of, the stack, the link), and taking a slice reads it. The rest of the résumé lies around
 the boxes: a placemat, order tickets with the numbers, sticky notes, the menu card (stack), a
 guest check (the AI workflow), a till receipt (experience) and a napkin (contact). The list on the
-left jumps to any of them, and `/#tourricon` opens straight at one box. Text still marked `TODO`
-is left out.
+left jumps to any of them, and `/#tourricon` opens straight at one box. A field that is empty or
+still marked `TODO` is left out.
 
 **The 3D diner** is at `/3d`, behind the "See it in 3D" button at the top of the table. While the
 visitor reads the table, the diner is fetched and built out of sight (`Home.tsx`): the canvas is
@@ -57,13 +57,25 @@ asked. A device that cannot run the scene gets the table without the button.
 Addresses from before still work: `/table` goes to `/`, and `/` with a scene parameter
 (`?force3d`, `?hq`, `?proto`, `?gfx=`, `?time=`) goes to `/3d` with it.
 
+## The plain CV and its PDF
+
+`/cv` (`src/cv/`) is the one-minute version: laid out like the diner's printed menu, with the first
+product of the list served on the tablecloth and the others under it. A product shows its real
+screenshot (`shot`, and `shotPhone` for the first one) and falls back to its poster.
+
+`public/cv.pdf` is that same page printed by headless Chrome (`scripts/gen-cv-pdf.mjs`), so the two
+cannot disagree: real text, tagged, with working links. The `@media print` rules in `cv.css` keep it
+to one A4 page; they leave out the pictures, the workflow steps and the second sentence about tools
+that only their owner can open. The script says how many pages came out, so look at that number after
+adding text. On GitHub the `CV PDF` workflow prints it again whenever the content or the page
+changes on `main`.
+
 ## Edit the content
 
 Everything a recruiter reads is in **`src/content.ts`**: name, links, products, stack, stats,
-experience, education, zone labels and the text on the signs. The 3D scene and `/cv` both read it.
-Search for `TODO` to find the placeholders.
-
-Replace `public/cv.pdf` with the real CV (the current file is a one-page placeholder).
+experience, education, zone labels and the text on the signs. The table, the 3D scene and `/cv` all
+read it. A field that is empty or contains `TODO` is hidden everywhere (`real()` decides), so an
+unknown date is better left empty than guessed.
 
 `src/content.ts` holds the defaults. The operator console below changes the same data from the
 browser, without touching the code.
@@ -358,7 +370,7 @@ is the lever, and the frame-rate ladder above already trades resolution for it m
 ## Artwork
 
 Everything in `public/art` was generated for this project from text prompts and then resized
-and converted to WebP. No stock or third-party images are used.
+and converted to WebP, except the product screenshots in `shots/`. No stock images are used.
 
 | Files | Where it shows | Made with |
 | --- | --- | --- |
@@ -366,7 +378,8 @@ and converted to WebP. No stock or third-party images are used.
 | `sky.webp` | the backdrop: painted at golden hour, tinted in a shader for the other hours | Higgsfield |
 | `sand.webp`, `floor.webp`, `wood.webp` | desert sand and the dirt lot, diner floor and back wall | Figma AI image generation |
 | `billboard.webp` | roadside billboard | Figma AI image generation |
-| `tourricon.webp`, `fit-fresh.webp`, `mobile-jarvis.webp`, `jpass.webp`, `efirio.webp` | product posters: kiosk lightboxes, Menu panel, `/cv` | Figma AI image generation |
+| `tourricon.webp`, `fit-fresh.webp`, `mobile-jarvis.webp`, `jpass.webp`, `lefiria.webp` | product posters: pizza boxes, kiosk lightboxes, Menu panel, `/cv` for a product without a screenshot | Figma AI image generation |
+| `shots/*.webp` | `/cv` | screenshots of the products themselves, December 2026 (the Mobile Jarvis inbox is filled with invented tasks) |
 | `pizza-*.webp` | painted tops of the pizzas under the cloches | Higgsfield |
 | `rain.webp`, `postcard.webp`, `wallpaper.webp` | Data Lab poster, framed postcard, diner wallpaper | Higgsfield |
 | `testcard.webp` | idle picture on the About television | Higgsfield |

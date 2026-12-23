@@ -1,5 +1,5 @@
 import { useStore } from '../../state/store';
-import { products, fuelRods, stack, aiWorkflow, stats, dataScience, about, person, experience } from '../../content';
+import { products, cvFile, fuelRods, stack, aiWorkflow, stats, dataScience, about, person, experience, real } from '../../content';
 import { Typed, CountUp } from './Crt';
 
 export function MenuContent() {
@@ -45,8 +45,8 @@ export function MenuContent() {
       <Typed as="h2" text={`${p.name.toUpperCase()}  ·  ${p.status.toUpperCase()}`} cps={40} />
       <p className="dim">{p.kind}</p>
       <Typed text={p.blurb} cps={90} delay={300} />
-      {p.role && <p><b>My role:</b> {p.role}</p>}
-      {p.proud && <p><b>Proud of:</b> {p.proud}</p>}
+      {real(p.role) && <p><b>My role:</b> {p.role}</p>}
+      {real(p.proud) && <p><b>Proud of:</b> {p.proud}</p>}
       {p.stack.length > 0 && <p className="tags">{p.stack.map((s) => <span key={s}>{s}</span>)}</p>}
       <p className="row">
         {p.url && <a className="btn" href={p.url} target="_blank" rel="noreferrer">OPEN ↗</a>}
@@ -65,7 +65,7 @@ export function ReactorContent() {
           <li key={r.name} style={{ animationDelay: `${0.3 + i * 0.28}s` }}><b>{r.name}</b><span className="dim">{r.note}</span></li>
         ))}
       </ul>
-      <p className="dim">Earlier fuel: {stack.earlier.join(' · ')}</p>
+      <p className="dim">Reserve fuel: {stack.earlier.join(' · ')}</p>
       <p className="dim">Design: {stack.design.join(' · ')}</p>
     </>
   );
@@ -96,10 +96,11 @@ export function DataContent() {
         <p key={p.name}><b>{p.name}</b> — {p.text} <a href={p.url} target="_blank" rel="noreferrer">repo ↗</a></p>
       ))}
       <p className="tags">{dataScience.tools.map((t) => <span key={t}>{t}</span>)}</p>
-      <div className="stats">
-        <div className="stat"><b><CountUp value={dataScience.series.reduce((a, b) => a + b, 0)} /></b><span>rain events in the sample</span></div>
-        <div className="stat"><b><CountUp value={100} suffix="%" /></b><span>uptime on fallback data</span></div>
-      </div>
+      {dataScience.figures.length > 0 && (
+        <div className="stats">
+          {dataScience.figures.map((f) => <div key={f.label} className="stat"><b><CountUp value={f.value} suffix={f.suffix} /></b><span>{f.label}</span></div>)}
+        </div>
+      )}
       {/* the way into the operator console: reads as an idle shell prompt */}
       <button type="button" className="op-prompt" aria-label="Operator console" onClick={() => useStore.getState().set({ admin: true })}>operator@datalab:~$ <span className="cursor">▌</span></button>
     </>
@@ -117,28 +118,26 @@ export function AboutContent() {
         {about.stories.map((s) => <p key={s.title}><b>{s.title}</b> {s.text}</p>)}
       </details>
       <details><summary>Experience</summary>
-        {experience.map((j) => <p key={j.company}><b>{j.role}</b> · {j.company} · <span className="dim">{j.period}</span></p>)}
+        {experience.filter((j) => real(j.role)).map((j) => <p key={`${j.role} ${j.company}`}><b>{j.role}</b>{real(j.company) && ` · ${j.company}`}{real(j.period) && <> · <span className="dim">{j.period}</span></>}</p>)}
       </details>
     </>
   );
 }
 
 export function DeliveryContent() {
-  const todo = (v: string) => v.startsWith('TODO');
   return (
     <>
       <Typed as="h2" text="DELIVERY · ANYWHERE IN THE WASTELAND" cps={40} />
       <p><b>{person.name}</b> · {person.title}<br /><span className="dim">{person.location} · {person.languages.join(', ')}</span></p>
       <p className="row">
-        <a className="btn" href={person.links.cvPdf} download>DOWNLOAD CV (PDF)</a>
+        <a className="btn" href={person.links.cvPdf} download={cvFile}>DOWNLOAD CV (PDF)</a>
         <a className="btn ghost" href="/cv">PLAIN CV</a>
       </p>
       <ul className="links">
         <li><a href={person.links.github} target="_blank" rel="noreferrer">GitHub ↗</a></li>
-        <li>{todo(person.links.linkedin) ? <span className="dim">LinkedIn: {person.links.linkedin}</span> : <a href={person.links.linkedin} target="_blank" rel="noreferrer">LinkedIn ↗</a>}</li>
-        <li>{todo(person.email) ? <span className="dim">Email: {person.email}</span> : <a href={`mailto:${person.email}`}>{person.email}</a>}</li>
+        {real(person.links.linkedin) && <li><a href={person.links.linkedin} target="_blank" rel="noreferrer">LinkedIn ↗</a></li>}
+        {real(person.email) && <li><a href={`mailto:${person.email}`}>{person.email}</a></li>}
         <li><a href={person.links.x} target="_blank" rel="noreferrer">X ↗</a></li>
-        <li><a href={person.links.oldSite} target="_blank" rel="noreferrer">zhandani.work ↗</a></li>
       </ul>
     </>
   );

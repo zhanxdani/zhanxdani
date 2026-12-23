@@ -1,15 +1,20 @@
 /**
  * All human-readable content for the site lives here.
- * Both the 3D pizzeria and the plain /cv page read from this file.
- * Anything marked TODO is a placeholder waiting for real data.
+ * The table, the 3D pizzeria, the plain /cv page and the PDF printed from it read from this file.
+ * An empty field, or one marked TODO, is left out wherever it would be shown.
  *
  * These are the defaults. The operator console (hidden in the Data Lab terminal) can
  * replace any of them without a code change: see `content-overrides.ts` and the README.
  */
 import { pick } from './content-overrides';
 
+/** False for an empty field and for a placeholder somebody still has to fill in: a visitor sees neither. */
+export const real = (v?: string): v is string => !!v?.trim() && !v.includes('TODO');
+/** A number the way the site writes it: 1380 and "+" become "1,380+". */
+export const figure = (value: number, suffix = '') => `${value.toLocaleString('en-US')}${suffix}`;
+
 /** Links may only go where a link should: no script URLs from loaded content. */
-const safeUrl = (u: string, fallback = '') => (/^(https?:\/\/|mailto:|\/)/i.test(u) || u.startsWith('TODO') ? u : fallback);
+const safeUrl = (u: string, fallback = '') => (/^(https?:\/\/|mailto:|\/)/i.test(u) ? u : fallback);
 /** Pictures are files under /art, or images embedded by the console while a draft is being previewed. */
 const safeArt = (u: string, fallback: string) => (/^\/art\/[\w./-]+$/.test(u) || /^data:image\/(webp|png|jpeg);base64,/.test(u) ? u : fallback);
 
@@ -23,12 +28,11 @@ const personRaw = pick('person', {
     'One person takes a product from idea and design to code, AI and data, and ships it.',
   location: 'Prague, Czech Republic',
   languages: ['English', 'Russian', 'Czech'],
-  email: 'TODO: your@email.com',
+  email: 'connect@tourricon.com',
   links: {
     github: 'https://github.com/ZhanXdani',
-    linkedin: 'TODO: https://www.linkedin.com/in/...',
+    linkedin: 'https://www.linkedin.com/in/zhantaidan',
     x: 'https://x.com/zhantvi',
-    oldSite: 'https://zhandani.work',
     cvPdf: '/cv.pdf',
   },
   path: [
@@ -46,26 +50,35 @@ export const person = {
   links: {
     ...personRaw.links,
     github: safeUrl(personRaw.links.github, 'https://github.com'),
-    linkedin: safeUrl(personRaw.links.linkedin, 'TODO'),
+    linkedin: safeUrl(personRaw.links.linkedin),
     x: safeUrl(personRaw.links.x, 'https://x.com'),
-    oldSite: safeUrl(personRaw.links.oldSite, '/'),
     cvPdf: safeUrl(personRaw.links.cvPdf, '/cv.pdf'),
   },
 };
+
+/** What the downloaded PDF is called. */
+export const cvFile = `${person.name.trim().replace(/\s+/g, '-')}-CV.pdf`;
 
 export type Product = {
   id: string;
   name: string;
   kind: string;
-  status: 'live' | 'idea';
+  /** `demo` is open by invitation only. */
+  status: 'live' | 'demo' | 'idea';
   url?: string;
   blurb: string;
   role: string;
   proud: string;
+  /** More to know, for the reader of /cv and its PDF. */
+  highlights?: string[];
   stack: string[];
   /** Poster artwork in /public/art, shown on the kiosk lightbox and in the Menu panel. */
   art: string;
   artAlt: string;
+  /** What the product really looks like, for /cv: a wide screenshot, and one taken on a phone. */
+  shot?: string;
+  shotPhone?: string;
+  shotAlt?: string;
   /** Top-down picture of the pizza itself. Optional: products without one are served the house pizza. */
   pizza?: string;
   /** "Toppings" shown falling onto the pizza in the Menu zone. */
@@ -87,7 +100,15 @@ const productsDefault: Product[] = [
     role: 'Founder. Product, design, architecture and code.',
     proud:
       'From first commit to a live marketplace in 8 weeks: catalog with moderation, requests through a Telegram bot, verified reviews, three languages, dashboards for travellers, organizers, moderators and admins.',
-    stack: ['TypeScript', 'React', 'Postgres', 'Supabase', 'Cloudflare', 'Playwright'],
+    highlights: [
+      '38 tours from 30 local organizers in 7 regions are on the site (December 2026).',
+      'Moved production from a no-code AI builder to infrastructure I control in one morning, after rehearsing the move on a copy of the data.',
+      'Native apps for iPhone (Swift) and Android (Kotlin) are written; neither is in the stores yet.',
+    ],
+    stack: ['TypeScript', 'React', 'Postgres', 'Supabase', 'Cloudflare', 'Playwright', 'Swift', 'Kotlin'],
+    shot: '/art/shots/tourricon.webp',
+    shotPhone: '/art/shots/tourricon-phone.webp',
+    shotAlt: 'Tourricon: the home page with tour search and categories, and a tour to a red canyon by Issyk-Kul open on a phone.',
     toppings: ['React', 'Postgres', 'Supabase', 'Cloudflare'],
   },
   {
@@ -115,8 +136,10 @@ const productsDefault: Product[] = [
     blurb:
       'An inbox for thoughts and tasks: ideas sent from Telegram land with a Claude agent on my Mac.',
     role: 'Solo developer. Built for my own daily use.',
-    proud: 'TODO: one line on what you are proud of in Mobile Jarvis.',
+    proud: 'A task I tick gets done without me: the agent works through the inbox on its own and sends the report back.',
     stack: ['TypeScript', 'Telegram Mini Apps', 'Claude Code'],
+    shot: '/art/shots/mobile-jarvis.webp',
+    shotAlt: 'The Mobile Jarvis inbox with example tasks; one is marked "Claude\'s on it".',
     toppings: ['Telegram', 'Claude', 'macOS'],
   },
   {
@@ -134,16 +157,20 @@ const productsDefault: Product[] = [
     toppings: ['Keys', 'Agents', 'Vault'],
   },
   {
-    id: 'efirio',
-    art: '/art/efirio.webp',
+    id: 'lefiria',
+    art: '/art/lefiria.webp',
     artAlt: 'Poster: a film camera and a studio microphone under dust sheets on a spot-lit stage.',
-    name: 'Efirio',
-    kind: 'Idea in progress',
-    status: 'idea',
-    blurb: 'A voice AI assistant for creators that sees through the camera and plans scripts.',
-    role: 'Founder. Idea stage.',
-    proud: 'Coming soon.',
-    stack: ['Voice AI', 'Computer vision'],
+    name: 'Lefiria',
+    kind: 'Voice AI agent',
+    status: 'demo',
+    url: 'https://lefiria-landing.vercel.app',
+    blurb:
+      'A voice AI agent that produces a creator\'s blog: topics, scripts, a teleprompter for filming, a food diary through the camera and a nightly look at competitors.',
+    role: 'Co-founder. Product and code.',
+    proud: 'Two people took it from the first commit to a demo by invitation in two weeks, with more than 500 automated tests behind it.',
+    stack: ['TypeScript', 'React', 'Supabase', 'Claude API', 'ElevenLabs', 'MediaPipe'],
+    shot: '/art/shots/lefiria.webp',
+    shotAlt: 'The Lefiria landing page in Russian: "A day with Efi", next to the voice assistant speaking.',
     toppings: ['Voice', 'Camera', 'Scripts'],
     secret: true,
   },
@@ -151,8 +178,8 @@ const productsDefault: Product[] = [
 
 /** Every field a product can have, so the optional ones survive loading and the console can offer them. */
 export const PRODUCT_SHAPE = {
-  id: '', name: '', kind: '', status: 'live', url: '', blurb: '', role: '', proud: '',
-  stack: [''], art: '', artAlt: '', pizza: '', toppings: [''], secret: false,
+  id: '', name: '', kind: '', status: 'live', url: '', blurb: '', role: '', proud: '', highlights: [''],
+  stack: [''], art: '', artAlt: '', shot: '', shotPhone: '', shotAlt: '', pizza: '', toppings: [''], secret: false,
 };
 /** Shown for a product that has no poster of its own yet. */
 export const DEFAULT_ART = '/art/testcard.webp';
@@ -174,9 +201,11 @@ function tidyProducts(list: (typeof PRODUCT_SHAPE)[]): Product[] {
     out.push({
       ...p,
       id,
-      status: p.status === 'idea' ? 'idea' : 'live',
+      status: p.status === 'idea' || p.status === 'demo' ? p.status : 'live',
       url: safeUrl(p.url) || undefined,
       art: safeArt(p.art, DEFAULT_ART),
+      shot: safeArt(p.shot, '') || undefined,
+      shotPhone: safeArt(p.shotPhone, '') || undefined,
       pizza: safeArt(p.pizza, shippedPizzas.has(id) ? `/art/pizza-${id}.webp` : HOUSE_PIZZA),
       secret: p.secret || undefined,
     });
@@ -189,13 +218,16 @@ const loadedProducts = tidyProducts(pick('products', productsDefault.map((p) => 
 export const products: Product[] = loadedProducts.length ? loadedProducts : tidyProducts(productsDefault.map((p) => ({ ...PRODUCT_SHAPE, ...p })));
 
 const statsRaw = pick('stats', [
-  { id: 'commits', value: 594, suffix: '', label: 'commits shipped to production' },
-  { id: 'tests', value: 240, suffix: '+', label: 'end-to-end tests guarding every change' },
-  { id: 'ai', value: 72, suffix: '%', label: 'of commits written by AI agents under my direction' },
-  { id: 'weeks', value: 8, suffix: '', label: 'weeks from first commit to a live marketplace' },
+  { id: 'commits', value: 1380, suffix: '+', label: 'commits shipped to production', short: 'Commits in production' },
+  { id: 'tests', value: 550, suffix: '+', label: 'end-to-end tests guarding every change', short: 'End-to-end tests' },
+  { id: 'ai', value: 72, suffix: '%', label: 'of commits written by AI agents under my direction', short: 'Commits written by AI agents' },
+  { id: 'weeks', value: 8, suffix: '', label: 'weeks from first commit to a live marketplace', short: 'Weeks to a live marketplace' },
 ]);
 /** Every stat has an id: lists are keyed by it. */
 export const stats = statsRaw.map((s, i) => ({ ...s, id: s.id || `stat-${i + 1}` }));
+/** The same number wherever a text repeats it, so that no copy goes stale. */
+const said = (id: string, fallback: string) => { const s = stats.find((v) => v.id === id); return s ? figure(s.value, s.suffix) : fallback; };
+const TESTS = said('tests', 'Hundreds of'), BY_AI = said('ai', 'most');
 
 export const stack = pick('stack', {
   current: ['TypeScript', 'React', 'Postgres', 'Supabase', 'Cloudflare', 'Telegram Mini Apps', 'Playwright', 'Claude Code'],
@@ -211,7 +243,7 @@ const fuelRodsRaw = pick('fuelRods', [
   { name: 'Supabase', note: 'auth, storage, realtime' },
   { name: 'Cloudflare', note: 'edge, pages, workers' },
   { name: 'Telegram Mini Apps', note: 'products inside the messenger' },
-  { name: 'Playwright', note: '240+ end-to-end tests' },
+  { name: 'Playwright', note: `${TESTS} end-to-end tests` },
   { name: 'Claude Code', note: 'AI agents under my direction' },
 ]);
 
@@ -223,14 +255,14 @@ const aiWorkflowRaw = pick('aiWorkflow', {
   steps: [
     { name: 'Spec', text: 'I decide what to build and write it down.' },
     { name: 'AI agents', text: 'Claude Code writes most of the code.' },
-    { name: 'Tests', text: '240+ end-to-end tests on a copy of the database.' },
+    { name: 'Tests', text: `${TESTS} end-to-end tests on a copy of the database.` },
     { name: 'Review', text: 'I read every change before it ships.' },
     { name: 'Deploy', text: 'Every push goes live automatically.' },
   ],
   robotLines: [
-    'Greetings, human. I write 72% of the commits here.',
+    `Greetings, human. I write ${BY_AI} of the commits here.`,
     'The chef reads every line before it ships. Every. Line.',
-    '240+ end-to-end tests guard the oven door.',
+    `${TESTS} end-to-end tests guard the oven door.`,
     'Spec in, product out. Fission does the rest.',
   ],
   pineappleLine: 'Controversial… but I ship what users want.',
@@ -249,16 +281,27 @@ const dataScienceRaw = pick('dataScience', {
       text: 'Rain-event ETL pipeline that keeps running on fallback data when Open-Meteo is unavailable.',
       tools: ['Python', 'pandas', 'ETL'],
     },
+    {
+      name: 'Water Pollution Risk Explorer',
+      url: 'https://github.com/zhanxdani/Bachelour-Project-App_3.0.',
+      text: 'My bachelor thesis in progress: pollution risk for the rivers Bečva (Czechia) and Chu (Kyrgyzstan), in Python and GIS. Water levels are real; nitrates are synthetic for now.',
+      tools: ['Python', 'GIS', 'Machine learning'],
+    },
   ],
   tools: ['Python', 'pandas', 'R', 'SQL'],
-  /** Sample series drawn on the oscilloscope and the chart recorder (decorative). */
-  series: [3, 5, 4, 8, 7, 11, 9, 14, 12, 17, 15, 21, 19, 24, 22, 28],
+  /** Counted by running ShowMeRain's own detector over the Prague readings it ships with. */
+  figures: [
+    { value: 1488, suffix: '', label: 'hourly rain readings in Prague, 13 June to 13 August 2026' },
+    { value: 20, suffix: '', label: 'rain events found in them' },
+  ],
+  /** Rain per event in millimetres, from the same run: what the chart recorder draws. */
+  series: [0.4, 2.9, 0.6, 0.7, 0.8, 0.8, 14, 0.3, 0.4, 1.5, 0.7, 4.6, 0.6, 0.7, 13.7, 0.3, 0.3, 1.5, 0.4, 0.5],
 });
 
 export const dataScience = {
   ...dataScienceRaw,
   projects: dataScienceRaw.projects.map((p) => ({ ...p, url: safeUrl(p.url, '/') })),
-  // the oscilloscope needs a line to draw
+  // the chart recorder needs a line to draw
   series: dataScienceRaw.series.length >= 2 ? dataScienceRaw.series : [3, 5, 4, 8, 7, 11, 9, 14],
 };
 
@@ -289,29 +332,29 @@ export type Job = { company: string; role: string; period: string; text: string 
 
 export const experience: Job[] = pick('experience', [
   {
-    company: 'Own AI products (Tourricon, Fit-Fresh, Mobile Jarvis, jpass)',
+    company: 'Tourricon',
     role: 'Founder, Full-stack / AI Product Engineer',
-    period: '2024 — present (TODO: confirm start year)',
-    text: 'Product, UX, architecture and code for live products; AI agents write most of the code under my direction.',
+    period: 'Sep 2026 – present',
+    text: 'Product, UX, architecture and code for a live marketplace; AI agents write most of the code under my direction.',
   },
   {
-    company: 'TODO: company from LinkedIn',
-    role: 'UX/UI designer',
-    period: 'TODO: years',
-    text: 'TODO: one line from LinkedIn.',
+    company: 'Kami Motors, Bishkek',
+    role: 'Technical Team Lead',
+    period: 'Jun 2019 – Sep 2021',
+    text: 'Led the technical team behind the KAMI NIMBLE, a compact city truck.',
   },
   {
-    company: 'IT company in Bishkek (TODO: name from LinkedIn)',
-    role: 'Graphic designer and web developer',
-    period: 'TODO: years',
-    text: 'Graphic design and websites, then freelance web and digital projects.',
+    company: 'IT company in Bishkek, then freelance',
+    role: 'Graphic and UX/UI designer, web developer',
+    period: '',
+    text: 'Graphic design, interfaces and websites, then freelance web and digital projects.',
   },
 ]);
 
 export const education = pick('education', [
-  { school: 'Czech University of Life Sciences Prague', note: 'Graduate', period: 'TODO: years' },
-  { school: 'Brno University of Technology', note: 'Information technology', period: 'TODO: years' },
-  { school: 'Kyrgyz-Russian Slavic University, Bishkek', note: 'Organization management course', period: 'TODO: years' },
+  { school: 'Czech University of Life Sciences Prague', note: 'Data Science, Faculty of Environmental Sciences (bachelor\'s)', period: '2024 – 2027 (expected)' },
+  { school: 'Brno University of Technology', note: 'Information technology', period: '2022 – 2024' },
+  { school: 'Kyrgyz-Russian Slavic University, Bishkek', note: 'Organization management', period: '2020 – 2025' },
 ]);
 
 export const zones = [

@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useStore } from '../state/store';
-import { person, zones } from '../content';
+import { cvFile, person, zones } from '../content';
 import { toggleMute } from '../audio/sound';
 import { Crt } from './panels/Crt';
 import { TimeUi } from './TimeUi';
@@ -61,7 +61,7 @@ export function Hud() {
           <img className="card-badge" src="/art/emblem.webp" alt="" width={44} height={44} />
           <div className="card-name">{person.name} <span className="dim">· {person.nickname}</span></div>
           <div className="card-title">{person.title}</div>
-          <div className="card-meta">{person.location} · <a href={person.links.github} target="_blank" rel="noreferrer">GitHub</a> · <a href="/cv">CV</a> · <a href={person.links.cvPdf} download>PDF</a></div>
+          <div className="card-meta">{person.location} · <a href={person.links.github} target="_blank" rel="noreferrer">GitHub</a> · <a href="/cv">CV</a> · <a href={person.links.cvPdf} download={cvFile}>PDF</a></div>
         </div>
       )}
       <TimeUi />

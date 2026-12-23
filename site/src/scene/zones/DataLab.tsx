@@ -88,16 +88,16 @@ export function DataLab() {
     for (let i = 0; i < 16; i++) { pc.beginPath(); pc.moveTo(0, i * 32 + ((t * 20) % 32)); pc.lineTo(256, i * 32 + ((t * 20) % 32)); pc.stroke(); }
     for (let i = 0; i <= 8; i++) { pc.beginPath(); pc.moveTo(i * 32, 0); pc.lineTo(i * 32, 512); pc.stroke(); }
     pc.strokeStyle = P.tomato; pc.lineWidth = 3; pc.beginPath();
-    const ser = dataScience.series;
+    const ser = dataScience.series, top = Math.max(...ser) || 1;
     const shown = active ? Math.floor(ser.length * Math.min(1, since.current / 3)) : ser.length;
     for (let i = 0; i < shown; i++) {
       const y = 512 - ((i + 0.5) / ser.length) * 512 + ((t * 20) % 32) - 32;
-      const x = 30 + (ser[i] / 30) * 196 + Math.sin(t * 5 + i) * 2;
+      const x = 30 + (ser[i] / top) * 196 + Math.sin(t * 5 + i) * 2;
       i === 0 ? pc.moveTo(x, y) : pc.lineTo(x, y);
     }
     pc.stroke();
     paper.tex.needsUpdate = true;
-    if (pen.current) pen.current.position.x = -0.18 + ((shown > 0 ? ser[shown - 1] : 0) / 30) * 0.36;
+    if (pen.current) pen.current.position.x = -0.18 + ((shown > 0 ? ser[shown - 1] : 0) / top) * 0.36;
   });
 
   return (

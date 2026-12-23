@@ -1,4 +1,5 @@
 import { useEffect, useState, type ReactNode } from 'react';
+import { figure } from '../../content';
 
 /** Text that types itself out, with a blinking cursor at the end. */
 export function Typed({ text, cps = 60, delay = 0, as: Tag = 'p', className }: { text: string; cps?: number; delay?: number; as?: 'p' | 'h2' | 'h3' | 'span' | 'li'; className?: string }) {
@@ -29,7 +30,7 @@ export function CountUp({ value, suffix = '', dur = 1400 }: { value: number; suf
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [value, dur]);
-  return <>{v}{suffix}</>;
+  return <>{figure(v, suffix)}</>;
 }
 
 /** The CRT frame: scanlines, curved corners, phosphor text. Amber by default; green is the reactor's. */

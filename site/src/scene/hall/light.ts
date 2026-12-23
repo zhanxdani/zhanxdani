@@ -125,11 +125,12 @@ const vec3 ROOM_MIN = vec3( -4.1, 0.0, -2.6 );
 const vec3 ROOM_MAX = vec3( 4.1, 3.3, 2.9 );
 const vec3 ROOM_EYE = vec3( 1.7, 1.55, 0.1 );
 
-vec3 hallMirror( const in vec3 pos, in vec3 dir, const in float mip, const in float byLamps, const in float bySky ) {
+vec3 hallMirror( const in vec3 from, in vec3 dir, const in float mip, const in float byLamps, const in float bySky ) {
+  // the edge of a thing against the wall may come out a hair behind the wall: from there it would see something else
+  vec3 pos = clamp( from, ROOM_MIN + 0.002, ROOM_MAX - 0.002 );
   // the photograph was taken from one place: aim at the point of the walls that is seen from here
   vec3 far = max( ( ROOM_MAX - pos ) / dir, ( ROOM_MIN - pos ) / dir );
-  float reach = min( min( far.x, far.y ), far.z );
-  if ( reach > 0.0 ) dir = pos + dir * reach - ROOM_EYE;
+  dir = pos + dir * min( min( far.x, far.y ), far.z ) - ROOM_EYE;
   vec4 room = textureLod( tRoom, dir, mip );
   return room.rgb * ( ${number(notes['probe-lamps'])} * uLamps * byLamps ) + room.a * uSky * ( ${number(notes['probe-sky'])} * RECIPROCAL_PI * bySky );
 }

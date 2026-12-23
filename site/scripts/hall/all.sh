@@ -1,6 +1,6 @@
 #!/bin/bash
-# Builds the hall, bakes its light and packs it for the site, start to finish: about a quarter of an
-# hour on four cores, or a few minutes of rough light with `quick`. What it needs: README, "The rebuilt hall".
+# Builds the hall, bakes its light and packs it for the site, start to finish: about twenty minutes on
+# four cores, or three of rough light with `quick`. What it needs: README, "The rebuilt hall".
 #
 #   PYTHON=.venv/bin/python KTX=/path/to/ktx ./all.sh [quick]
 set -euo pipefail

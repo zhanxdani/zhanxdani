@@ -189,8 +189,8 @@ src/
     zones/Wisps.tsx        steam: over the served pizza, the oven's stack and its window
     zones/labLog.ts, zones/records.ts  what the first Data Lab and jukebox share with the rebuilt ones: the terminal's lines, changing the record
     hall/                  the hall rebuilt in Blender, one corner so far (see "The rebuilt hall"): Hall.tsx (what moves and shines in it),
-                           light.ts (the baked light), load.ts (the model and its pictures), screens.ts (terminal, oscilloscope,
-                           chart paper), flag.ts (`?corner=new`), baked.json (written by the bake)
+                           light.ts (the baked light), mirror.ts (what polished things mirror), load.ts (the model and its pictures),
+                           screens.ts (terminal, oscilloscope, chart paper), flag.ts (`?corner=new`), baked.json (written by the bake)
     zones/CarBeams.tsx     the delivery car's headlamp beams after dark, hung on the car's group at run time
     ambient/Ambient.tsx    HoloPizza, FlyingScooter, tumbleweeds on four runs, the dust devil, Steam, PizzaRain
     ambient/Traffic.tsx    the highway's traffic: a sedan, a pickup and a freight truck of the period, headlamps at night;
@@ -434,9 +434,17 @@ what the ceiling lamps give, what the corner's own lamps and screens give, and w
 the sky. `scene/hall/light.ts` adds them up by how strong each is at the moment, so the breaker and
 the hour change the room as they always did, for three texture reads and no lamp. The sun and the
 moon move, so they are not in the pictures: they stay live and keep their shadows. What polished
-things mirror is the room itself, photographed from its middle. Parts that shine or move (the arch,
-the keys, the tape lamps, the reels, the clock's hands) are numbered in the bake and driven by
-`scene/hall/Hall.tsx`.
+things mirror is the room itself, photographed from its middle (`scene/hall/mirror.ts`). Parts that
+shine or move (the arch, the keys, the tape lamps, the reels, the clock's hands) are numbered in the
+bake and driven by `scene/hall/Hall.tsx`.
+
+**What it costs so far**, in December 2026 and measured like the numbers in "Performance notes" (a
+software GPU, so only the proportions count). Standing in the corner, a frame takes a fifth to a
+quarter less time than with the old one, with half as many triangles again in the scene (165,000,
+from 105,000), 536 draw calls instead of 580 (406 instead of 444 on a phone) and 15 point lights
+instead of 17. The price, until the rest of the hall is done and the old sheets can go: 2.6 MB more
+to download (5.8 MB from 3.3) and 26 MB more on the graphics card (212 MB from 186, every texture and
+buffer counted as it is uploaded).
 
 **To change it**, edit the model and bake it again. The model is Python too: `scripts/hall/shell.py`
 is the room, `lab.py` and `juke.py` the furniture, `paint.py` the materials and their wear, `kit.py`
@@ -446,8 +454,8 @@ the shapes everything is made from. It needs Python 3.13, the `ktx` tool from Kh
 ```bash
 cd scripts/hall
 python3.13 -m venv .venv && .venv/bin/pip install bpy==5.3.1 pyoidn pillow    # Blender as a Python module
-PYTHON=.venv/bin/python KTX=/path/to/ktx ./all.sh quick     # a few minutes, rough light
-PYTHON=.venv/bin/python KTX=/path/to/ktx ./all.sh           # the real thing
+PYTHON=.venv/bin/python KTX=/path/to/ktx ./all.sh quick     # three minutes on four cores, rough light
+PYTHON=.venv/bin/python KTX=/path/to/ktx ./all.sh           # the real thing, about twenty minutes
 .venv/bin/python look.py /tmp/looks lab,desk                # only a look at the model, straight from Blender
 ```
 

@@ -101,7 +101,7 @@ const productsDefault: Product[] = [
     proud:
       'From first commit to a live marketplace in 8 weeks: catalog with moderation, requests through a Telegram bot, verified reviews, three languages, dashboards for travellers, organizers, moderators and admins.',
     highlights: [
-      '38 tours from 30 local organizers in 7 regions are on the site (December 2026).',
+      'About 40 tours from 30 local organizers in 7 regions are on the site (December 2026).',
       'Moved production from a no-code AI builder to infrastructure I control in one morning, after rehearsing the move on a copy of the data.',
       'Native apps for iPhone (Swift) and Android (Kotlin) are written; neither is in the stores yet.',
     ],

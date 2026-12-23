@@ -1,4 +1,4 @@
-import { useLayoutEffect, useRef } from 'react';
+import { lazy, useLayoutEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
@@ -18,6 +18,7 @@ import { RobotChef } from './zones/RobotChef';
 import { Patrons } from './zones/Patrons';
 import { Jukebox } from './zones/Jukebox';
 import { DataLab } from './zones/DataLab';
+import { NEW_CORNER } from './hall/flag';
 import { TvAbout } from './zones/TvAbout';
 import { DeliveryCar } from './zones/DeliveryCar';
 import { Props } from './Props';
@@ -40,6 +41,9 @@ import { Grounding } from './Grounding';
 import { day } from './daylight';
 import { SUN_AZIMUTH, Z } from './layout';
 import { ZonePanels } from '../ui/panels/ZonePanels';
+
+/** The rebuilt corner brings its own model and loaders: they are fetched only when it is asked for. */
+const Hall = lazy(() => import('./hall/Hall').then((m) => ({ default: m.Hall })));
 
 const HOT = [new THREE.Vector3(Z.menu.x, 2.9, Z.menu.z), new THREE.Vector3(Z.reactor.x, 1.25, Z.reactor.z + 0.9)];
 const tmp = new THREE.Vector3();
@@ -98,8 +102,7 @@ export function Pizzeria() {
       <ReactorOven />
       <RobotChef />
       <Patrons />
-      <Jukebox />
-      <DataLab />
+      {NEW_CORNER ? <Hall /> : <><Jukebox /><DataLab /></>}
       <TvAbout />
       <DeliveryCar />
       <Props />

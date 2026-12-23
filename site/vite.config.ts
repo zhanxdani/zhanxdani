@@ -32,7 +32,8 @@ export default defineConfig({
           includeDependenciesRecursively: false,
           groups: [
             { name: 'react', test: /node_modules[\\/](react|react-dom|scheduler|react-router|react-router-dom|cookie|set-cookie-parser|zustand|use-sync-external-store)[\\/]/, priority: 30 },
-            { name: 'r3f', test: /node_modules[\\/](three|@react-three|postprocessing|troika[^\\/]*|three-stdlib|maath|n8ao|bidi-js|webgl-sdf-generator|its-fine|react-reconciler|suspend-react|react-use-measure)[\\/]/, priority: 20 },
+            // three's own loaders stay out of it: only the rebuilt corner of the hall uses them
+            { name: 'r3f', test: /node_modules[\\/](?!three[\\/]examples[\\/]jsm[\\/](?:loaders|libs)[\\/])(three|@react-three|postprocessing|troika[^\\/]*|three-stdlib|maath|n8ao|bidi-js|webgl-sdf-generator|its-fine|react-reconciler|suspend-react|react-use-measure)[\\/]/, priority: 20 },
           ],
         },
       },

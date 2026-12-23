@@ -185,6 +185,10 @@ src/
     zones/Jukebox.tsx      the jukebox by the back wall: click it (or press J) for the next record; the records
                            and the cross-fade between them are in audio/jukebox.ts
     zones/Wisps.tsx        steam: over the served pizza, the oven's stack and its window
+    zones/labLog.ts, zones/records.ts  what the first Data Lab and jukebox share with the rebuilt ones: the terminal's lines, changing the record
+    hall/                  the hall rebuilt in Blender, one corner so far (see "The rebuilt hall"): Hall.tsx (what moves and shines in it),
+                           light.ts (the baked light), load.ts (the model and its pictures), screens.ts (terminal, oscilloscope,
+                           chart paper), flag.ts (`?corner=new`), baked.json (written by the bake)
     zones/CarBeams.tsx     the delivery car's headlamp beams after dark, hung on the car's group at run time
     ambient/Ambient.tsx    HoloPizza, FlyingScooter, tumbleweeds on four runs, the dust devil, Steam, PizzaRain
     ambient/Traffic.tsx    the highway's traffic: a sedan, a pickup and a freight truck of the period, headlamps at night;
@@ -403,6 +407,7 @@ and converted to WebP, except the product screenshots in `shots/`. No stock imag
 | `mat/tread.webp`, `mat/wheel.webp` | tyre tread (car, scooter, tyre stack, the robot's tracks); the car wheel's face: whitewall and chrome hub cap | Higgsfield |
 | `mat/card.webp`, `mat/boxlid.webp` | kraft cardboard and the printed lid of the pizza boxes in the delivery game | Higgsfield |
 | `mat/solar.webp` | the cells of the roof's solar panels | Higgsfield |
+| `../hall/*` | the rebuilt corner of the hall: its model, colours and light | Blender, by `scripts/hall` (the poster is `rain.webp` with its title set on it) |
 
 The sheets are mapped in `src/scene/materials.tsx`. `useMat(name, repeatX, repeatY)` returns a
 tiling copy of a sheet (mirrored repeats hide the joins), and `TiledBox` lays a box's UVs out in
@@ -413,6 +418,40 @@ sheets double as their own bump map, which is what gives cloth and fur their nap
 A product's poster is set by `art` / `artAlt` in `src/content.ts` and its pizza by `pizza`
 (the shipped products default to `public/art/pizza-<id>.webp`, new ones to the house pizza).
 The operator console uploads both: it crops a poster to 1024×768 and a pizza to 512×512 WebP.
+
+## The rebuilt hall
+
+The diner was first put together in the browser, from boxes and cylinders, and lit by lamps that
+the graphics card works out again for every pixel of every frame. It is being rebuilt in Blender, a
+corner at a time: shapes that are modelled rather than stacked, in a few large meshes, with light
+that is worked out once and painted on. The Data Lab, the jukebox and the room around them are done.
+`/3d?corner=new` shows them. Without it the diner is as it was, and none of the new files are fetched.
+
+**The light.** The bake leaves three pictures of light for the room and three for the furniture:
+what the ceiling lamps give, what the corner's own lamps and screens give, and what comes in from
+the sky. `scene/hall/light.ts` adds them up by how strong each is at the moment, so the breaker and
+the hour change the room as they always did, for three texture reads and no lamp. The sun and the
+moon move, so they are not in the pictures: they stay live and keep their shadows. What polished
+things mirror is the room itself, photographed from its middle. Parts that shine or move (the arch,
+the keys, the tape lamps, the reels, the clock's hands) are numbered in the bake and driven by
+`scene/hall/Hall.tsx`.
+
+**To change it**, edit the model and bake it again. The model is Python too: `scripts/hall/shell.py`
+is the room, `lab.py` and `juke.py` the furniture, `paint.py` the materials and their wear, `kit.py`
+the shapes everything is made from. It needs Python 3.13, the `ktx` tool from Khronos
+([KTX-Software](https://github.com/KhronosGroup/KTX-Software/releases)) and Node for glTF Transform:
+
+```bash
+cd scripts/hall
+python3.13 -m venv .venv && .venv/bin/pip install bpy==5.3.1 pyoidn pillow    # Blender as a Python module
+PYTHON=.venv/bin/python KTX=/path/to/ktx ./all.sh quick     # a few minutes, rough light
+PYTHON=.venv/bin/python KTX=/path/to/ktx ./all.sh           # the real thing
+.venv/bin/python look.py /tmp/looks lab,desk                # only a look at the model, straight from Blender
+```
+
+`all.sh` writes `public/hall/` and `src/scene/hall/baked.json`. Its first step also looks into the
+finished room half a million times at random and lists where one can see through it: the site draws
+only the front of each face, so a hole there does not show in Blender.
 
 ## Sounds
 

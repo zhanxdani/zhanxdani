@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { products, type ZoneId } from '../../content';
+import { NEW_CORNER } from '../hall/flag';
 import { Z } from '../layout';
 import { CACTI, LOT_R, ROAD, groundY, roadPoint } from '../terrain';
 
@@ -82,6 +83,8 @@ const CIRCLES: Circle[] = [
   [-4.0, 2.9, 0.16], [4.0, 2.9, 0.16],
   // the jukebox against the back wall
   [1.85, -2.2, 0.5],
+  // the rebuilt corner has more in it: the tape cabinet, the chair, the waste basket
+  ...(NEW_CORNER ? [[2.75, -2.35, 0.3], [3.1, -2.35, 0.3], [2.66, -1.36, 0.26], [3.42, 0.52, 0.18]] satisfies Circle[] : []),
   // signpost, street lamp pole, billboard posts, road sign, highway shield, sandwich board
   [-6.3, 3.6, 0.4], [8.5, 6.5, 0.2], [10.49, 0.36, 0.16], [8.04, -1.71, 0.16], [9.5, -6, 0.14], [-11.2, 9.6, 0.12], [2.5, 5.9, 0.45],
   // drums, tyres, crates

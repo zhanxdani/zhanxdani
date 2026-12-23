@@ -10,20 +10,8 @@ import { makeCrtMaterial, textCanvas } from '../CrtMaterial';
 import { powerAt } from '../../lib/power';
 import { Hoverable, chrome, Label } from '../common';
 import { Z } from '../layout';
+import { LOG } from './labLog';
 import { play } from '../../audio/sound';
-
-const LOG = [
-  '> showmerain --run',
-  'fetch open-meteo ... timeout',
-  'fallback: cached hourly set',
-  'rows: 8 760  nulls: 0',
-  'rain events: 213',
-  'pipeline ok  (3.2s)',
-  '> pandas.describe()',
-  'mean 4.1  std 2.7  max 28',
-  '> plot --oscilloscope',
-  'drawing...',
-];
 
 /** Terminal, oscilloscope and chart recorder on the right wall. Charts draw when the zone is active. */
 export function DataLab() {

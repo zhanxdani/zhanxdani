@@ -1,19 +1,17 @@
-import { useEffect, useMemo, useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { P } from '../../lib/palette';
 import { powerAt } from '../../lib/power';
 import { textPlate } from '../../lib/textures';
 import { useStore } from '../../state/store';
-import { play } from '../../audio/sound';
-import { RECORDS, jukebox, nextRecord } from '../../audio/jukebox';
+import { RECORDS, jukebox } from '../../audio/jukebox';
 import { Hoverable, chrome } from '../common';
 import { useSheet } from '../materials';
+import { changeRecord, useRecordKey } from './records';
 
 /** Where the machine stands: against the back wall, between the cook and the lab bench. */
 const JUKEBOX: [number, number, number] = [1.85, 0, -2.2];
-
-const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 
 /** The cabinet's face: a rectangle with a round top, as wide as `w` and `h` tall in all. */
 function archShape(w: number, h: number) {
@@ -33,7 +31,6 @@ function archShape(w: number, h: number) {
  */
 export function Jukebox() {
   const reduced = useStore((s) => s.reducedMotion);
-  const toast = useStore((s) => s.toast$);
   const disc = useRef<THREE.Group>(null);
   const arm = useRef<THREE.Group>(null);
   const arch = useRef<THREE.MeshStandardMaterial>(null);
@@ -55,22 +52,7 @@ export function Jukebox() {
   }, []);
   const label = useMemo(() => textPlate('ATOMIC HI-FI', { bg: '#2a1a12', fg: P.lampHot, font: 'bold 44px Righteous, sans-serif', w: 512, h: 96 }), []);
 
-  const change = () => {
-    play('switch', 1.5);
-    const title = nextRecord();
-    toast(`♪ Now playing: ${title}${useStore.getState().soundOn ? '' : ' (sound is off: M)'}`, 2600);
-  };
-  const onKey = useRef(change);
-  useEffect(() => { onKey.current = change; });
-  useEffect(() => {
-    const down = (e: KeyboardEvent) => {
-      const s = useStore.getState();
-      if (e.code !== 'KeyJ' || e.repeat || e.metaKey || e.ctrlKey || e.altKey || typing(e.target) || s.admin || s.phase !== 'scene') return;
-      onKey.current();
-    };
-    window.addEventListener('keydown', down);
-    return () => window.removeEventListener('keydown', down);
-  }, []);
+  useRecordKey();
 
   useFrame(({ clock }, dt) => {
     const p = powerAt(useStore.getState().powerT, 2.2, 0.8, reduced);
@@ -88,7 +70,7 @@ export function Jukebox() {
 
   return (
     <group position={JUKEBOX} rotation={[0, -0.1, 0]}>
-      <Hoverable hid="jukebox" glow={0.12} onActivate={change}>
+      <Hoverable hid="jukebox" glow={0.12} onActivate={changeRecord}>
         <mesh castShadow geometry={body}><meshStandardMaterial color="#8a5230" map={wood} roughness={0.55} metalness={0.05} /></mesh>
         {/* the arch of light, in its chrome channel */}
         <mesh geometry={band} position={[0, 0, 0.27]}><meshStandardMaterial ref={arch} color="#f2c98a" emissive={P.lamp} emissiveIntensity={0} roughness={0.35} toneMapped={false} /></mesh>

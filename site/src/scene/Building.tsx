@@ -9,12 +9,22 @@ import { Lamp, Pendant, StringLights, chrome } from './common';
 import { TiledBox, useDisc, useMat } from './materials';
 import { LightCones } from './Atmosphere';
 import { day } from './daylight';
+import { NEW_CORNER } from './hall/flag';
 
 /** The haze under the four pendants: three over the counter, one over the dining floor. */
 const PENDANT_CONES = [
   ...[-2.5, -1.0, 0.5].map((x) => ({ apex: [x, 2.62, 0.9] as [number, number, number], height: 1.56, radius: 0.82 })),
-  { apex: [2.9, 2.66, -0.2] as [number, number, number], height: 2.62, radius: 1.2 },
+  { apex: (NEW_CORNER ? [2.75, 2.6, -0.35] : [2.9, 2.66, -0.2]) as [number, number, number], height: 2.62, radius: 1.2 },
 ];
+
+/** The rebuilt room lines the outer walls from inside: they stand back a little, so that the two do not fight for one depth. */
+const OUT = NEW_CORNER ? 0.02 : 0;
+/** Its back window is a real one, and the roof stops short behind it to let the low sun in. */
+const EAVE = NEW_CORNER ? 0.3 : 0;
+/** Walls and roof throw shade with their outer faces too: what lies right behind the inner ones would catch the sun. */
+const SHADE = NEW_CORNER ? THREE.DoubleSide : null;
+/** How high the ends of the side walls go: up to the roof, now that the walls do. */
+const CAP = NEW_CORNER ? 3.82 : 3.2;
 
 /** The window strip in the back wall: it shows whatever colour the sky behind the diner is at this hour. */
 function BackWindow() {
@@ -63,23 +73,29 @@ function Stool({ x }: { x: number }) {
   );
 }
 
-export function Building() {
-  const [floor, wallBack, paper, postcard, emblem] = useTexture(['/art/floor.webp', '/art/wood.webp', '/art/wallpaper.webp', '/art/postcard.webp', '/art/emblem.webp']);
+/** The wedge between the level top of a side wall and the rising roof. Daylight used to come in there. */
+function Gable({ children }: { children: React.ReactNode }) {
+  const geo = useMemo(() => {
+    const side = new THREE.Shape([new THREE.Vector2(-1.08, 3.2), new THREE.Vector2(2.8, 3.2), new THREE.Vector2(2.8, 3.84)]);
+    const g = new THREE.ExtrudeGeometry(side, { depth: 0.2, bevelEnabled: false }).rotateY(-Math.PI / 2).translate(0.1, 0, 0);
+    // the enamel panels go on from the wall below
+    const { position, uv } = g.attributes;
+    for (let i = 0; i < uv.count; i++) uv.setXY(i, (position.getZ(i) + 2.8) / 1.6, position.getY(i) / 1.6);
+    return g;
+  }, []);
+  return <mesh geometry={geo}>{children}</mesh>;
+}
+
+/** The room as it was first built: flat walls and a painted window. The rebuilt one is in ./hall. */
+function FirstRoom() {
+  const [floor, wallBack, paper] = useTexture(['/art/floor.webp', '/art/wood.webp', '/art/wallpaper.webp']);
   useLayoutEffect(() => {
-    for (const t of [postcard, emblem]) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; }
     // the wallpaper was not painted seamless: mirrored repeats hide the joins
     paper.colorSpace = THREE.SRGBColorSpace; paper.wrapS = paper.wrapT = THREE.MirroredRepeatWrapping; paper.anisotropy = 8; paper.repeat.set(6, 3.4); paper.needsUpdate = true;
     for (const t of [floor, wallBack]) { t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; t.needsUpdate = true; }
     floor.repeat.set(2.15, 1.4);
     wallBack.repeat.set(4.3, 1.6);
-  }, [floor, wallBack, paper, postcard, emblem]);
-  // generated material sheets: enamel wall panels, the standing-seam roof, quilted steel
-  const wall = useMat('mint');
-  const roofT = useMat('roof');
-  const finT = useMat('mustard');
-  const quilt = useMat('quilt');
-  const rustT = useMemo(() => rust(), []);
-
+  }, [floor, wallBack, paper]);
   return (
     <group>
       {/* floor */}
@@ -87,27 +103,51 @@ export function Building() {
         <planeGeometry args={[8.6, 5.6]} />
         <meshStandardMaterial map={floor} roughness={0.38} metalness={0.05} />
       </mesh>
-      {/* the slab stops a hair under the tiles: level with them, the two fought for the same depth */}
-      <mesh position={[0, -0.056, 0]}><boxGeometry args={[9.2, 0.12, 6.2]} /><meshStandardMaterial color="#5a4a42" roughness={0.9} /></mesh>
       {/* back wall with a long window strip */}
       <mesh receiveShadow position={[0, 1.6, -2.7]}><boxGeometry args={[8.6, 3.2, 0.2]} /><meshStandardMaterial map={wallBack} roughness={0.6} /></mesh>
       <mesh position={[1.5, 2.35, -2.56]}><boxGeometry args={[3.5, 0.8, 0.02]} /><meshStandardMaterial {...chrome} /></mesh>
       <BackWindow />
       {[0.37, 1.5, 2.63].map((x) => <mesh key={x} position={[x, 2.35, -2.535]}><boxGeometry args={[0.04, 0.7, 0.02]} /><meshStandardMaterial {...chrome} /></mesh>)}
-      {/* side walls */}
-      {[-4.2, 4.2].map((x) => (
-        <group key={x} position={[x, 1.6, 0]}>
-          <TiledBox receiveShadow size={[0.2, 3.2, 5.6]} tile={1.6}><meshStandardMaterial map={wall} bumpMap={wall} bumpScale={0.6} roughness={0.5} metalness={0.1} /></TiledBox>
-          {/* a chrome cap closes the end of the wall that faces the street */}
-          <mesh position={[0, 0, 2.81]}><boxGeometry args={[0.24, 3.2, 0.04]} /><meshStandardMaterial {...chrome} /></mesh>
-        </group>
-      ))}
       {/* atomic wallpaper inside, above a chrome dado rail */}
       {[-1, 1].map((s) => (
         <group key={s} position={[s * 4.094, 0, 0]} rotation={[0, -s * Math.PI / 2, 0]}>
           <mesh position={[0, 1.6, 0]}><planeGeometry args={[5.6, 3.2]} /><meshStandardMaterial map={paper} roughness={0.92} /></mesh>
           <mesh position={[0, 0.5, 0.004]}><planeGeometry args={[5.6, 1.0]} /><meshStandardMaterial color={P.mintDeep} roughness={0.7} /></mesh>
           <mesh position={[0, 1.02, 0.012]}><boxGeometry args={[5.6, 0.05, 0.02]} /><meshStandardMaterial {...chrome} /></mesh>
+        </group>
+      ))}
+      {/* the lab's lamp, and a warm wash low on the back wall */}
+      <Pendant position={[2.9, 3.3, -0.2]} drop={0.6} offset={2.3} intensity={1.7} distance={8} shade={P.mintDeep} />
+      <Lamp position={[1.2, 0.5, -2.2]} offset={2.8} intensity={0.7} distance={5} size={0.001} />
+    </group>
+  );
+}
+
+export function Building() {
+  const [postcard, emblem] = useTexture(['/art/postcard.webp', '/art/emblem.webp']);
+  useLayoutEffect(() => {
+    for (const t of [postcard, emblem]) { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; }
+  }, [postcard, emblem]);
+  // generated material sheets: enamel wall panels, the standing-seam roof, quilted steel
+  const wall = useMat('mint');
+  const roofT = useMat('roof');
+  const finT = useMat('mustard');
+  const quilt = useMat('quilt');
+  const rustT = useMemo(() => rust(), []);
+  const enamel = <meshStandardMaterial map={wall} bumpMap={wall} bumpScale={0.6} roughness={0.5} metalness={0.1} shadowSide={SHADE} />;
+
+  return (
+    <group>
+      {!NEW_CORNER && <FirstRoom />}
+      {/* the slab stops a hair under the tiles: level with them, the two fought for the same depth */}
+      <mesh position={[0, -0.056, 0]}><boxGeometry args={[9.2, 0.12, 6.2]} /><meshStandardMaterial color="#5a4a42" roughness={0.9} /></mesh>
+      {/* side walls */}
+      {[-1, 1].map((s) => (
+        <group key={s} position={[s * (4.2 + OUT), 1.6, 0]}>
+          <TiledBox receiveShadow size={[0.2, 3.2, 5.6]} tile={1.6}>{enamel}</TiledBox>
+          {NEW_CORNER && <group position={[0, -1.6, 0]}><Gable>{enamel}</Gable></group>}
+          {/* a chrome cap closes the end of the wall that faces the street */}
+          <mesh position={[-s * OUT, CAP / 2 - 1.6, 2.81]}><boxGeometry args={[0.24 + OUT * 2, CAP, 0.04]} /><meshStandardMaterial {...chrome} /></mesh>
         </group>
       ))}
       {/* a framed postcard from the road, by the television */}
@@ -124,11 +164,11 @@ export function Building() {
       ))}
       {/* the boomerang roof: a slab swept up toward the street */}
       <group position={[0, 3.55, 0.4]} rotation={[-0.16, 0, 0]}>
-        <TiledBox castShadow size={[10.4, 0.22, 7.2]} tile={[1.3, 2.4]}><meshStandardMaterial map={roofT} bumpMap={roofT} bumpScale={0.8} color="#c9b3ab" roughness={0.6} metalness={0.15} /></TiledBox>
+        <TiledBox castShadow position={[0, 0, EAVE / 2]} size={[10.4, 0.22, 7.2 - EAVE]} tile={[1.3, 2.4]}><meshStandardMaterial map={roofT} bumpMap={roofT} bumpScale={0.8} color="#c9b3ab" roughness={0.6} metalness={0.15} shadowSide={SHADE} /></TiledBox>
         <mesh position={[0, 0, 3.62]}><boxGeometry args={[10.5, 0.3, 0.08]} /><meshStandardMaterial {...chrome} /></mesh>
         <mesh position={[0, 0.1, 3.4]}><boxGeometry args={[10.4, 0.04, 0.5]} /><meshStandardMaterial color={P.cream} roughness={0.7} /></mesh>
-        <mesh position={[-5.2, 0, 0]}><boxGeometry args={[0.08, 0.3, 7.2]} /><meshStandardMaterial {...chrome} /></mesh>
-        <mesh position={[5.2, 0, 0]}><boxGeometry args={[0.08, 0.3, 7.2]} /><meshStandardMaterial {...chrome} /></mesh>
+        <mesh position={[-5.2, 0, EAVE / 2]}><boxGeometry args={[0.08, 0.3, 7.2 - EAVE]} /><meshStandardMaterial {...chrome} /></mesh>
+        <mesh position={[5.2, 0, EAVE / 2]}><boxGeometry args={[0.08, 0.3, 7.2 - EAVE]} /><meshStandardMaterial {...chrome} /></mesh>
         {/* festoons of bare bulbs under the front edge */}
         {[-5.1, -1.7, 1.7].map((x, i) => (
           <StringLights key={x} from={[x, -0.2, 3.68]} to={[x + 3.4, -0.2, 3.68]} count={11} sag={0.28} offset={1.8 + i * 0.25} />
@@ -172,15 +212,13 @@ export function Building() {
       {/* starbursts on the walls */}
       <Starburst position={[-2.8, 2.5, -2.58]} />
       <Starburst position={[-3.6, 1.9, -2.58]} scale={0.6} color={P.tomato} />
-      {/* pendant lamps over the counter and the dining floor */}
+      {/* pendant lamps over the counter */}
       <Pendant position={[-2.5, 3.42, 0.9]} drop={0.75} offset={1.4} intensity={1.9} distance={9} />
       <Pendant position={[-1.0, 3.42, 0.9]} drop={0.75} offset={1.65} intensity={1.9} distance={9} shade={P.mustard} />
       <Pendant position={[0.5, 3.42, 0.9]} drop={0.75} offset={1.9} intensity={1.9} distance={9} />
-      <Pendant position={[2.9, 3.3, -0.2]} drop={0.6} offset={2.3} intensity={1.7} distance={8} shade={P.mintDeep} />
       <LightCones cones={PENDANT_CONES} offset={1.9} strength={0.2} />
-      {/* a wall sconce by the reactor and a warm wash low on the back wall */}
+      {/* a wall sconce by the reactor */}
       <Lamp position={[-3.9, 2.55, -1.9]} offset={2.6} intensity={1.0} distance={6} size={0.06} />
-      <Lamp position={[1.2, 0.5, -2.2]} offset={2.8} intensity={0.7} distance={5} size={0.001} />
     </group>
   );
 }

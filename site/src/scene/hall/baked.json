@@ -1,0 +1,23 @@
+{
+  "lamps-props": 1.5,
+  "lamps-props-mean": 0.227,
+  "lamps-room": 1.18,
+  "lamps-room-mean": 0.3145,
+  "own-hue": [
+    1.629,
+    0.7904,
+    0.2311
+  ],
+  "own-props": 1.3885,
+  "own-props-mean": 0.0415,
+  "own-room": 0.0816,
+  "own-room-mean": 0.005,
+  "probe-lamps": 6.0,
+  "probe-lamps-mean": 0.4457,
+  "probe-sky": 1.6,
+  "probe-sky-mean": 0.1863,
+  "sky-props": 0.308,
+  "sky-props-mean": 0.0593,
+  "sky-room": 0.6978,
+  "sky-room-mean": 0.1138
+}

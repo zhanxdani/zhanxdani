@@ -385,5 +385,30 @@ export const sceneText = pick('sceneText', {
   bugFixed: 'Bug fixed ✅',
 });
 
+/** What is said on the table at /, and the walk over it that a visitor can follow. */
+export const tableText = pick('tableText', {
+  menu: "Today's menu",
+  menuHint: 'Every box is a project. Open one and eat it slice by slice.',
+  openMe: 'Open me',
+  viewer: 'The diner in 3D',
+  ready: 'The 3D is ready',
+  readyText: 'It was built behind this table while you were reading.',
+  inside: 'Done here? The 3D is ready, look inside.',
+  /** `at` names a sheet: placemat, tickets, notes, menu, check, receipt, datalab, napkin, viewer, a project's id, "boxes" (all of them) or "box" (the first one). */
+  tour: [
+    { at: 'placemat', say: 'Hi! This is me on one sheet.' },
+    { at: 'tickets', say: 'The numbers first.' },
+    { at: 'notes', say: 'Three stories from the kitchen.' },
+    { at: 'boxes', say: 'My projects, one to a box.' },
+    { at: 'box', say: 'Every slice tells you one thing.' },
+    { at: 'menu', say: 'What I cook with.' },
+    { at: 'check', say: 'How I work with AI agents.' },
+    { at: 'receipt', say: 'Where I have worked and studied.' },
+    { at: 'datalab', say: 'The data side of it.' },
+    { at: 'napkin', say: 'And this is how to reach me.' },
+    { at: 'viewer', say: 'The same place in 3D. Look inside!' },
+  ],
+});
+
 /** What the operator console edits: the current value of every section. */
-export const EDITABLE = { person, products, stats, stack, fuelRods, aiWorkflow, dataScience, about, experience, education, sceneText };
+export const EDITABLE = { person, products, stats, stack, fuelRods, aiWorkflow, dataScience, about, experience, education, tableText, sceneText };

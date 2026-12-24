@@ -2,7 +2,7 @@ import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, use
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { canRun3D } from './lib/capability';
 import { usePark } from './experience/park';
-import { begin } from './lib/wait';
+import { begin, type DinerState } from './lib/wait';
 import { Loader } from './ui/Loader';
 import Table from './table/Table';
 
@@ -12,8 +12,6 @@ let api: DinerApi | null = null;
 const loadDiner = () => import('./Diner').then((m) => (api = m));
 const Diner = lazy(loadDiner);
 const pull = () => api?.enter();
-
-export type DinerState = 'none' | 'loading' | 'ready';
 
 /** Blows when the diner fails, say because one of its pictures never came, so that the table stays on. */
 class Fuse extends Component<{ onBlow: () => void; children: ReactNode }, { blown: boolean }> {
@@ -41,17 +39,19 @@ export function Home() {
   const [built, setBuilt] = useState(diner);
   if (diner && !built) setBuilt(true);
   const [warm, setWarm] = useState(false);
-  const state: DinerState = !can ? 'none' : warm ? 'ready' : 'loading';
+  const saving = useMemo(() => !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData, []);
+  const state: DinerState = !can ? 'none' : warm ? 'ready' : saving && !built ? 'asleep' : 'loading';
 
   // the diner is not this device's to run, or did not come through: its address shows the table
   useEffect(() => { if (!can && pathname === '/3d') navigate('/', { replace: true }); }, [can, pathname, navigate]);
 
-  // behind the table: fetch the diner when the page has settled, then build it out of sight
+  // behind the table: fetch the diner when the page has settled, then build it out of sight.
+  // A visitor saving data gets it only by asking for it
+  const wanted = built || !saving;
   useEffect(() => {
-    if (!can) return;
+    if (!can || !wanted) return;
     let off = () => {};
     let dead = false;
-    const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
     const go = () => {
       begin();
       loadDiner().then((m) => {
@@ -60,22 +60,21 @@ export function Home() {
         off = m.whenReady(() => setWarm(true));
       }, () => setLost(true));
     };
-    // a visitor saving data gets the diner only by asking for it
-    if (diner || !conn?.saveData) {
-      const idle = window.requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 1));
-      const t = window.setTimeout(() => idle(go), diner ? 0 : 1200);
-      return () => { dead = true; window.clearTimeout(t); off(); };
-    }
-    return () => { dead = true; off(); };
+    const idle = window.requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 1));
+    const t = window.setTimeout(() => idle(go), built ? 0 : 1200);
+    return () => { dead = true; window.clearTimeout(t); off(); };
     // only the first view decides how eagerly to start
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [can]);
+  }, [can, wanted]);
 
   useEffect(() => { usePark.setState({ parked: !diner }); }, [diner]);
 
-  const toDiner = useCallback(() => {
-    api?.enter();
-    navigate({ pathname: '/3d', search });
+  /** Into the diner, `after` so many milliseconds: the table has a way of its own of getting there. */
+  const toDiner = useCallback((after = 0) => {
+    const go = () => { api?.enter(); navigate({ pathname: '/3d', search }); };
+    if (!after) { go(); return; }
+    api?.arm();
+    window.setTimeout(go, after);
   }, [navigate, search]);
 
   const toTable = useCallback(() => {

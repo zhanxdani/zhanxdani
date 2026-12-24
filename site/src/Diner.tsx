@@ -6,6 +6,11 @@ export { default } from './Pizzeria3D';
 /** Whether the sound was on when the visitor last left the diner for the table. */
 let wasOn = false;
 
+/** The visitor is on the way in: a browser lets sound start only while a press is still fresh. */
+export function arm() {
+  if (useStore.getState().phase === 'ready') startAudio();
+}
+
 /**
  * The visitor asked for the diner from the table. If the scene finished warming up behind the
  * table, that click is the lever: the power comes on at once. Otherwise the loader is still

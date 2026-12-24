@@ -10,6 +10,7 @@ export const SECTIONS: Record<string, string> = {
   about: 'О себе',
   experience: 'Опыт',
   education: 'Образование',
+  tableText: 'Надписи на столе',
   sceneText: 'Надписи в сцене',
 };
 
@@ -27,6 +28,8 @@ export const FIELDS: Record<string, string> = {
   sign: 'Вывеска', roadSign: 'Дорожный знак', billboardChef: 'Имя шефа на билборде', criticalLamp: 'Табличка у лампы', classified: 'Надпись «засекречено»',
   loading: 'Текст загрузки', lever: 'Подпись рычага', stable: 'Сообщение после перегрузки', bugFixed: 'Сообщение «баг починен»',
   earlier: 'Раньше', design: 'Дизайн',
+  menu: 'Заголовок над коробками', menuHint: 'Подсказка под ним', openMe: 'Реплика курсора у первой коробки', viewer: 'Название стереоочков', ready: 'Сообщение «3D готово»', readyText: 'Пояснение к нему',
+  inside: 'Реплика курсора, когда стол изучен', tour: 'Экскурсия по столу', at: 'Куда', say: 'Что сказать',
 };
 
 /** Fields that get a multi-line box. */
@@ -42,5 +45,6 @@ export const HINTS: Record<string, string> = {
   fuelRods: 'Стержни в печи: от 1 до 12, по одному на технологию.',
   aiWorkflow: 'Шаги процесса и реплики робота-повара.',
   dataScience: 'Терминал Data Lab: проекты, инструменты, крупные цифры и числа, которые рисует самописец.',
+  tableText: 'Стол на главной странице. Экскурсия: остановки по порядку. «Куда»: placemat, tickets, notes, menu, check, receipt, datalab, napkin, viewer, ID проекта, boxes (все коробки) или box (первая). Незнакомое место пропускается.',
   sceneText: 'Надписи на вывеске, знаках и экранах. Вывеска: последнее слово идёт второй строкой крупно, остальное первой. В подписи дорожного знака перенос строки сохраняется.',
 };

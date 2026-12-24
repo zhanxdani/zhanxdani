@@ -1,33 +1,56 @@
 import { useCallback, useEffect, useRef } from 'react';
 
 export type Rect = { x: number; y: number; w: number; h: number };
-type View = { x: number; y: number; k: number };
+export type View = { x: number; y: number; k: number };
+export type Size = { w: number; h: number };
 
-const MIN_K = 0.12;
+const MIN_K = 0.1;
 const MAX_K = 2.5;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
-const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+export const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+/**
+ * The view on its way from `a` to `b`, `e` of it done. It makes straight for what `b` shows; over a long way it rises
+ * a little, so that one sees where it goes.
+ */
+function between(a: View, b: View, e: number, { w, h }: Size): View {
+  // zoom is eased in log space so the glide feels even at any scale
+  const k = a.k * (b.k / a.k) ** e, u = Math.abs(b.k / a.k - 1) < 0.02 ? e : (k - a.k) / (b.k - a.k);
+  const x = a.x + (b.x - a.x) * u, y = a.y + (b.y - a.y) * u;
+  const far = Math.hypot(((w / 2 - b.x) / b.k - (w / 2 - a.x) / a.k) / w, ((h / 2 - b.y) / b.k - (h / 2 - a.y) / a.k) / h) * Math.min(a.k, b.k);
+  const rise = 1 - Math.min(0.55, Math.max(0, far - 0.6) * 0.3) * Math.sin(Math.PI * e);
+  return { k: k * rise, x: w / 2 - (w / 2 - x) * rise, y: h / 2 - (h / 2 - y) * rise };
+}
+
+export type Flight = { /** Never closer than this. */ maxK?: number; instant?: boolean; ms?: number };
 
 /**
  * A pannable, zoomable plane, the way a design tool has one: drag to move, wheel to pan,
  * ctrl/⌘ + wheel or a pinch to zoom. The view is written straight to the DOM, so moving
- * around never re-renders what lies on the plane.
+ * around never re-renders what lies on the plane. `onHand` hears of every move the visitor makes himself.
  */
-export function useCanvas(onView?: (v: View, size: { w: number; h: number }) => void) {
+export function useCanvas({ onView, onHand }: { onView: (v: View, size: Size) => void; onHand: () => void }) {
   const viewport = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
   const view = useRef<View>({ x: 0, y: 0, k: 1 });
   const anim = useRef(0);
+  const calm = useRef(0);
   const dragged = useRef(false);
-  const report = useRef(onView);
-  useEffect(() => { report.current = onView; });
+  const report = useRef({ onView, onHand });
+  useEffect(() => { report.current = { onView, onHand }; });
 
   const apply = useCallback((v: View) => {
+    const el = world.current, vp = viewport.current, zoomed = v.k !== view.current.k;
     view.current = v;
-    const el = world.current, vp = viewport.current;
     if (!el || !vp) return;
-    el.style.transform = `translate(${v.x}px, ${v.y}px) scale(${v.k})`;
-    report.current?.(v, { w: vp.clientWidth, h: vp.clientHeight });
+    // while the scale changes the browser stretches the picture it has; once it stands, it draws the text anew and sharp
+    if (zoomed) {
+      el.classList.add('zooming');
+      window.clearTimeout(calm.current);
+      calm.current = window.setTimeout(() => el.classList.remove('zooming'), 160);
+    }
+    el.style.transform = `translate3d(${v.x}px, ${v.y}px, 0) scale(${v.k})`;
+    report.current.onView(v, { w: vp.clientWidth, h: vp.clientHeight });
   }, []);
 
   const zoomAt = useCallback((cx: number, cy: number, factor: number) => {
@@ -42,29 +65,39 @@ export function useCanvas(onView?: (v: View, size: { w: number; h: number }) => 
     if (vp) zoomAt(vp.clientWidth / 2, vp.clientHeight / 2, factor);
   }, [zoomAt]);
 
-  /** Glide until `r` fills the view, never closer than `maxK`. */
-  const flyTo = useCallback((r: Rect, maxK = 1, instant = false) => {
+  const panBy = useCallback((dx: number, dy: number) => {
+    cancelAnimationFrame(anim.current);
+    const v = view.current;
+    apply({ k: v.k, x: v.x + dx, y: v.y + dy });
+  }, [apply]);
+
+  /** Glide until `r` fills the view. */
+  const flyTo = useCallback((r: Rect, { maxK = 1, instant = false, ms = 520 }: Flight = {}) => {
     const vp = viewport.current;
-    if (!vp) return;
-    const pad = Math.min(vp.clientWidth, vp.clientHeight) * 0.06 + 8;
-    const top = 56; // the bar across the top
-    // the layer list takes the left edge of a wide screen and the bottom edge of a phone
-    const wide = vp.clientWidth > 760, left = wide ? 216 : 0, bottom = wide ? 0 : 56;
-    const w = vp.clientWidth - left - pad * 2, h = vp.clientHeight - top - bottom - pad * 2;
-    const k = clamp(Math.min(w / r.w, h / r.h, maxK), MIN_K, MAX_K);
+    if (!vp?.clientWidth) return;
+    const size = { w: vp.clientWidth, h: vp.clientHeight };
+    // the layer list takes the left edge of a wide screen and the bottom edge of a phone; the bar goes across the top
+    const phone = size.w <= 760, pad = phone ? 12 : 22, top = 50, left = phone ? 0 : 218, bottom = phone ? 56 : 0;
+    const w = size.w - left - pad * 2, h = size.h - top - bottom - pad * 2;
+    const k = clamp(Math.min(w / r.w, h / r.h, maxK), MIN_K, Math.max(MAX_K, maxK));
     const to = { k, x: left + pad + (w - r.w * k) / 2 - r.x * k, y: top + pad + (h - r.h * k) / 2 - r.y * k };
     cancelAnimationFrame(anim.current);
     if (instant || still()) { apply(to); return; }
     const from = view.current, t0 = performance.now();
     const step = (now: number) => {
-      const t = clamp((now - t0) / 520, 0, 1);
-      const e = 1 - Math.pow(1 - t, 3);
-      // zoom is eased in log space so the glide feels even at any scale
-      const kk = from.k * Math.pow(to.k / from.k, e);
-      apply({ k: kk, x: from.x + (to.x - from.x) * e, y: from.y + (to.y - from.y) * e });
+      const t = clamp((now - t0) / ms, 0, 1);
+      // a short glide sets off at once, because somebody pressed; a long one starts and ends softly
+      const e = ms > 800 ? t * t * t * (t * (t * 6 - 15) + 10) : 1 - (1 - t) ** 3;
+      apply(t < 1 ? between(from, to, e, size) : to);
       if (t < 1) anim.current = requestAnimationFrame(step);
     };
     anim.current = requestAnimationFrame(step);
+  }, [apply]);
+
+  /** Back to a view one had before. */
+  const jump = useCallback((v: View) => {
+    cancelAnimationFrame(anim.current);
+    apply(v);
   }, [apply]);
 
   /** Centre the view on a point of the plane, keeping the zoom. */
@@ -88,13 +121,14 @@ export function useCanvas(onView?: (v: View, size: { w: number; h: number }) => 
     };
 
     const down = (e: PointerEvent) => {
-      if (e.pointerType === 'mouse' && e.button !== 0) return;
+      if (e.pointerType === 'mouse' && (e.button !== 0 || (e.target as Element).closest('[data-loose]'))) return;
       pts.set(e.pointerId, local(e));
       if (pts.size === 1) { start = local(e); dragged.current = false; }
       if (pts.size === 2) {
         const [a, b] = [...pts.values()];
         pinch = Math.hypot(a.x - b.x, a.y - b.y);
         dragged.current = true;
+        report.current.onHand();
       }
     };
     const move = (e: PointerEvent) => {
@@ -108,6 +142,7 @@ export function useCanvas(onView?: (v: View, size: { w: number; h: number }) => 
           vp.setPointerCapture(e.pointerId);
           vp.classList.add('grabbing');
           cancelAnimationFrame(anim.current);
+          report.current.onHand();
         }
         const v = view.current;
         apply({ k: v.k, x: v.x + p.x - prev.x, y: v.y + p.y - prev.y });
@@ -133,6 +168,7 @@ export function useCanvas(onView?: (v: View, size: { w: number; h: number }) => 
     };
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
+      report.current.onHand();
       if (e.ctrlKey || e.metaKey) {
         const p = local(e);
         zoomAt(p.x, p.y, Math.exp(-e.deltaY * (e.deltaMode ? 0.1 : 0.0035)));
@@ -160,6 +196,7 @@ export function useCanvas(onView?: (v: View, size: { w: number; h: number }) => 
     vp.addEventListener('wheel', wheel, { passive: false });
     return () => {
       cancelAnimationFrame(anim.current);
+      window.clearTimeout(calm.current);
       vp.removeEventListener('scroll', scroll);
       vp.removeEventListener('pointerdown', down);
       vp.removeEventListener('pointermove', move);
@@ -170,5 +207,5 @@ export function useCanvas(onView?: (v: View, size: { w: number; h: number }) => 
     };
   }, [apply, zoomAt]);
 
-  return { viewport, world, zoomBy, flyTo, centerOn };
+  return { viewport, world, view, zoomBy, panBy, flyTo, centerOn, jump };
 }

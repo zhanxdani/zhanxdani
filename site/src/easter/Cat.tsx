@@ -99,9 +99,9 @@ export function Cat() {
     }
 
     if (riding) {
-      // the passenger's half of the bench
+      // the passenger's half of the bench: the left one, the wheel is on the right
       const fx = Math.cos(car.heading), fz = -Math.sin(car.heading);
-      g.position.set(car.x - fx * 0.26 - fz * 0.38, car.y + car.lift + 1.0, car.z - fz * 0.26 + fx * 0.38);
+      g.position.set(car.x - fx * 0.26 + fz * 0.38, car.y + car.lift + 1.0, car.z - fz * 0.26 - fx * 0.38);
       g.rotation.y = car.heading + Math.PI / 2;
     } else {
       g.position.set(cat.x, floorY(cat.x, cat.z), cat.z);

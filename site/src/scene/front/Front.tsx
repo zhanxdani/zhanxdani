@@ -65,7 +65,7 @@ export function Front() {
     else if (!still && t % 7.3 > 6.5 && Math.floor((t % 7.3) * 3) % 2 === 0) loose *= 0.2;
     setGlow(SLOT.top, WHITE, 0.05 + 1.75 * sign * breathe, 1);
     setGlow(SLOT.flaky, WHITE, 0.05 + 1.75 * loose, 1);
-    setGlow(SLOT.bottom, WHITE, 0.08 + 1.5 * sign * breathe, 1);
+    setGlow(SLOT.bottom, WHITE, 0.08 + 1.28 * sign * breathe, 1);
 
     // the atom: it spins faster when the reactor runs away
     const spin = t * (s.overload ? 3 : 1) * (still ? 0.4 : 1);

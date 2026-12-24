@@ -147,7 +147,9 @@ src/
     CameraRig.tsx          OrbitControls limits + GSAP camera flights between zones; stands down in walk mode
   scene/
     layout.ts              zone positions and camera presets (tune framing here)
-    Pizzeria.tsx           assembles the diorama; power-on timer; Geiger counter
+    Pizzeria.tsx           assembles the diorama; power-on timer; Geiger counter; fetches one of the two diners below
+    OldDiner.tsx           the diner put together from boxes and cylinders: Building, AtomSign, MarqueeSign, Billboard, Signpost, Props, zones/
+    NewDiner.tsx           the diner modelled and lit in Blender: hall/ inside, front/ outside (see "The rebuilt hall")
     Building.tsx           Googie building: boomerang roof, counter, stools, pendant lamps, wallpaper
     AtomSign.tsx           rooftop atom with orbiting electrons
     MarqueeSign.tsx        bulb marquee with chasing lamps; the final "s" is the flaky letter
@@ -169,12 +171,16 @@ src/
     Ground.tsx             packed-dirt lot with tyre tracks, instanced cacti, "Next pizza: 300 miles" sign, street lamp, festoons
     Props.tsx              lot clutter: oil drums, tyres, crates, ranch fence, highway shield, sandwich board, roof solar panels
     CrtMaterial.ts         the reusable CRT shader (scanlines, curvature, glitch)
-    common.tsx             Lamp, Pendant, StringLights, LightPool, Hoverable (lamp glow + Geiger click), Label
+    common.tsx             Lamp, Pendant, StringLights, LightPool, Hoverable (lamp glow + Geiger click), Pizza
+    Label.tsx              3D text in the house fonts: only the first diner has any, and only it fetches troika for it
+    cast.tsx               casts a figure of dozens of small parts in one piece: the guests, the courier, the cat, the flying scooter
+    ktx.ts                 the loader of baked files (meshopt, KTX2); asks again for one that got lost on the way
+    pizza.ts, signLines.ts, shader.ts  the shape of a pizza; how the sign's text falls into two rows; swapping a piece of a three.js shader
     materials.tsx          generated material sheets: useMat (tiling), useDisc, usePicture, TiledBox
     walk/                  walk mode: walk.ts (courier state, colliders for feet and for the car, zone reach), Walker.tsx (the courier,
                            its walk cycle, the follow camera), useLook.ts (drag, pinch and wheel for the follow camera)
     drive/                 the delivery car: drive.ts (arcade steering, bumpers, sand, the horn, 88 mph), Driver.tsx (chase camera,
-                           dust off the wheels, fire trails)
+                           dust off the wheels, fire trails), AtTheWheel.tsx (the courier in the driver's seat)
     game/DeliveryGame.tsx  the game in the scene: pickup spot, customers under a beam, the carried box, tumbleweeds
     game/Figures.tsx       the customers: sheriff, lady, scientist, trucker, prospector, out-of-town visitor
     game/Memes.tsx         ten more off the internet: shiba, capybara, rubber duck, cat loaf, hooded hacker,
@@ -188,9 +194,15 @@ src/
                            and the cross-fade between them are in audio/jukebox.ts
     zones/Wisps.tsx        steam: over the served pizza, the oven's stack and its window
     zones/labLog.ts, zones/records.ts  what the first Data Lab and jukebox share with the rebuilt ones: the terminal's lines, changing the record
-    hall/                  the hall rebuilt in Blender, one corner so far (see "The rebuilt hall"): Hall.tsx (what moves and shines in it),
-                           light.ts (the baked light), mirror.ts (what polished things mirror), load.ts (the model and its pictures),
+    hall/                  the inside of the rebuilt diner: Hall.tsx (the room, the Data Lab, the jukebox: what moves and shines),
+                           Kitchen.tsx (oven, cook, television), Cook.tsx and cook.ts (his round, second by second),
+                           light.ts (the baked light), live.ts (the same lamps for whatever is not baked), mirror.ts (what polished
+                           things mirror), hang.ts (all moving parts as one mesh on numbered hooks), load.ts, Touch.tsx,
                            screens.ts (terminal, oscilloscope, chart paper), flag.ts (`?corner=new`), baked.json (written by the bake)
+    front/                 the outside of the rebuilt diner: Front.tsx (roof, sign, pylon, yard), Kiosk.tsx and kiosk.ts (the menu
+                           stand, for any number of pizzas), Car.tsx and car.ts, light.ts (paint, wear and light in one shader),
+                           letters.ts (the sign's letters, cut from the font), writing.ts (all other lettering), bulbs.ts,
+                           cells.ts (posters and pizzas on one sheet), glass.ts, load.ts, baked.json (written by the bake)
     zones/CarBeams.tsx     the delivery car's headlamp beams after dark, hung on the car's group at run time
     ambient/Ambient.tsx    HoloPizza, FlyingScooter, tumbleweeds on four runs, the dust devil, Steam, PizzaRain
     ambient/Traffic.tsx    the highway's traffic: a sedan, a pickup and a freight truck of the period, headlamps at night;
@@ -221,10 +233,10 @@ src/
 public/art/                generated artwork (see "Artwork" below)
 ```
 
-Every object is its own component built from primitives, skinned with the material sheets in
-`public/art/mat` (see "Artwork"). To swap one for a Blender model,
-replace the component's JSX with `useGLTF('/models/x.glb')` and keep its props, refs and
-`Hoverable` wrapper; the logic (store, camera presets, panels) does not change.
+In the first diner every object is its own component built from primitives, skinned with the
+material sheets in `public/art/mat` (see "Artwork"). In the rebuilt one the objects are parts of a
+few large meshes, and a component only holds what moves, shines or can be clicked. The logic (store,
+camera presets, panels, the game, walking and driving) is the same for both.
 
 ## Stack
 

@@ -14,6 +14,11 @@ export type CamPreset = {
   /** Where the CRT info panel sits in world space. */
   panel: [number, number, number];
   panelRot?: [number, number, number];
+  /**
+   * How an upright phone looks at it: there the panel is a sheet over the lower part of the screen, so the
+   * thing itself is aimed at and the whole picture then moved up by this share of its height.
+   */
+  phone?: { pos: [number, number, number]; target: [number, number, number]; lift: number };
 };
 
 const d2r = (d: number) => (d * Math.PI) / 180;
@@ -90,3 +95,38 @@ export const CAMS: Record<ZoneId, CamPreset> = {
     panel: [-4.5, 1.62, 6.4], panelRot: [0, 0.4, 0],
   },
 };
+
+/**
+ * The rebuilt diner is looked at from other places: all five pizzas of its longer stand are to be in sight next to
+ * the panel, the oven's window between the two guests at the counter, and the pylon out of the way of the TV. The
+ * panels hang low enough for their heads to clear the buttons along the top of a window 720 pixels high.
+ */
+const REBUILT: Partial<Record<ZoneId, Partial<CamPreset>>> = {
+  menu: {
+    target: [6.6, 1.1, 3.2], panel: [7.95, 1.5, 4.8],
+    phone: { pos: [5.4, 2.7, 10.6], target: [5.4, 1.62, 3.5], lift: 0.3 },
+  },
+  reactor: {
+    pos: [-1.39, 2.4, 3.9], target: [-2.15, 1.5, -1.8], panel: [-0.4, 1.74, -0.6],
+    // from between the two guests
+    phone: { pos: [-1.85, 1.95, 2.4], target: [-2.35, 1.45, -1.4], lift: 0.3 },
+  },
+  chef: {
+    panel: [2.25, 1.7, 0.1],
+    // far enough off for what he says to fit in over his head
+    phone: { pos: [1.5, 2.75, 6.5], target: [0.5, 2.0, -0.9], lift: 0.3 },
+  },
+  datalab: {
+    panel: [2.1, 1.42, -2.1],
+    phone: { pos: [0.4, 2.0, 1.5], target: [3.3, 1.2, -1.2], lift: 0.3 },
+  },
+  about: {
+    pos: [-2.55, 1.85, 4.6], target: [-2.55, 1.15, 1.7], panel: [-1.35, 1.05, 0.6],
+    phone: { pos: [-2.3, 1.7, 4.7], target: [-3.12, 1.1, 1.7], lift: 0.28 },
+  },
+  delivery: {
+    panel: [-4.5, 1.46, 6.4],
+    phone: { pos: [-3.3, 2.3, 11.25], target: [-6.45, 1.05, 7.3], lift: 0.29 },
+  },
+};
+if (NEW_CORNER) for (const [zone, other] of Object.entries(REBUILT)) Object.assign(CAMS[zone as ZoneId], other);

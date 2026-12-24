@@ -2,6 +2,9 @@ import { P } from '../../lib/palette';
 import { Cast } from '../cast';
 import { Mat } from '../game/parts';
 
+/** The helmet's enamel: the palette's cream, a shade down, or the low sun burns it out. */
+const ENAMEL = '#d2c19a';
+
 /** The courier at the wheel, from the chest up: the rest is below the door line. */
 export function AtTheWheel() {
   const suit = <Mat c={P.tomato} r={0.72} t="cloth" />;
@@ -15,7 +18,7 @@ export function AtTheWheel() {
         </group>
       ))}
       <mesh position={[0, 0.5, 0]}><cylinderGeometry args={[0.1, 0.13, 0.1, 14]} /><meshStandardMaterial color={P.cream} roughness={0.5} /></mesh>
-      <mesh position={[0, 0.7, 0]}><sphereGeometry args={[0.215, 26, 20]} /><meshPhysicalMaterial color={P.cream} roughness={0.3} clearcoat={1} clearcoatRoughness={0.15} /></mesh>
+      <mesh position={[0, 0.7, 0]}><sphereGeometry args={[0.215, 26, 20]} /><meshPhysicalMaterial color={ENAMEL} roughness={0.3} clearcoat={1} clearcoatRoughness={0.15} /></mesh>
       <mesh position={[0, 0.7, 0]}><sphereGeometry args={[0.2185, 28, 12, Math.PI / 2 - 1.15, 2.3, 1.0, 0.66]} /><meshStandardMaterial color="#17110e" metalness={0.95} roughness={0.08} /></mesh>
       <mesh position={[0, 0.7, 0]} rotation={[0, Math.PI / 2, 0]}><torusGeometry args={[0.2165, 0.013, 6, 30, Math.PI]} /><meshStandardMaterial color={P.tomato} roughness={0.5} /></mesh>
     </Cast></group>

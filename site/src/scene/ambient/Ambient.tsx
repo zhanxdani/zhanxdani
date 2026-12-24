@@ -72,7 +72,8 @@ export function Tumbleweed() {
   const reduced = useStore((s) => s.reducedMotion);
   const mobile = useStore((s) => s.mobile);
   const tex = useTexture(MAT.weed);
-  useLayoutEffect(() => { tex.colorSpace = THREE.SRGBColorSpace; tex.needsUpdate = true; }, [tex]);
+  // (without the finer filter a card seen from near its edge has no gaps between the twigs: it would be a plank)
+  useLayoutEffect(() => { tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; tex.needsUpdate = true; }, [tex]);
   const geo = useMemo(() => mergeGeometries([0, 1, 2].map((i) => {
     const card = new THREE.PlaneGeometry(0.8, 0.8);
     // one card faces the camera's side of the roll, the other two cross it
@@ -101,7 +102,7 @@ export function Tumbleweed() {
     <group userData={{ noCast: true }}>
       {runs.map((r, i) => (
         <mesh key={i} ref={(m) => { weeds.current[i] = m; }} geometry={geo} scale={r.size} visible={false}>
-          <meshStandardMaterial map={tex} alphaTest={0.45} side={THREE.DoubleSide} color="#d9c4a4" roughness={1} />
+          <meshStandardMaterial map={tex} alphaTest={0.55} side={THREE.DoubleSide} color="#d9c4a4" roughness={1} />
         </mesh>
       ))}
     </group>

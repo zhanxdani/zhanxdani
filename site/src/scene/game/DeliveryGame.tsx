@@ -84,7 +84,7 @@ const Beam = NEW_CORNER ? Shaft : Column;
  */
 export function DeliveryGame() {
   const boxTop = usePicture('boxlid'), kraft = useSheet('card', 1, 1);
-  const weedTex = useTexture(MAT.weed, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; });
+  const weedTex = useTexture(MAT.weed, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; });
   const weedGeo = useMemo(() => mergeGeometries([0, 1, 2].map((i) => {
     const card = new THREE.PlaneGeometry(1.15, 1.15);
     if (i === 1) card.rotateY(Math.PI / 2);
@@ -182,7 +182,7 @@ export function DeliveryGame() {
 
       {Array.from({ length: MAX_WEEDS }, (_, i) => (
         <mesh key={i} ref={(m) => { weeds.current[i] = m; }} geometry={weedGeo} visible={false}>
-          <meshStandardMaterial map={weedTex} alphaTest={0.45} side={THREE.DoubleSide} color="#d9c4a4" roughness={1} />
+          <meshStandardMaterial map={weedTex} alphaTest={0.55} side={THREE.DoubleSide} color="#d9c4a4" roughness={1} />
         </mesh>
       ))}
     </group>

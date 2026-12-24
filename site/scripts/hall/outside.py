@@ -91,7 +91,7 @@ def eyes(solid):
             for b in (36, 52, 68, 82):
                 p, q = math.radians(b), math.radians(a)
                 air.append(web(math.sin(q) * math.sin(p) * r, 2.3 + math.cos(p) * r, math.cos(q) * math.sin(p) * r))
-    zones = [web(*p) for p in ((5.6, 2.6, 8.8), (-3.3, 2.3, 11.25), (0, 6.2, 18.5), (-3.2, 1.9, 5.5), (1.2, 2.3, 4.8))]
+    zones = [web(*p) for p in ((5.6, 2.6, 8.8), (-3.3, 2.3, 11.25), (0, 6.2, 18.5), (-2.55, 1.85, 4.6), (1.2, 2.3, 4.8))]
     print(f'BAKE looking from {len(free)} places on foot, {len(air)} in the air, {len(hall)} in the hall')
     return free + hall + zones + air
 
@@ -141,12 +141,21 @@ def mesh():
     trim(still, study(still, solid, spots, 1500000))
     print(f'BAKE {all_} faces stand still, {sum(len(o.data.polygons) for o in still if o not in gone)} are ever seen, {len(gone)} parts never ({time.time() - t:.1f}s)')
     t, all_ = time.time(), 0
-    whole = [o for k in ('car', 'car_lid') for o in moving[k]]
-    for parts in (whole, moving['car_wheel'], moving['live_fan']):
+    for parts in ([*moving['car'], *moving['car_lid']], moving['car_wheel'], moving['live_fan']):
         for o in parts:
             bake.world_space(o)
-        alone = Solid(parts)
-        trim(parts, study(parts, alone, ring(parts), 40 * len(alone.fs) + 4000), 0.8)
+
+    def turning(*lots):
+        """What is seen of things from all round them, each lot by itself."""
+        out = []
+        for parts in lots:
+            alone = Solid(parts)
+            out += study(parts, alone, ring(parts), 40 * len(alone.fs) + 4000)
+        return out
+    # the carton on the bonnet is opened: what is in it is seen with the lid away, and so is the inside of the lid
+    trim(moving['car'] + moving['car_lid'], [np.maximum(a, b) for a, b in zip(turning(moving['car'] + moving['car_lid']), turning(moving['car'], moving['car_lid']))], 0.8)
+    for k in ('car_wheel', 'live_fan'):
+        trim(moving[k], turning(moving[k]), 0.8)
     print(f'BAKE {all_} faces move, {sum(len(o.data.polygons) for k in moving for o in moving[k] if o not in gone)} are ever seen ({time.time() - t:.1f}s)')
 
     room, tris = {}, {}

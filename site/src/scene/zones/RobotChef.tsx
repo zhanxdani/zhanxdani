@@ -270,8 +270,8 @@ export function RobotChef() {
         </group>
       )}
       {(active || pineapple) && (
-        <Html position={[0.55, 2.75, 0.3]} center distanceFactor={5} zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
-          <div className="bubble">{typed}<span className="cursor">▌</span></div>
+        <Html position={[0.24, 2.6, 0.3]} distanceFactor={5} zIndexRange={[5, 0]} style={{ pointerEvents: 'none', transform: 'translate(calc(-100% + 88px), calc(-100% - 12px))' }}>
+          <div className="bubble">{typed}<span className="cursor">▌</span><span className="unsaid">{line.slice(typed.length)}</span></div>
         </Html>
       )}
     </group>

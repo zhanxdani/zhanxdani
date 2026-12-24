@@ -20,6 +20,7 @@ import { leaveCar } from '../scene/drive/drive';
 export function CameraRig() {
   const controls = useRef<OrbitControlsImpl>(null);
   const camera = useThree((s) => s.camera);
+  const size = useThree((s) => s.size);
   const mobile = useStore((s) => s.mobile);
   const reduced = useStore((s) => s.reducedMotion);
   const tween = useRef<gsap.core.Timeline | null>(null);
@@ -35,14 +36,23 @@ export function CameraRig() {
     c.maxAzimuthAngle = p.maxAzimuth;
   };
 
+  /** The picture moved up over a phone's sheet, by a share of its height. */
+  const lift = useRef(0);
+  const raise = () => {
+    const cam = camera as THREE.PerspectiveCamera, { width: w, height: h } = size;
+    if (lift.current > 0) cam.setViewOffset(w, h, 0, lift.current * h, w, h);
+    else if (cam.view?.enabled) cam.clearViewOffset();
+  };
+
   /** Portrait phones see the same framing from further back. */
   const fit = (p: CamPreset): [number, number, number] => {
     if (!mobile) return p.pos;
+    if (p.phone) return p.phone.pos;
     const t = new THREE.Vector3(...p.target), v = new THREE.Vector3(...p.pos).sub(t).multiplyScalar(p === HOME ? 1.13 : 1.25).add(t);
     return [v.x, v.y, v.z];
   };
   /** On a phone the info sheet covers the lower half, so aim lower to lift the object into the top half. */
-  const fitTarget = (p: CamPreset): [number, number, number] => (mobile && p !== HOME ? [p.target[0], p.target[1] - 1.1, p.target[2]] : p.target);
+  const fitTarget = (p: CamPreset): [number, number, number] => (mobile && p.phone ? p.phone.target : mobile && p !== HOME ? [p.target[0], p.target[1] - 1.1, p.target[2]] : p.target);
 
   const flyTo = (p: CamPreset, dur: number, onDone?: () => void) => {
     const c = controls.current;
@@ -61,6 +71,8 @@ export function CameraRig() {
     tl.to(camera.position, { x: pos[0], y: pos[1], z: pos[2], duration: d, ease }, 0);
     const tg = fitTarget(p);
     tl.to(c.target, { x: tg[0], y: tg[1], z: tg[2], duration: d, ease }, 0);
+    const up = mobile && p.phone ? p.phone.lift : 0;
+    if (up !== lift.current) tl.to(lift, { current: up, duration: d, ease, onUpdate: raise }, 0);
     tween.current = tl;
   };
 
@@ -87,6 +99,8 @@ export function CameraRig() {
       // the follow camera picks up from wherever this one was looking
       tween.current?.kill();
       c.enabled = false;
+      lift.current = 0;
+      raise();
       if (!following.current) walker.look.copy(c.target);
       following.current = true;
       play('whoosh', 0.85);

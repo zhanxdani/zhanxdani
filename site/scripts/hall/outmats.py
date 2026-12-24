@@ -76,7 +76,7 @@ def mats():
     coat('whitewall', '#e6dfd0', 0.7, grime=0.6, dust=0.2)
     # what shines: the site gives each its own light
     coat('neonmint', '#58ffd9', 0.3, glow=6)
-    coat('neonred', '#ff3c22', 0.3, glow=6)
+    coat('neonred', '#ff2f1a', 0.3, glow=6)
     coat('neongold', '#ffb84a', 0.3, glow=6)
     coat('opal', '#fff0d2', 0.45, glow=2.2)
     coat('globe', '#fff0d2', 0.45, glow=11)

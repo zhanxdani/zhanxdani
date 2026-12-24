@@ -261,7 +261,7 @@ def sides(P, M, S):
 
 
 def nose(P, M, S):
-    # headlamps, each in a chrome bowl under a brow of the wing
+    # headlamps, each in a chrome bowl under a brow of the wing: far enough out for the nose to stay behind the glass
     y = -0.575
     for part, layer in ((lathe('bezel', [(0.095, 0.0), (0.1, 0.035), (0.118, 0.045), (0.136, 0.03), (0.143, 0.0), (0.14, -0.12), (0.12, -0.2)], M['chrome'], 30), None),
                         (lathe('lens', [(0, 0.047), (0.03, 0.045), (0.065, 0.034), (0.097, 0.01)], M['opal'], 24), 'car_head'),
@@ -269,7 +269,7 @@ def nose(P, M, S):
         if part.name.startswith('brow'):
             part.data.transform(Matrix.Rotation(math.pi / 2 - math.pi * 0.02 - math.pi / 2, 4, 'Z'))
         # the axis of a turned thing is Z: lay it along the nose, its upper half on top
-        part.data.transform(Matrix.Translation((2.13, y, 0.705)) @ Matrix.Rotation(math.pi / 2, 4, 'Y') @ Matrix.Rotation(math.pi / 2, 4, 'Z'))
+        part.data.transform(Matrix.Translation((2.148, y, 0.705)) @ Matrix.Rotation(math.pi / 2, 4, 'Y') @ Matrix.Rotation(math.pi / 2, 4, 'Z'))
         both(P, part, layer=layer, fine=0.8)
     # the grin: a mouth in a chrome lip, with teeth
     w, h, r, zc = MOUTH

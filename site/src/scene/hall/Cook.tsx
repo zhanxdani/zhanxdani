@@ -27,7 +27,11 @@ const SERVE = new THREE.Vector3(kitchen.spot[0] - Z.chef.x, 1.089, kitchen.spot[
 /** The board's top is a little below the middle of the dough. */
 const LIES = BOARD.y + 0.022;
 
-/** What he says, in a bubble over his head, one letter after another. `onWord` hears whether he is still at it. */
+/**
+ * What he says, in a bubble over his head, one letter after another. `onWord` hears whether he is still at it.
+ * What is still to come is there unseen, so the bubble has its size from the start; it stands on its tail and
+ * leans away from the panel beside him.
+ */
 function Speech({ line, onWord }: { line: string; onWord: (talking: boolean) => void }) {
   const [said, setSaid] = useState(0);
   useEffect(() => {
@@ -42,8 +46,8 @@ function Speech({ line, onWord }: { line: string; onWord: (talking: boolean) => 
     return () => { window.clearInterval(id); onWord(false); };
   }, [line, onWord]);
   return (
-    <Html position={[0.55, 2.75, 0.3]} center distanceFactor={5} zIndexRange={[5, 0]} style={{ pointerEvents: 'none' }}>
-      <div className="bubble">{line.slice(0, said)}<span className="cursor">▌</span></div>
+    <Html position={[0.24, 2.6, 0.3]} distanceFactor={5} zIndexRange={[5, 0]} style={{ pointerEvents: 'none', transform: 'translate(calc(-100% + 88px), calc(-100% - 12px))' }}>
+      <div className="bubble">{line.slice(0, said)}<span className="cursor">▌</span><span className="unsaid">{line.slice(said)}</span></div>
     </Html>
   );
 }

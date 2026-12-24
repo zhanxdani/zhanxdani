@@ -485,7 +485,7 @@ of its own there (`phone` in `scene/layout.ts`): closer, and with the picture mo
 | Draw calls a frame, post-processing included | 577 (440 on a phone) | 95 (84) |
 | Point lights | 16 | none |
 | Triangles in the scene | 113,000 | 322,000 |
-| Time for a frame, software GPU, so only the proportion counts | 1 | 0.94 from the lot, 0.91 in front of the counter, 0.86 at the oven, 0.77 in the Data Lab, 0.81 at the menu stand, 0.87 at the car |
+| Time for a frame, software GPU, so only the proportion counts | 1 | 0.94 from the lot, 0.90 in front of the counter, 0.84 at the oven, 0.78 in the Data Lab, 0.85 at the menu stand, 0.87 at the car |
 | On the graphics card, every texture and buffer counted | 152 MB | 128 MB |
 | To download on the way into the diner, as Vercel sends it | 3.1 MB | 5.9 MB |
 

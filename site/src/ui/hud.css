@@ -32,7 +32,11 @@
 .foot > * { grid-row: 1; pointer-events: auto; }
 .foot > .hint { grid-column: 1; justify-self: start; max-width: 272px; margin: 0; padding: 8px 14px 9px; border-radius: 12px; background: rgba(26,16,11,0.68); color: #e4d2b2; font-size: 17px; line-height: 1.2; text-wrap: pretty; pointer-events: none; }
 .hud.reading .hint, .hud:has(.tour-invite) .hint { display: none; }
-@media (max-width: 1100px) { .foot > .hint { display: none; } }
+/* (there is no room for it beside the ways to the zones: on foot, with every key to be learned, it takes their place) */
+@media (max-width: 1100px) {
+  .hud:not(.walking) .foot:has(.nav) > .hint { display: none; }
+  .hud.walking .nav { display: none; }
+}
 
 .nav { grid-column: 2; display: flex; gap: 4px; padding: 5px; border: 1px solid var(--rim); border-radius: 99px; background: var(--plate); }
 .nav button { height: 38px; padding: 0 14px; border: 0; border-radius: 99px; background: none; color: var(--cream); font-size: 20px; letter-spacing: 0.3px; white-space: nowrap; cursor: pointer; }

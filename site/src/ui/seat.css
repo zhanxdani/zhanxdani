@@ -27,7 +27,6 @@
 /* leaning in, the card stands beside the way back, not on it */
 .hud.seated:has(.seat-card) .hint { display: none; }
 @media (max-width: 1150px) {
-  .hud.seated .hint { display: none; }
   .seat-card { left: 16px; transform: none; width: min(600px, calc(100vw - 300px)); }
 }
 .hud.phone .seat-card { left: var(--l); transform: none; bottom: var(--b); width: calc(100vw - var(--l) - var(--r)); max-height: 54vh; padding: 12px 16px 14px; }

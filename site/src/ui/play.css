@@ -3,6 +3,11 @@
 /* ---------- on foot ---------- */
 .walk-open { position: fixed; left: 50%; bottom: 84px; transform: translateX(-50%); display: flex; align-items: center; gap: 11px; min-height: 46px; padding: 0 20px; border: 2px solid var(--lamp); border-radius: 12px; background: #1f1209; color: var(--lamp-hot); font: inherit; font-size: 23px; white-space: nowrap; cursor: pointer; box-shadow: 0 0 26px rgba(255,177,74,0.4); animation: toast-in 0.25s ease; }
 .walk-open.second { bottom: 140px; }
+/* (in a narrower window it stands over the hint, not beside it, and in the middle of what the plate at the right leaves free) */
+@media (max-width: 900px) {
+  .hud.wide .walk-open:not(.drive-out) { bottom: 104px; left: calc((100vw - 262px) / 2); }
+  .hud.wide .walk-open.second { bottom: 160px; }
+}
 .walk-open kbd { padding: 3px 9px; border: 1px solid var(--lamp); border-radius: 6px; background: rgba(255,177,74,0.14); font: inherit; font-size: 20px; line-height: 1; }
 .stick { position: fixed; left: 22px; bottom: 90px; display: grid; place-items: center; width: 128px; height: 128px; border: 1px solid var(--rim); border-radius: 50%; background: rgba(26,16,11,0.55); touch-action: none; }
 .stick-knob { width: 54px; height: 54px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #ffd9a0, var(--lamp) 55%, #a8641c); box-shadow: 0 2px 10px rgba(0,0,0,0.5); pointer-events: none; }
@@ -86,6 +91,8 @@
 }
 /* a shift's bar needs the middle of the top, and the window at its end most of what is under it */
 @media (max-width: 1140px) { .hud:is(.playing, .over) .card { display: none; } }
+/* the card of a golden customer lies along the foot, where a narrower window has the hint */
+@media (max-width: 1100px) { .hud:has(.game-fact) .hint { display: none; } }
 @media (max-width: 900px) { .hud.playing .ways { display: none; } }
 
 @media (prefers-reduced-motion: reduce) { .game-clock.low, .game-over, .game-fact, .walk-open { animation: none; } }

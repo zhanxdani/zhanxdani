@@ -363,6 +363,8 @@ GSAP (camera flights) · Web Audio (sound) · lil-gui (`#debug`) · zustand · r
   a menu with the tour, "Walk around", "Play delivery", the loyalty card and the links to the CV. The zones are one row
   of short names along the bottom. While walking, the chip becomes a red "Stop walking" button.
   On the tour only the sound button stays, under the road or beside it.
+- Up to 1100 px a window has no room for both the row of zones and the hint at the lower left, so the hint is there when it is needed:
+  on foot, at the wheel, during a shift and in first person.
 - Whatever a finger has to meet is at least 44 px high. Text that types itself out is there from the start for a screen reader,
   and takes its room from the start, so that no button runs away.
 

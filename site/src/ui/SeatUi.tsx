@@ -2,29 +2,35 @@ import { useEffect, useLayoutEffect, useRef } from 'react';
 import { face, head, press, type Note } from '../scene/seat/head';
 import { enter, reading, say, step, useComputer } from '../scene/seat/computer';
 import { PLACES } from '../scene/seat/places';
+import { useScreen } from '../state/screen';
 import { useStore } from '../state/store';
 import './seat.css';
 import { TOUCH } from '../lib/capability';
 
-/** What there is to say about the thing that is looked at: at the foot of the picture, which moves up to make room. */
+/** What there is to say about the thing that is looked at: at the foot of the picture, or beside it on a phone that lies on its side. The picture makes room. */
 function Card({ note }: { note: Note }) {
   const ref = useRef<HTMLElement>(null);
   useLayoutEffect(() => {
     const card = ref.current!;
-    const measure = () => { head.covered = Math.min(0.6, 1 - (card.getBoundingClientRect().top - 8) / window.innerHeight); };
+    const measure = () => {
+      const { w, h, phone, upright } = useScreen.getState(), { left, top } = card.getBoundingClientRect();
+      head.covered = phone && !upright ? { x: 1 - (left - 8) / w, y: 0 } : { x: 0, y: Math.min(0.6, 1 - (top - 8) / h) };
+    };
     const watch = new ResizeObserver(measure);
     watch.observe(card);
     window.addEventListener('resize', measure);
     measure();
-    return () => { watch.disconnect(); window.removeEventListener('resize', measure); head.covered = 0; };
+    return () => { watch.disconnect(); window.removeEventListener('resize', measure); head.covered = { x: 0, y: 0 }; };
   }, []);
   return (
     <section ref={ref} className="seat-card" aria-live="polite">
-      <h2>{note.title}{note.small && <small>{note.small}</small>}</h2>
-      {[note.text ?? []].flat().map((t) => <p key={t}>{t}</p>)}
-      {note.tags && note.tags.length > 0 && <p className="tags">{note.tags.map((t) => <span key={t}>{t}</span>)}</p>}
+      <div className="seat-told">
+        <h2>{note.title}{note.small && <small>{note.small}</small>}</h2>
+        {[note.text ?? []].flat().map((t) => <p key={t}>{t}</p>)}
+        {note.tags && note.tags.length > 0 && <p className="tags">{note.tags.map((t) => <span key={t}>{t}</span>)}</p>}
+      </div>
       {(note.aside || note.link || note.does) && (
-        <p className="foot">
+        <p className="seat-foot">
           {note.does && <button className="btn" onClick={() => { note.does!.act(); const { set, said } = useStore.getState(); set({ said: said + 1 }); }}>{note.does.label}</button>}
           {note.link && <a className="btn" href={note.link.url} {...(note.link.file ? { download: note.link.file } : { target: '_blank', rel: 'noreferrer' })}>{note.link.label}</a>}
           {note.aside && <span className="dim">{note.aside}</span>}

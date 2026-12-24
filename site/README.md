@@ -166,6 +166,7 @@ src/
     glow.ts                keeps broken pixels out of the bloom, which would spread them over the whole picture
     Pace.tsx               reads the frame rate and moves the picture up or down that ladder
     CameraRig.tsx          OrbitControls limits + GSAP camera flights between zones; stands down in walk mode and in first person
+    aim.ts                 where the camera belongs for a zone, in the window as it is now: the rig and the tour ask here
   scene/
     layout.ts              zone positions and camera presets (tune framing here)
     Pizzeria.tsx           assembles the diorama; power-on timer; fetches the building below
@@ -355,7 +356,8 @@ GSAP (camera flights) · Web Audio (sound) · lil-gui (`#debug`) · zustand · r
 - In first person `Tab` goes from thing to thing: the head turns to each, and `Enter` presses it. The computer's screen is in the page as text too.
 - Lamp flicker, the marquee chase, the critical lamp and the overload flash all stay at or below 3 Hz.
 - Phones (a window that is narrow, upright, or as low as a phone on its side): the camera pulls back far enough to hold the whole sign, touch orbit works.
-  The panel of a zone lies across the lower half, or stands at the right when the phone is turned on its side.
+  The panel of a zone lies across the lower half, or stands at the right when the phone is turned on its side; so does the card
+  in first person, whose buttons stay in sight however much there is to read.
   The name card and the buttons fold into a bar: a small name chip, round buttons for the hour and the sound, and
   a menu with the tour, "Walk around", "Play delivery", the loyalty card and the links to the CV. The zones are one row
   of short names along the bottom. While walking, the chip becomes a red "Stop walking" button.

@@ -76,7 +76,7 @@ const pose = () => ({
   pitch: 0,
   /** Degrees from the bottom of the picture to its top. */
   fov: LENS.wide,
-  /** How far the picture is moved up, out of the way of the card at its foot: a share of its height. And how far to the side, as whoever had the camera before may have left it. */
+  /** How far the picture is moved up and to the left, out of the way of the card: shares of its height and its width. */
   lift: 0,
   slide: 0,
 });
@@ -93,8 +93,8 @@ export const head = {
   sway: { x: 0, y: 0 },
   /** Keys held down that turn it, -1 to 1 each way. */
   keys: { x: 0, y: 0 },
-  /** The share of the picture that the card covers: ui/SeatUi.tsx measures it. */
-  covered: 0,
+  /** What the card covers of the picture, from its right edge and from its foot, as shares of its width and height: ui/SeatUi.tsx measures it. */
+  covered: { x: 0, y: 0 },
   /** The name that hangs on the thing under the pointer. */
   tag: null as HTMLElement | null,
 };
@@ -187,8 +187,8 @@ export function move(dt: number, camera: THREE.PerspectiveCamera, size: { width:
   if (close) {
     // near enough for the thing to fill the part of the picture that the card leaves free
     to.fov *= NARROW;
-    to.lift = head.covered / 2;
-    const up = Math.tan(rad(to.fov) / 2), far = 1.12 * Math.max(close.wide / 2 / (up * aspect), close.high / 2 / (up * (1 - head.covered)));
+    const { x, y } = head.covered, up = Math.tan(rad(to.fov) / 2), far = 1.12 * Math.max(close.wide / 2 / (up * aspect * (1 - x)), close.high / 2 / (up * (1 - y)));
+    to.slide = x / 2; to.lift = y / 2;
     to.eye.set(...close.at).addScaledVector(aside.set(...close.from).normalize(), far);
   } else to.eye.set(...head.stand);
   to.fov *= 1 - 0.45 * head.zoom;

@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { play } from '../../audio/sound';
 import { HOUSE_PIZZA, products } from '../../content';
 import { fetchParts } from '../ktx';
-import { LOW, RADIUS, SLICES, WAY, bayX, counter } from '../seat/counter';
+import { LOW, RADIUS, SLICES, WAY, bayX, counter, rewrite } from '../seat/counter';
 import { number, swap } from '../shader';
 import { outdoors, type Baked } from './light';
 
@@ -253,6 +253,7 @@ export function makePies(gl: THREE.WebGLRenderer, lit: number[], baked: Baked) {
           pie.slice = made.shape(made.index);
           pie.mesh.visible = counter.sliced[i] = true;
         } catch { counter.flat[i] = true; /* the painting will do */ }
+        rewrite();
       }
     }).catch(() => { for (const i of order) counter.flat[i] = !counter.sliced[i]; });
   };

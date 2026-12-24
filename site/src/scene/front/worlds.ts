@@ -3,7 +3,7 @@ import { products } from '../../content';
 import { saving } from '../../lib/capability';
 import { day } from '../daylight';
 import { fetchParts } from '../ktx';
-import { LOW, RADIUS, counter } from '../seat/counter';
+import { LOW, RADIUS, counter, rewrite } from '../seat/counter';
 import { number, swap } from '../shader';
 import { ACTS, type Act, type Stage } from './acts';
 import notes from './worlds.json';
@@ -203,7 +203,7 @@ export function makeWorlds(gl: THREE.WebGLRenderer) {
         w.mesh.geometry = made.geometry;
         w.material.own.uLies.value = made.lies;
         counter.worlds[i] = 'here';
-      }).catch(() => { counter.worlds[i] = 'none'; });
+      }).catch(() => { counter.worlds[i] = 'none'; rewrite(); });
     },
     /** Shows as much of a world as has come up by now, inside the pizza that lies like this. `lit` is how much light comes up between its slices. Says where smoke rises in it, if it does. */
     show(i: number, pose: THREE.Matrix4, grown: number, lit: number, dt: number, still: boolean): THREE.Vector3 | null {

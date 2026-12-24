@@ -56,6 +56,12 @@ export const counter = {
   holo: -1e9,
 };
 
+/** What a card says hangs on whether a pizza has come by now, and whether there is anything in it: once that is known the card is written anew. */
+export function rewrite() {
+  const { said, set } = useStore.getState();
+  set({ said: said + 1 });
+}
+
 /** Puts a hand through the pizza made of light, over the cartons: its sparks fly apart and come together again. */
 export function scatter() {
   counter.holo = performance.now();

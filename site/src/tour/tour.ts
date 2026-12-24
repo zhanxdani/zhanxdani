@@ -34,8 +34,8 @@ export const tour = {
   takes: MINUTE,
   to: 0,
   at: 0,
-  /** Where the camera was before it took a leap, for the card there to go away; and how far that leap has got, 0 to 1. */
-  was: null as number | null,
+  /** Where the camera was before it took a leap, and how much there was of the card there, for that to go away; and how far that leap has got, 0 to 1. */
+  was: null as { at: number; much: number } | null,
   leapt: 1,
   /** What each card leaves free, measured by Tour.tsx; it says so with `fresh`. */
   room: STOPS.map((): Room => ({ left: 0, right: 1, top: 0, bottom: 1 })),
@@ -70,8 +70,8 @@ let ways: THREE.Curve<THREE.Vector3>[] = [], legs = STOPS.slice(1).map(() => 1),
 
 /** Works out where each stop is seen from in this window. */
 function lay(aspect: number, tall: boolean, fov: number) {
-  // (a phone that is turned on its side keeps its wide lens, and has to come nearer with it)
-  const lens = tall ? 1 : Math.tan(rad(LENS.desktop) / 2) / Math.tan(rad(fov) / 2);
+  // a window that was turned since the page was loaded keeps the lens it had: with one that sees wider than was reckoned with it has to come nearer
+  const lens = Math.tan(rad(tall ? LENS.phone : LENS.desktop) / 2) / Math.tan(rad(fov) / 2);
   STOPS.forEach((s, i) => {
     const { eye, look, need } = tall ? s.tall : s.wide, { left, right, top, bottom } = tour.room[i], p = poses[i];
     const back = lens * clamp(Math.max(need[0] / ((right - left) * aspect), need[1] / (bottom - top)), 0.9, 1.6);
@@ -132,7 +132,11 @@ function setOff(to: Pose) {
 
 /** Straight to a stop that is not the next one, over everything in between. */
 export function jump(i: number) {
-  if (taken && Math.round(tour.at) !== i) { tour.was = tour.at; setOff(poses[i]); }
+  if (taken && Math.round(tour.at) !== i) {
+    // (on a leap that is broken off for another there may be nothing yet of the card that it was to lead to, or still something of the last one)
+    if (tour.was && going() > 0) tour.was.much *= going(); else tour.was = { at: tour.at, much: coming() };
+    setOff(poses[i]);
+  }
   tour.at = tour.to = i;
   pace = 0;
 }
@@ -174,7 +178,8 @@ let watched = 0;
 /** Holds the first pizza out to whoever comes near, and opens it. */
 function serve(dt: number, calm: boolean) {
   const near = Math.abs(tour.at - WORLD) < 0.6, product = products[flagship];
-  if (near && counter.shown !== flagship) watched = counter.round = counter.spin = 0;
+  // (whole again, if somebody has been eating of it)
+  if (near && counter.shown !== flagship) watched = counter.round = counter.spin = counter.gone[flagship] = 0;
   counter.shown = near ? flagship : -1;
   if (!near) return;
   if (saving() || !holding(product.id)) { if (!calm) counter.round += IDLE * dt; return; }
@@ -233,10 +238,12 @@ export function tick(dt: number, camera: THREE.PerspectiveCamera, size: { width:
 }
 const still = { x: 0, y: 0 };
 
+/** On a leap the card that is left goes away first, and then the next one comes. */
+const going = () => 1 - smootherstep(tour.leapt, 0, 0.3), coming = () => smootherstep(tour.leapt, 0.45, 0.9);
 /** How much of a card is there to be read, 0 to 1. */
 export function shown(i: number) {
-  const on = (at: number) => clamp((0.16 - Math.abs(at - i)) / 0.13, 0, 1), { was, leapt } = tour;
-  return Math.max(on(tour.at) * smootherstep(leapt, 0.45, 0.9), was === null ? 0 : on(was) * (1 - smootherstep(leapt, 0, 0.3)));
+  const on = (at: number) => clamp((0.16 - Math.abs(at - i)) / 0.13, 0, 1), { was } = tour;
+  return Math.max(on(tour.at) * coming(), was ? on(was.at) * was.much * going() : 0);
 }
 
 declare global { interface Window { __tour: typeof tour } }

@@ -12,7 +12,7 @@ const REST = 150, MEANT = 0.06;
 
 export const within = (i: number) => Math.min(LAST, Math.max(0, i));
 
-export function makeScroll(box: HTMLElement, calm: boolean, onHand: () => void) {
+export function makeScroll(box: HTMLElement, calm: boolean, onHand: (e: Event) => void) {
   const step = () => (box.scrollHeight - box.clientHeight) / LAST;
   let flight = 0, timer = 0, held = false, last = 0, way = 1, aim = Math.round(tour.to);
 
@@ -43,18 +43,20 @@ export function makeScroll(box: HTMLElement, calm: boolean, onHand: () => void) 
   };
   const soon = () => { window.clearTimeout(timer); timer = window.setTimeout(settle, REST); };
 
-  const onScroll = () => {
+  const onScroll = (e: Event) => {
     const top = box.scrollTop;
-    tour.to = top / step();
+    // (Safari scrolls on past the ends, and comes back)
+    tour.to = within(top / step());
     if (flight) return;
+    if (held) onHand(e);
     if (Math.abs(top - last) > 0.5) way = Math.sign(top - last);
     last = top;
     aim = Math.round(tour.to);
     soon();
   };
   // (a turn too small to scroll anything, the last breath of a trackpad's, stops a glide all the same: so it goes on after that)
-  const onWheel = (e: WheelEvent) => { if (!e.ctrlKey) { halt(); last = box.scrollTop; onHand(); soon(); } };
-  const onTouch = () => { held = true; halt(); last = box.scrollTop; onHand(); };
+  const onWheel = (e: WheelEvent) => { if (!e.ctrlKey) { halt(); last = box.scrollTop; onHand(e); soon(); } };
+  const onTouch = (e: TouchEvent) => { held = true; halt(); last = box.scrollTop; onHand(e); };
   const onLift = (e: TouchEvent) => { held = e.touches.length > 0; soon(); };
   box.addEventListener('scroll', onScroll, { passive: true });
   box.addEventListener('wheel', onWheel, { passive: true });

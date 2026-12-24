@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { play } from '../audio/sound';
 import { tourText } from '../content';
 import { usePark } from '../experience/park';
-import { typing } from '../lib/typing';
+import { pressing, typing } from '../lib/typing';
 import { day } from '../scene/daylight';
 import { useStore } from '../state/store';
 import { Card } from './Cards';
@@ -58,7 +58,9 @@ function Ride() {
 
   useLayoutEffect(() => {
     const el = box.current!, cards = [...stage.current!.querySelectorAll<HTMLElement>('.tour-card')];
-    const hand = () => setPlaying(false), s = (scroll.current = makeScroll(el, calm, hand));
+    const hand = () => setPlaying(false);
+    // (a finger on the button that stops it is about to press that: stopped already, it would go on again)
+    const s = (scroll.current = makeScroll(el, calm, (e) => { if (e.type !== 'touchstart' || !(e.target as Element).closest('.tour-play')) hand(); }));
     const drawn = cards.map(() => -1), drive = (to: number) => car.current!.style.setProperty('--at', to.toFixed(5));
     let driven = tour.at / LAST, back = false, dark = -1, before = performance.now();
     drive(driven);
@@ -114,8 +116,13 @@ function Ride() {
     // all keys are the tour's while it is on: the ones that lead on, and the rest so that nothing else happens
     const onKey = (e: KeyboardEvent) => {
       if (usePark.getState().parked || e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
-      const pressing = e.target instanceof HTMLElement && !!e.target.closest('a, button');
-      if (['Tab', 'Enter', 'Shift', 'm', 'M'].includes(e.key) || (e.key === ' ' && pressing)) return;
+      if (e.key === 'Tab' && !e.shiftKey && e.target === el) {
+        // the cards stand one behind the other: from the tour itself Tab would lead to the first of them, and not to the one in front
+        e.preventDefault();
+        (cards[s.aim()].querySelector<HTMLElement>('a, button') ?? road.current!.querySelector('button')!).focus({ preventScroll: true });
+        return;
+      }
+      if (['Tab', 'Enter', 'Shift', 'm', 'M'].includes(e.key) || (e.key === ' ' && pressing(e.target))) return;
       e.stopPropagation();
       if (e.key === 'Escape') { e.preventDefault(); play('tap'); leave(); return; }
       const i = s.aim(), next = i + 1, last = i - 1;

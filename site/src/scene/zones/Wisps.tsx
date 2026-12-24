@@ -7,12 +7,13 @@ import { moteTexture } from '../fx';
 /**
  * Steam: a few soft puffs that rise from a point, spread and thin away. `power` is read every
  * frame (0 = none): puffs already in the air finish their climb, no new ones start. `sway` is how far they swing.
+ * A colour that is an object is read every frame as well.
  */
 export function Wisps({ position, power, count = 14, rise = 1.1, spread = 0.22, size = 0.2, sway = 0.04, color = '#fff1dc' }: { position: [number, number, number]; power: () => number; count?: number; rise?: number; spread?: number; size?: number; sway?: number; color?: THREE.ColorRepresentation }) {
   const pts = useRef<THREE.Points>(null);
   const reduced = useStore((s) => s.reducedMotion);
   const tex = useMemo(() => moteTexture(), []);
-  const tone = useMemo(() => new THREE.Color(color), [color]);
+  const tone = useMemo(() => (color instanceof THREE.Color ? color : new THREE.Color(color)), [color]);
   const geo = useMemo(() => {
     const g = new THREE.BufferGeometry();
     g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(count * 3).fill(-50), 3));

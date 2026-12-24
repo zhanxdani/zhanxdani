@@ -7,6 +7,7 @@ import { saving } from '../../lib/capability';
 import { powerAt } from '../../lib/power';
 import { allPizzasViewed, useStore } from '../../state/store';
 import { Hoverable } from '../common';
+import { day } from '../daylight';
 import { Touch } from '../hall/Touch';
 import { ALL, LIES, MIDDLE, SHOWN, bayX, counter, flagship, holds, scatter, type Held } from '../seat/counter';
 import { walker } from '../walk/walk';
@@ -16,8 +17,8 @@ import type { FrontParts } from './load';
 import { CLASSIFIED, FOUND } from './writing';
 
 const Z = notes.kiosk[2], REGULAR = products.filter((p) => !p.secret).map((p) => p.id);
-/** From the hearth in the yurt: thin, so it has to be bright to show against the woods. */
-const SMOKE = new THREE.Color(1.8, 1.85, 1.95);
+/** From the hearth in the yurt: many puffs, each of them faint, for it to be one wisp and not a string of beads. By night there is less light on it. */
+const SMOKE = new THREE.Color();
 /** How fast a pizza turns by itself: held up to the street, and in the visitor's own hands. */
 const SHOW = 1.4, IDLE = 0.22;
 /** How far a dome is lifted: seen from the street, and by somebody who stands under it. */
@@ -133,7 +134,7 @@ export function Kiosk({ front }: { front: FrontParts }) {
       const part = up ? smoothstep(n.open, 0, 0.1) * (1 - smoothstep(n.open, 0.2, 0.36)) : 0, pose = kiosk.serve(i, n, n.round, n.dome, counter.sliced[i]);
       pies.place(i, pose, 0.6 + 0.4 * smoothstep(n.size, 0, 1), n.warm, 0.075 * part, smoothstep(n.open, 0.1, 0.32));
       const chimney = worlds.show(i, pose, clamp((n.open - 0.16) / 0.84, 0, 1), part, dt, still);
-      if (chimney) { smoke.current?.position.copy(chimney); fire.current = still ? 0 : 1; }
+      if (chimney) { smoke.current?.position.copy(chimney); fire.current = still ? 0 : 1; SMOKE.setRGB(0.8, 0.83, 0.88).multiplyScalar(1 - 0.6 * day.night); }
       kiosk.show(i, n.light, n.warm, n.smoke);
       // the last slice is gone: there is always another pizza
       if (counter.gone[i] === ALL && !counter.bite) {
@@ -157,7 +158,7 @@ export function Kiosk({ front }: { front: FrontParts }) {
       <primitive object={kiosk.group} />
       {read >= 0 && <Sharp key={read} url={products[read].art} place={kiosk.poster(read)} light={() => now.current[read].light} />}
       <group ref={steam}><Wisps position={[0, 0.05, 0]} power={() => hot.current} count={9} rise={0.42} spread={0.13} size={0.15} /></group>
-      <group ref={smoke}><Wisps position={[0, 0, 0]} power={() => fire.current} count={18} rise={0.095} spread={0.011} size={0.03} sway={0.004} color={SMOKE} /></group>
+      <group ref={smoke}><Wisps position={[0, 0, 0]} power={() => fire.current} count={28} rise={0.1} spread={0.012} size={0.046} sway={0.004} color={SMOKE} /></group>
       <Hoverable
         hid="menu"
         disabled={here}

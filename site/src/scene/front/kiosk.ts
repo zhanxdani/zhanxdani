@@ -3,23 +3,20 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { HOUSE_PIZZA, products } from '../../content';
 import { P } from '../../lib/palette';
 import { doughShape, pizzaShape } from '../pizza';
+import { BAY, DISH, MIDDLE, RADIUS, bayX, type Held } from '../seat/counter';
 import notes from './baked.json';
 import { type Cell, cellsOf, fromCell, makeSheet } from './cells';
 import { clearGlass } from './glass';
 import { outdoors, paintNumber, type Baked } from './light';
 import type { Place } from './load';
 
-const [X, , Z] = notes.kiosk, BAY = notes.bay, N = products.length;
-/** The counter, the dish on it, and the glass that stands in the dish. */
-const TOP = 1.02, DISH = TOP + 0.034, DOME = 0.345;
-/** A pizza leans back against its prop: how far, and how high its middle is then. */
-export const LEAN = 0.38, MIDDLE = DISH + 0.002 + 0.26 * Math.sin(LEAN) + 0.025 * Math.cos(LEAN);
+const [X, , Z] = notes.kiosk, N = products.length;
+if (notes.bay !== BAY || Math.abs(bayX(0) + bayX(N - 1) - 2 * X) > 1e-6) throw new Error('front: the stand was baked for another place than scene/seat/counter.ts has it in');
+/** The glass that stands in the dish: from its middle to its rim. */
+const DOME = 0.345;
 /** Most sorts of topping that are written out at once. */
 const TOPPINGS = 7;
 const COLORS = ['#c63a2c', '#e0ac38', '#4f9a80', '#efe0b8', '#a9752f'].map((c) => new THREE.Color(c));
-
-/** Where the middle of a bay is along the counter. */
-export const bayX = (i: number) => X + (i - (N - 1) / 2) * BAY;
 
 /** Every poster and every pizza on one sheet: they are a hand wide here, whatever size they were painted in. */
 export function kioskPictures() {
@@ -96,7 +93,7 @@ export function makeKiosk(loose: (name: string) => Loose, place: (name: string) 
   products.forEach((_, i) => { lit.setMatrixAt(i, move((i - (N - 1) / 2) * BAY).multiply(poster.at)); lit.setColorAt(i, new THREE.Color(0)); });
   lit.name = 'posters';
 
-  const round = pizzaShape(0.26).clone(), spot = new Float32Array(round.attributes.position.count * 2);
+  const round = pizzaShape(RADIUS).clone(), spot = new Float32Array(round.attributes.position.count * 2);
   for (let i = 0; i < spot.length; i++) spot[i] = dish.lit[i % 2];
   round.setAttribute('baked', new THREE.BufferAttribute(spot, 2));
   const pizzas = new THREE.InstancedMesh(cellsOf(round, pictures.pizzas), outdoors(new THREE.MeshStandardMaterial({ map: pictures.tex, bumpMap: pictures.tex, bumpScale: 3, roughness: 0.6 }), baked, { picture: true, cells: true }), N);
@@ -156,19 +153,22 @@ export function makeKiosk(loose: (name: string) => Loose, place: (name: string) 
   group.add(stand, lit, pizzas, domes, rims, bits, names);
   for (const m of [pizzas, domes, rims, bits, names]) { m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; }
 
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1), c = new THREE.Color();
+  const m = new THREE.Matrix4(), pose = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3(), e = new THREE.Euler(), one = new THREE.Vector3(1, 1, 1), c = new THREE.Color();
   return {
     group,
-    /** Puts a pizza where it is just now, and its dome: how far each is lifted, and how far round the pizza has turned. */
-    serve(i: number, up: number, round: number, dome: number) {
-      // it leans forward a little more when it is held up to be looked at
-      q.setFromEuler(e.set(LEAN + up * 0.75, 0, 0)).multiply(turnY(round));
-      pizzas.setMatrixAt(i, m.compose(v.set(bayX(i), MIDDLE + up, Z), q, one));
+    /** Puts a painted pizza where it is just now, turned this far round, and its dome, lifted this far. Says where the pizza is; where there is a model of it there is no need of the painting. */
+    serve(i: number, held: Held, round: number, dome: number, modelled: boolean) {
+      q.setFromEuler(e.set(held.lean, 0, 0)).multiply(turnY(round));
+      pose.compose(v.set(bayX(i), MIDDLE + held.up, Z + held.out), q, one);
+      pizzas.setMatrixAt(i, modelled ? m.makeScale(0, 0, 0) : pose);
       m.makeTranslation(bayX(i), DISH + 0.006 + dome, Z);
       domes.setMatrixAt(i, m);
       rims.setMatrixAt(i, m);
       pizzas.instanceMatrix.needsUpdate = domes.instanceMatrix.needsUpdate = rims.instanceMatrix.needsUpdate = true;
+      return pose;
     },
+    /** Where a poster hangs, for something that is to be laid over it: a square of one metre is drawn out to cover it. */
+    poster: (i: number) => move((i - (N - 1) / 2) * BAY, 0, 0.002).multiply(poster.at).scale(new THREE.Vector3(poster.w, poster.h, 1)),
     /** How bright the light behind a poster is, and how much of the pizza is to be seen: a secret one is under smoked glass. */
     show(i: number, light: number, pizza: number, smoked: number) {
       lit.setColorAt(i, c.setScalar(light));

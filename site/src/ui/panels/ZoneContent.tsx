@@ -21,6 +21,7 @@ export function MenuContent() {
     return (
       <>
         <Typed as="h2" text="TODAY'S ATOMIC SPECIALS" cps={40} />
+        <Sit zone="menu" />
         <p className="dim">Lift a cloche, or pick a poster:</p>
         <ul className="menu-grid">
           {products.map((x, i) => {

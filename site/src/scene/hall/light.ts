@@ -81,6 +81,9 @@ export function setGlow(slot: number, color: THREE.Color, power: number, own = 0
 }
 
 const LAMP = new THREE.Color(P.lamp);
+/** The same three for the furniture outside (front/light.ts). */
+export const touched = { uLow: shared.uLow, uHigh: shared.uHigh, uTouch: shared.uTouch };
+
 /** Turns a lamp on whatever of the furniture stands in a box. The furniture is a few large meshes: this is how one thing of it can be told from the rest. */
 export function setTouch(box: THREE.Box3, power: number) {
   shared.uLow.value.copy(box.min);

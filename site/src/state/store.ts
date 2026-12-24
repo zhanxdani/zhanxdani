@@ -84,6 +84,8 @@ type State = {
   setZone: (z: ZoneId | null) => void;
   /** Takes the visitor's place in a zone that has one. */
   sit: (z: ZoneId) => void;
+  /** In first person: leans in to a thing, or back with nothing. */
+  lean: (id: string | null) => void;
   viewPizza: (id: string | null) => void;
   toast$: (msg: string, ms?: number) => void;
 };
@@ -129,6 +131,7 @@ export const useStore = create<State>((set, get) => ({
   set: (p) => set(p),
   setZone: (zone) => set({ zone, selectedPizza: null, seat: false, focus: null }),
   sit: (zone) => set({ zone, selectedPizza: null, seat: true, focus: null }),
+  lean: (focus) => set({ focus, selectedPizza: null }),
   viewPizza: (id) => {
     const viewed = get().viewedPizzas;
     set({ selectedPizza: id, viewedPizzas: id && !viewed.includes(id) ? [...viewed, id] : viewed });

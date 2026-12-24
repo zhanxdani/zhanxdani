@@ -122,14 +122,9 @@ export function Front() {
   return (
     <group>
       <primitive object={front.scene} />
-      <group
-        position={front.letters.tap.at}
-        onClick={(e) => { e.stopPropagation(); tap(); }}
-        onPointerOver={() => { document.body.style.cursor = 'pointer'; }}
-        onPointerOut={() => { document.body.style.cursor = ''; }}
-      >
+      <Hoverable hid="letter" position={front.letters.tap.at} onActivate={tap}>
         <Touch at={[0, 0, 0]} size={front.letters.tap.size} />
-      </group>
+      </Hoverable>
       {zones.map((z, i) => (
         <Hoverable key={z.id} hid={`sign-${z.id}`} matrix={front.place(`plate${i}`).at} matrixAutoUpdate={false} onActivate={() => { play('switch', 1.2); setZone(z.id); }}>
           <Touch at={[0, 0, 0]} size={[1.45, 0.34, 0.1]} />

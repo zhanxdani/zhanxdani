@@ -54,9 +54,6 @@ function clock(): Note {
   return { title: here, text: !there || there === here ? `The same time as in ${city}, where I am.` : `Your time. In ${city}, where I am, it is ${there}.` };
 }
 
-/** Whether the visitor already looks at this from close by. */
-const close = (id: string) => useStore.getState().focus === id;
-
 /** Everything on and around the bench that can be pressed from the chair, from the left to the right. */
 const things: (Thing | false | undefined)[] = [
   {
@@ -73,7 +70,7 @@ const things: (Thing | false | undefined)[] = [
     id: 'computer', label: 'Computer', boxes: [[[3.73, 1.14, -1.56], [0.6, 0.68, 0.78]], [[3.4, 0.83, -1.57], [0.24, 0.1, 0.62]]], dot: [3.5, 1.02, -1.23],
     close: { at: [3.52, 1.19, -1.56], wide: 0.76, high: 0.54, from: [-1, 0.05, 0] },
     note: () => ({ title: 'The lab computer', text: `It works. Press a line on the screen${TOUCH ? '' : ', or type help'}.` }),
-    act: (ray) => { if (ray && close('computer')) touch(ray); },
+    act: (near, ray) => { if (near && ray) touch(ray); },
     over: point,
   },
   {
@@ -96,7 +93,7 @@ const things: (Thing | false | undefined)[] = [
       const f = figures[desk.figure % Math.max(1, figures.length)];
       return { title: 'Oscilloscope', text: `The trace is the rain itself, event after event.${f ? ` ${figure(f.value, f.suffix)} ${f.label}.` : ''}`, aside: figures.length > 1 ? 'Press it again for the next figure.' : undefined };
     },
-    act: () => { if (close('scope')) { desk.figure++; play('tap', 1.2); } },
+    act: (near) => { if (near) { desk.figure++; play('tap', 1.2); } },
   },
   print && {
     id: 'printout', label: 'Printout', boxes: [[[3.44, 0.85, -0.62], [0.3, 0.12, 0.44]]], dot: [3.42, 0.89, -0.6],
@@ -112,7 +109,7 @@ const things: (Thing | false | undefined)[] = [
     id: 'recorder', label: 'Chart recorder', boxes: [[[3.73, 0.96, -0.03], [0.52, 0.34, 0.48]], [[3.26, 0.6, -0.04], [0.12, 0.56, 0.26]]], dot: [3.5, 1.06, -0.04],
     close: { at: [3.56, 0.96, -0.03], wide: 0.62, high: 0.48, from: [-0.8, 0.72, 0] },
     note: () => ({ title: 'Chart recorder', text: `It inks ${series.length} rain events, one after another. The highest peak is ${Math.max(...series)} mm.` }),
-    act: () => { desk.paper = performance.now(); if (close('recorder')) play('tap', 1.1); },
+    act: (near) => { desk.paper = performance.now(); if (near) play('tap', 1.1); },
   },
   {
     id: 'board', label: 'Pinboard', boxes: [[[4.08, 2, 0.72], [0.1, 0.84, 1.16]]], dot: [4.05, 1.72, 0.72],
@@ -138,8 +135,6 @@ export const LAB: Place = {
   zone: 'datalab',
   invite: 'Sit down at the computer',
   leave: 'Stand up',
-  eye: [2.66, 1.2, -1.4],
-  look: [3.6, 1.12, -1.18],
-  upright: [3.5, 1.12, -1.5],
+  start: () => ({ eye: [2.66, 1.2, -1.4], look: [3.6, 1.12, -1.18], upright: [3.5, 1.12, -1.5] }),
   things: things.filter((t): t is Thing => !!t),
 };

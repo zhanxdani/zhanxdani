@@ -8,6 +8,7 @@ import { makeCar } from './car';
 import { kioskPictures, makeKiosk } from './kiosk';
 import { makeLetters } from './letters';
 import { ground, outdoors, type Baked } from './light';
+import { makePies } from './pies';
 import { makeWriting } from './writing';
 
 /** A spot on the model where the site puts something of its own: its x runs to the right, its y up, its z out toward whoever looks. */
@@ -121,10 +122,11 @@ async function build(gl: THREE.WebGLRenderer) {
   const writing = makeWriting(place, baked);
   const bulbs = makeBulbs(place);
   const kiosk = makeKiosk(loose, place, still, baked, pictures);
+  const pies = makePies(gl, place('dish').lit, baked);
   const convertible = makeCar(loose, place, baked, { shape: writing.lid, ink: writing.ink });
-  scene.add(turner, letters.mesh, writing.mesh, bulbs.mesh, bulbs.wires);
+  scene.add(turner, letters.mesh, writing.mesh, bulbs.mesh, bulbs.wires, pies.group);
 
-  return { scene, place, turner, floods, letters, writing, bulbs, kiosk, convertible, lightAt: lotLight(lot) };
+  return { scene, place, turner, floods, letters, writing, bulbs, kiosk, pies, convertible, lightAt: lotLight(lot) };
 }
 
 export type FrontParts = Awaited<ReturnType<typeof build>>;

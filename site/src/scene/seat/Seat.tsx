@@ -19,11 +19,22 @@ const KEYS: Record<string, [x: number, y: number]> = {
   ArrowLeft: [-1, 0], KeyA: [-1, 0], ArrowRight: [1, 0], KeyD: [1, 0], ArrowUp: [0, 1], KeyW: [0, 1], ArrowDown: [0, -1], KeyS: [0, -1],
 };
 
-/** The head by hand: the picture is dragged, or the arrow keys turn it; the wheel or a pinch looks closer. A click on nothing leans back. */
-function useHands(on: boolean) {
-  const dom = useThree((s) => s.gl.domElement);
+const caster = new THREE.Raycaster(), ndc = new THREE.Vector2(), before = new THREE.Ray(), after = new THREE.Ray();
+
+/**
+ * The head by hand: the picture is dragged, or the arrow keys turn it; the wheel or a pinch looks closer. A click on nothing
+ * leans back. While something is held that can be turned, it is that which the hand turns.
+ */
+function useHands(on: boolean, inHand?: Thing['hand']) {
+  const dom = useThree((s) => s.gl.domElement), camera = useThree((s) => s.camera);
+  const hand = useRef(inHand);
+  useLayoutEffect(() => { hand.current = inHand; }, [inHand]);
   useEffect(() => {
     if (!on) return;
+    const through = (x: number, y: number, out: THREE.Ray) => {
+      caster.setFromCamera(ndc.set((x / dom.clientWidth) * 2 - 1, 1 - (y / dom.clientHeight) * 2), camera);
+      return out.copy(caster.ray);
+    };
     const fingers = new Map<number, [x: number, y: number]>(), held = new Set<string>();
     let gone = 0, spread = 0;
     const down = (e: PointerEvent) => { if (!fingers.size) gone = 0; fingers.set(e.pointerId, [e.clientX, e.clientY]); spread = 0; };
@@ -42,13 +53,14 @@ function useHands(on: boolean) {
         spread = now;
         return;
       }
+      if (hand.current) return hand.current.draw(through(last[0], last[1], before), through(e.clientX, e.clientY, after));
       // what is under the finger stays under it, and a little more: once round is a long way
       const k = (degToRad(head.fov) / h) * 1.25;
       turn(dx * k, dy * k);
     };
     const wheel = (e: WheelEvent) => { head.zoom = clamp(head.zoom - e.deltaY * 0.0016, 0, 1); };
     const click = (e: MouseEvent) => {
-      if (e.target === dom && !met && gone <= DRAG && useStore.getState().focus) useStore.setState({ focus: null });
+      if (e.target === dom && !met && gone <= DRAG && useStore.getState().focus) useStore.getState().lean(null);
       met = false;
     };
     const key = (e: KeyboardEvent) => {
@@ -68,7 +80,7 @@ function useHands(on: boolean) {
       drop();
       head.sway.x = head.sway.y = 0;
     };
-  }, [on, dom]);
+  }, [on, dom, camera]);
 }
 
 /** A dot on everything that can be pressed: as large from afar as from near, and brighter under the pointer. */
@@ -116,6 +128,7 @@ function Dots({ things }: { things: Thing[] }) {
 /** Round what each thing under the pointer lights up, by its name in the scene. */
 const ROUND = new Map([
   ['seat-datalab', new THREE.Box3(new THREE.Vector3(2.33, 0.004, -1.68), new THREE.Vector3(2.97, 0.93, -1.05))],
+  ['seat-menu', new THREE.Box3(new THREE.Vector3(2, 0.01, 3.96), new THREE.Vector3(9, 0.995, 4.3))],
   ...Object.values(PLACES).flatMap((p) => p.things.map((t): [string, THREE.Box3] => {
     const box = new THREE.Box3(), one = new THREE.Box3();
     for (const [at, size] of t.boxes) box.union(one.setFromCenterAndSize(new THREE.Vector3(...at), new THREE.Vector3(...size)));
@@ -126,8 +139,9 @@ const ROUND = new Map([
 const spot = new THREE.Vector3();
 
 /**
- * First person: from the chair in front of the lab's computer the visitor looks round with their own eyes, and everything
- * within reach can be pressed. Takes the camera when a place is taken and gives it back to experience/CameraRig.tsx.
+ * First person: from the chair in front of the lab's computer, or at the counter of the stand with the pizzas, the visitor
+ * looks round with their own eyes, and everything within reach can be pressed. Takes the camera when a place is taken and
+ * gives it back to experience/CameraRig.tsx.
  */
 export function Seat() {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
@@ -138,13 +152,13 @@ export function Seat() {
   const was = useRef<{ place?: Place; thing?: Thing }>({});
   const light = useRef({ on: 0, box: new THREE.Box3() });
 
-  useHands(!!place);
+  useHands(!!place, thing?.hand);
   useLayoutEffect(() => {
     const last = was.current;
     was.current = { place, thing };
     if (!place) return;
     if (place !== last.place) arrive(place, camera);
-    if (thing || last.thing) attend(place, thing, place === last.place ? last.thing : undefined);
+    if (thing || last.thing) attend(thing, place === last.place ? last.thing : undefined);
   }, [place, thing, camera]);
 
   useFrame(({ size }, delta) => {
@@ -155,7 +169,7 @@ export function Seat() {
     setTouch(l.box, l.on);
 
     if (!place) return letGo(dt, camera, mobile ? LENS.phone : LENS.desktop);
-    move(dt, camera, size, place, thing?.close);
+    move(dt, camera, size, thing);
     // the name of what is under the pointer hangs over its dot
     const { tag } = head, named = tag && place.things.find((t) => s.hovered === `thing-${t.id}`);
     if (named) {
@@ -174,7 +188,7 @@ export function Seat() {
           onActivate={(e) => { met = true; press(t, e.ray); }}
           onPointerMove={t.over && ((e) => { if (useStore.getState().focus === t.id) t.over!(e.ray); })}
         >
-          {t.boxes.map(([at, size], i) => <Touch key={i} at={at} size={size} />)}
+          {((t === thing && t.held) || t.boxes).map(([at, size], i) => <Touch key={i} at={at} size={size} />)}
         </Hoverable>
       ))}
       {place && <Dots things={place.things} />}

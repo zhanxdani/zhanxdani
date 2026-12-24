@@ -213,10 +213,12 @@ src/
     front/                 the outside of the diner: Front.tsx (roof, sign, pylon, yard), Kiosk.tsx and kiosk.ts (the menu
                            stand, for any number of pizzas), Car.tsx and car.ts, light.ts (paint, wear and light in one shader),
                            letters.ts (the sign's letters, cut from the font), writing.ts (all other lettering), bulbs.ts,
-                           cells.ts (posters and pizzas on one sheet), glass.ts, load.ts, baked.json (written by the bake)
+                           cells.ts (posters and pizzas on one sheet), pies.ts (the pizzas as models, and a slice on its way to the
+                           mouth), glass.ts, load.ts, baked.json (written by the bake)
     seat/                  first person: head.ts (where the eyes are, and how they get to a thing), Seat.tsx (turning the head by hand,
-                           what can be pressed), places.ts (where one can take a seat), desk.ts (the things on the lab's bench and what
-                           each does), computer.ts (the lab's computer: pages, commands, screen), Balls.tsx (paper for the waste basket)
+                           what can be pressed), places.ts (where one can take a seat or step up), desk.ts (the things on the lab's
+                           bench and what each does), computer.ts (the lab's computer: pages, commands, screen), Balls.tsx (paper for the
+                           waste basket), counter.ts (the things on the counter of the menu stand, and the measurements of its bays)
     zones/CarBeams.tsx     the delivery car's headlamp beams after dark, hung on the car's group at run time
     ambient/Ambient.tsx    HoloPizza, FlyingScooter, tumbleweeds on four runs, the dust devil, Steam, PizzaRain
     ambient/Traffic.tsx    the highway's traffic: a sedan, a pickup and a freight truck of the period, headlamps at night;
@@ -281,6 +283,11 @@ GSAP (camera flights) · Web Audio (sound) · lil-gui (`#debug`) · zustand · r
   figures, the poster, the printout and the pinboard say what they are about, the lamp has a switch, the coffee can be drunk
   and the waste basket wants paper balls. `Esc` leans back from a thing, and once more stands up. What the things say comes
   from `dataScience` in `src/content.ts`.
+- **The counter with the pizzas**: walk up to the menu stand and press `E`, or open the zone and press "Step up to the counter".
+  Every product is a pizza of its own under a glass dome. Press one and it is lifted out and held up to you, with a card about
+  the product; drag it (or use the arrows) and it turns; press it again and a slice is torn off and eaten. After the eighth
+  there is a fresh pizza. The posters say what I am proud of, the cartons hold the CV as a PDF, the napkins take a message, and
+  the bell is a bell.
 - "Play delivery", or `E` on the glowing spot in front of the diner while walking: **Half-Life
   Delivery**. Take a pizza from the spot, run it to the customer under the beam, come back for the
   next. There are sixteen kinds of customer (six desert regulars and ten walk-ins off the internet), never the same kind twice running. The shift clock starts at 35 s; every delivery pays some back, a smaller share each round,
@@ -434,7 +441,8 @@ and converted to WebP, except the product screenshots in `shots/`. No stock imag
 | `billboard.webp` | roadside billboard | Figma AI image generation |
 | `tourricon.webp`, `fit-fresh.webp`, `mobile-jarvis.webp`, `jpass.webp`, `lefiria.webp` | product posters: the menu stand's lightboxes, Menu panel, `/cv` for a product without a screenshot | Figma AI image generation |
 | `shots/*.webp` | `/cv` | screenshots of the products themselves, December 2026 (Mobile Jarvis and Fit-Fresh are filled with invented data) |
-| `pizza-*.webp` | painted tops of the pizzas under the cloches | Higgsfield |
+| `pizza-*.webp` | painted tops of the pizzas: under the cloches as seen from the street, in the boxes on the table | Higgsfield |
+| `../pizza/*` | the same pizzas as models, for the counter in first person | Blender, by `scripts/pizza` |
 | `rain.webp`, `postcard.webp`, `wallpaper.webp` | Data Lab poster, framed postcard, diner wallpaper | Higgsfield |
 | `testcard.webp` | idle picture on the About television | Higgsfield |
 | `table/*.webp` | what lies on the table: cutlery, plate, cups, phone, the stereo viewer and its reel | Blender, by `scripts/table/things.py` |
@@ -459,6 +467,7 @@ sheets but a shader (`Woven` in `scene/game/parts.tsx`).
 A product's poster is set by `art` / `artAlt` in `src/content.ts` and its pizza by `pizza`
 (the shipped products default to `public/art/pizza-<id>.webp`, new ones to the house pizza).
 The operator console uploads both: it crops a poster to 1024×768 and a pizza to 512×512 WebP.
+A pizza that was uploaded has no model: at the counter it is held up and turned like the others, but it cannot be cut.
 
 ## The diner
 
@@ -522,6 +531,16 @@ PYTHON=.venv/bin/python KTX=/path/to/ktx ./all.sh quick     # about ten minutes 
 PYTHON=.venv/bin/python KTX=/path/to/ktx ./all.sh           # the real thing, about an hour
 PYTHON=.venv/bin/python KTX=/path/to/ktx ./all.sh front     # only the outside (or `hall`), about ten minutes
 .venv/bin/python look.py /tmp/looks lab,desk                # only a look at the model, straight from Blender
+```
+
+The pizzas have a kitchen of their own, `scripts/pizza`: `recipes.py` says what goes on each, `shapes.py` how a slice of
+sausage or a leaf is made, `bake.py` models one from half a million faces and writes down what is to be seen from above: its
+colour, which way every spot faces, how rough and how high it is. `pack.py` makes the eight light slices for the site out of
+that, with one picture for the colour and one for the light. Modelling and baking one takes about two minutes:
+
+```bash
+cd scripts/pizza
+../hall/.venv/bin/python bake.py jpass && KTX=/path/to/ktx ../hall/.venv/bin/python pack.py jpass
 ```
 
 `all.sh` writes `public/hall/` and `public/front/`, and next to the code that reads them

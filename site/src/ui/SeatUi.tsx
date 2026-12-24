@@ -20,11 +20,15 @@ function Card({ note }: { note: Note }) {
   }, []);
   return (
     <section ref={ref} className="seat-card" aria-live="polite">
-      <h2>{note.title}</h2>
-      {note.text && <p>{note.text}</p>}
+      <h2>{note.title}{note.small && <small>{note.small}</small>}</h2>
+      {[note.text ?? []].flat().map((t) => <p key={t}>{t}</p>)}
       {note.tags && note.tags.length > 0 && <p className="tags">{note.tags.map((t) => <span key={t}>{t}</span>)}</p>}
-      {note.aside && !TOUCH && <p className="dim">{note.aside}</p>}
-      {note.link && <a className="btn" href={note.link.url} target="_blank" rel="noreferrer">{note.link.label}</a>}
+      {(note.aside || note.link) && (
+        <p className="foot">
+          {note.link && <a className="btn" href={note.link.url} {...(note.link.file ? { download: note.link.file } : { target: '_blank', rel: 'noreferrer' })}>{note.link.label}</a>}
+          {note.aside && <span className="dim">{note.aside}</span>}
+        </p>
+      )}
     </section>
   );
 }
@@ -77,7 +81,7 @@ export function SeatUi() {
       {note && <Card key={focus} note={note} />}
       {focus === 'computer' && !TOUCH && <Keys />}
       <ul className="seat-things" aria-label="Within reach">
-        {things.map((t) => <li key={t.id}><button data-thing={t.id} onFocus={() => face(place, t)} onClick={() => press(t)}>{t.label}</button></li>)}
+        {things.map((t) => <li key={t.id}><button data-thing={t.id} onFocus={() => face(t)} onClick={() => press(t)}>{t.label}</button></li>)}
       </ul>
     </>
   );

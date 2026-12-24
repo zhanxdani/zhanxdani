@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { canRun3D } from './lib/capability';
+import { canRun3D, saving } from './lib/capability';
 import { usePark } from './experience/park';
 import { begin, type DinerState } from './lib/wait';
 import { Loader } from './ui/Loader';
@@ -39,15 +39,15 @@ export function Home() {
   const [built, setBuilt] = useState(diner);
   if (diner && !built) setBuilt(true);
   const [warm, setWarm] = useState(false);
-  const saving = useMemo(() => !!(navigator as Navigator & { connection?: { saveData?: boolean } }).connection?.saveData, []);
-  const state: DinerState = !can ? 'none' : warm ? 'ready' : saving && !built ? 'asleep' : 'loading';
+  const thrifty = useMemo(saving, []);
+  const state: DinerState = !can ? 'none' : warm ? 'ready' : thrifty && !built ? 'asleep' : 'loading';
 
   // the diner is not this device's to run, or did not come through: its address shows the table
   useEffect(() => { if (!can && pathname === '/3d') navigate('/', { replace: true }); }, [can, pathname, navigate]);
 
   // behind the table: fetch the diner when the page has settled, then build it out of sight.
   // A visitor saving data gets it only by asking for it
-  const wanted = built || !saving;
+  const wanted = built || !thrifty;
   useEffect(() => {
     if (!can || !wanted) return;
     let off = () => {};

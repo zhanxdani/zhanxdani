@@ -3,11 +3,13 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { P } from '../../lib/palette';
 import { useStore } from '../../state/store';
-import { play } from '../../audio/sound';
+import { Hoverable } from '../common';
 import { BEAM } from '../fx';
+import { Touch } from '../hall/Touch';
+import { CARTONS, counter, scatter } from '../seat/counter';
 
 /** Where it hovers, how large it is, how far it leans toward the visitor, and where its beam comes from: over the boxes at the end of the stand. */
-const AT = { x: 7.4, y: 1.7, z: 3.4, size: 0.5, lean: 1.0, beam: 1.243 };
+const AT = { x: CARTONS, y: 1.7, z: 3.4, size: 0.5, lean: 1.0, beam: 1.243 };
 
 /** Sparks that make out a pizza: a raised crust, a slice of pepperoni on every piece, and the cuts between the pieces left dark. */
 function sliced() {
@@ -54,7 +56,7 @@ const spark = (size: number) => new THREE.ShaderMaterial({
 /** A pizza made of warm sparks, like filament glow, hovering over the kiosk. Click: it scatters and reassembles. */
 export function HoloPizza() {
   const disc = useRef<THREE.Group>(null), pts = useRef<THREE.Points>(null);
-  const burst = useRef(0);
+  const burst = useRef(0), touched = useRef(counter.holo);
   const reduced = useStore((s) => s.reducedMotion);
   const { home, vel, pos, colors } = useMemo(() => {
     const { at, color } = sliced();
@@ -71,6 +73,7 @@ export function HoloPizza() {
     const t = clock.elapsedTime;
     const p = pts.current;
     if (!p || !disc.current) return;
+    if (touched.current !== counter.holo) { touched.current = counter.holo; fly(); }
     p.rotation.y = t * (reduced ? 0.15 : 0.5);
     disc.current.position.y = AT.y + Math.sin(t * 0.8) * 0.06 * AT.size;
     const arr = p.geometry.attributes.position.array as Float32Array;
@@ -90,33 +93,29 @@ export function HoloPizza() {
     if (round) { round.uniforms.uOn.value = on; round.uniforms.uTall.value = gl.domElement.height; } else (p.material as THREE.PointsMaterial).opacity = 0.9 * on;
   });
 
-  const scatter = () => {
+  const fly = () => {
     for (let i = 0; i * 3 < vel.length; i++) {
       vel[i * 3] = (Math.random() - 0.5) * 3;
       vel[i * 3 + 1] = Math.random() * 2;
       vel[i * 3 + 2] = (Math.random() - 0.5) * 3;
     }
     burst.current = 1.0;
-    play('ding');
   };
 
   return (
     <group position={[AT.x, 0, AT.z]}>
       <group ref={disc} rotation-x={AT.lean}>
-        <points
-          ref={pts}
-          scale={AT.size}
-          material={round}
-          onClick={(e) => { e.stopPropagation(); scatter(); }}
-          onPointerOver={() => (document.body.style.cursor = 'pointer')}
-          onPointerOut={() => (document.body.style.cursor = '')}
-        >
+        {/* the sparks themselves are not for the pointer: each of them would answer from a metre away */}
+        <points ref={pts} scale={AT.size} material={round} raycast={() => null}>
           <bufferGeometry>
             <bufferAttribute attach="attributes-position" args={[pos, 3]} />
             <bufferAttribute attach="attributes-color" args={[colors, 3]} />
           </bufferGeometry>
           {!round && <pointsMaterial size={0.045} vertexColors transparent opacity={0} sizeAttenuation depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />}
         </points>
+        <Hoverable hid="hologram" onActivate={scatter}>
+          <Touch at={[0, 0.02, 0]} size={[1.24 * AT.size, 0.14, 1.24 * AT.size]} />
+        </Hoverable>
       </group>
       {/* the projector's beam, wide at the top and gone before it gets there */}
       <mesh position={[0, (AT.y + AT.beam) / 2, 0]} rotation={[Math.PI, 0, 0]} material={beam}><coneGeometry args={[0.62 * AT.size, AT.y - AT.beam, 32, 1, true]} /></mesh>

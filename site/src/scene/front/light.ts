@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { touched } from '../hall/light';
 import { number, swap } from '../shader';
 import { fromCell } from './cells';
 import notes from './baked.json';
@@ -143,6 +144,10 @@ varying vec2 vBaked;
   varying vec4 vGlow;
   varying vec3 vOwn;
   varying vec3 vOwnNormal;
+  #ifndef LOOSE
+    uniform vec3 uLow, uHigh;
+    varying float vTouch;
+  #endif
 #endif
 #ifdef FACE
   attribute vec2 written;
@@ -179,6 +184,7 @@ vBaked = baked;
       vOwnNormal = normal;
     #else
       vOwn = ( modelMatrix * vec4( position, 1.0 ) ).xyz;
+      vTouch = step( 5.5, dot( step( uLow, vOwn ) + step( vOwn, uHigh ), vec3( 1.0 ) ) );
       vOwnNormal = mat3( modelMatrix ) * normal;
     #endif
   }
@@ -207,6 +213,10 @@ uniform float uLampsNow;
   varying vec3 vOwn;
   varying vec3 vOwnNormal;
   float outRough, outMetal, outDirt;
+  #ifndef LOOSE
+    varying float vTouch;
+    uniform vec3 uTouch;
+  #endif
 #endif
 #ifdef FACE
   uniform sampler2D tFace;
@@ -281,6 +291,10 @@ const SHINE = /* glsl */ `{
     lens = vWritten.x < 0.0 ? 0.5 : 0.35 + 0.95 * texture2D( tFace, vWritten ).r;
   #endif
   totalEmissiveRadiance += vGlow.rgb * mix( vec3( 1.0 ), vPaint.rgb, vGlow.w ) * ( lens * ( 1.0 - 0.6 * outDirt ) );
+  #ifndef LOOSE
+    // the thing under the pointer in first person
+    totalEmissiveRadiance += vTouch * uTouch * diffuseColor.rgb;
+  #endif
 }`;
 
 /** What the sky, the ground and the lamps give, in place of three.js's own: it does not know what stands in the way. */
@@ -333,7 +347,7 @@ export function outdoors(m: THREE.MeshStandardMaterial, baked: Baked, o: Options
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, {
       tLight: { value: baked.light }, tMask: { value: baked.mask }, tNoise: { value: noise ??= clouds() }, tPaints: { value: paints },
-      uLampsNow: o.lamps ?? lamps, uGlow: { value: glow }, uAway: o.away ?? { value: new THREE.Vector4() }, tInk: { value: o.ink ?? null }, tFace: { value: o.face ?? null },
+      uLampsNow: o.lamps ?? lamps, uGlow: { value: glow }, uAway: o.away ?? { value: new THREE.Vector4() }, ...touched, tInk: { value: o.ink ?? null }, tFace: { value: o.face ?? null },
     });
     s.vertexShader = swap(s.vertexShader, '#include <common>', `#include <common>\n${VERTEX_HEAD}`);
     s.vertexShader = swap(s.vertexShader, '#include <uv_vertex>', `#include <uv_vertex>\n${VERTEX_MAIN}`);

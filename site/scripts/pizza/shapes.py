@@ -401,3 +401,216 @@ def lavender(rng, long=0.26):
         b.p[..., 2] += 0.012
         out.append(b)
     return out
+
+
+# ---------- walls, for the floor plan ----------
+
+def bar(rng, long, wide=0.056):
+    """A stick cut from a block of mozzarella, its edges run a little."""
+    s = rng.integers(1000)
+    u, c = strip(max(26, int(long * 110)), 15)
+    x0, y = c * wide / 2, long * (u - 0.5)
+    half = 1 + 0.20 * (fbm(y * 11, c * 0 + (c > 0) * 7, s, 3) - 0.5)
+    x = x0 * half * edge(2 * u - 1, 60, 0.4)
+    n = fbm(x * 16, y * 16, s + 1, 3)
+    z = 0.050 * edge(c, 5, 0.5) * edge(2 * u - 1, 60, 0.45) * (0.88 + 0.24 * n) + 0.002
+    k = mix(lin('#fffbf2'), lin('#f6e6bd'), step(0.35, 0.75, n))
+    brown = step(0.60, 0.74, fbm(x * 9 + 3, y * 9, s + 2, 3))
+    k = mix(k, lin('#d9994a'), brown * 0.75)
+    k = mix(k, lin('#8a4a1c'), step(0.72, 0.84, fbm(x * 12 + 3, y * 12, s + 3, 3)) * 0.6)
+    return Sheet(x, y, z, mix(k, lin('#f0b98a'), step(0.82, 1, np.abs(c)) * 0.45), 0.36)
+
+
+def door(rng, r=0.19, side=1):
+    """As an architect draws one: the leaf, open, and the way it swings. The hinge is at the middle, and the wall runs along x."""
+    a = np.linspace(0.04, math.pi / 2, 26)
+    swing = thread(np.stack([side * r * np.cos(a), r * np.sin(a)], 1), 0.0085, '#fff3cf', 0.35, 1.1)
+    leaf_ = thread(np.stack([np.zeros(12), np.linspace(0, r, 12)], 1), 0.014, '#f5b51a', 0.22, 1.1)
+    return [swing, leaf_]
+
+
+def fried(rng, r=0.15):
+    """An egg."""
+    s = rng.integers(1000)
+    t, a = disc(56, 90)
+    out = r * (0.80 + 0.42 * round_noise(a, 6, s, 3))
+    x, y = out * t * np.cos(a), out * t * np.sin(a)
+    q = np.hypot(x - 0.012, y + 0.006) / (r * 0.40)
+    yolk = np.sqrt(np.clip(1 - q * q, 0, 1))
+    n = fbm(x * 18, y * 18, s + 1, 3)
+    z = 0.024 * edge(t, 9, 0.5) * (0.75 + 0.5 * n) + 0.062 * yolk ** 0.85
+    k = mix(lin('#fffdf8'), lin('#f4ecd8'), n)
+    k = mix(k, lin('#c98a45'), step(0.86, 1, t + 0.12 * (n - 0.5)) * 0.7)
+    on = step(1.02, 0.97, q)
+    k = mix(k, mix(lin('#f79a12'), lin('#ffbe32'), fbm(x * 12, y * 12, s + 2, 2)), on)
+    return Sheet(x, y, z, k, mix(0.34, 0.10, on))
+
+
+# ---------- for the star with eight points ----------
+
+def ribbon(rng, long, wide=0.092):
+    """A courgette cut lengthwise and grilled: pale, its skin along both edges, with stripes from the iron."""
+    s = rng.integers(1000)
+    u, c = strip(max(40, int(long * 130)), 21)
+    y = long * (u - 0.5)
+    x = c * wide / 2 * (1 + 0.10 * (fbm(y * 7, y * 0, s, 2) - 0.5))
+    n = fbm(x * 26, y * 26, s + 1, 3)
+    z = (0.017 + 0.007 * (fbm(x * 8, y * 8, s + 2, 2) - 0.5)) * edge(c, 9, 0.5) * edge(2 * u - 1, 40, 0.5) + 0.002
+    k = mix(lin('#cddb85'), lin('#a8c457'), n)
+    k = mix(k, lin('#eef0c0'), step(0.55, 0.10, np.abs(c)) * 0.65)
+    seeds = step(0.66, 0.76, value(y * 44, c * 3.2 + 5, s + 3)) * step(0.42, 0.25, np.abs(c))
+    k = mix(k, lin('#f8f3d2'), seeds * 0.8)
+    k = mix(k, lin('#336f1f'), step(0.70, 0.90, np.abs(c)))
+    iron = step(0.72, 0.95, np.sin((y + 0.55 * x) * TAU / 0.105 + s))
+    k = mix(k, lin('#5a3512'), iron * (0.35 + 0.5 * n))
+    return Sheet(x, y, z, k, 0.34)
+
+
+def date(rng, long=0.20):
+    """Halved, with a pistachio where the stone was."""
+    s = rng.integers(1000)
+    t, a = disc(34, 60)
+    out = 1 + 0.05 * round_noise(a, 7, s)
+    x, y = long * 0.245 * out * t * np.cos(a), long * 0.5 * out * t * np.sin(a)
+    hole = step(1.05, 0.70, np.hypot(x / (long * 0.105), y / (long * 0.32)))
+    n = fbm(x * 40, y * 16, s + 1, 3)
+    z = 0.058 * edge(t, 4, 0.5) - 0.030 * hole + 0.006 * (n - 0.5)
+    k = mix(lin('#5c2810'), lin('#a15c22'), n)
+    k = mix(k, lin('#cf9650'), step(0.45, 0.9, hole) * 0.6)
+    k = mix(k, lin('#2f120a'), step(0.80, 0.95, t))
+    nut = grain(rng, long * 0.42, long * 0.19, ('#b6cf57', '#7f9a34'), 0.5)
+    nut.p[..., 0], nut.p[..., 1] = -nut.p[..., 1].copy(), nut.p[..., 0].copy()
+    nut.p[..., 2] += 0.026
+    return [Sheet(x, y, z, k, 0.2), nut]
+
+
+def walnut(rng, r=0.082):
+    """Half of one, folded like a brain."""
+    s = rng.integers(1000)
+    t, a = disc(44, 80)
+    out = r * (0.93 + 0.16 * round_noise(a, 9, s, 3))
+    x, y = out * t * np.cos(a) * 0.86, out * t * np.sin(a) * 1.08
+    warp = 0.030 * (fbm(x * 16, y * 16, s + 1, 3) - 0.5)
+    folds = np.abs(np.sin((np.abs(x) * 0.8 + 0.6 * y + warp) * 92)) * 0.6 + 0.4 * np.abs(np.sin((y - np.abs(x) * 0.5 + warp) * 70))
+    split = step(0.012, 0.0, np.abs(x + 0.25 * warp))
+    z = r * 0.80 * edge(t, 2.6, 0.5) * (0.60 + 0.40 * folds) - 0.016 * split
+    k = mix(lin('#8a5122'), lin('#e2b475'), np.clip(folds * 1.15 - 0.6 * split, 0, 1))
+    return Sheet(x, y, np.maximum(z, 0.003), mix(k, lin('#6b3a16'), step(0.55, 0.75, fbm(x * 30, y * 30, s + 2, 3)) * 0.4), 0.5)
+
+
+def mint(rng, long=0.24):
+    return leaf(rng, long, long * 0.58, 0.44, ('#3d9a3e', '#a9dc93', '#237031'), puff=0.028, veins=9, curl=0.3, rough=0.5, grain=0.006)
+
+
+# ---------- out of the sea ----------
+
+def tentacle(rng, points, wide, tip=0.16, side=1):
+    """An arm of an octopus, twisted so that one sees its suckers along one side."""
+    s = rng.integers(1000)
+    p = np.asarray(points, float)
+    d = np.gradient(p, axis=0)
+    n = np.stack([-d[:, 1], d[:, 0]], 1) / np.maximum(np.hypot(*d.T), 1e-6)[:, None] * side
+    u, c = np.linspace(0, 1, len(p)), np.linspace(-1, 1, 25)
+    w = wide * (1 - (1 - tip) * u ** 0.85)
+    go = np.r_[0, np.cumsum(np.hypot(*np.diff(p, axis=0).T))]
+    beat = np.r_[0, np.cumsum(np.diff(go) / (0.86 * (w[1:] + w[:-1]) / 2))]
+    x, y = (p[:, i, None] + n[:, i, None] * c * w[:, None] for i in (0, 1))
+    z = w[:, None] * 1.25 * np.sqrt(np.clip(1 - c * c, 0, 1)) + 0.002
+    noise = fbm(x * 22, y * 22, s, 3)
+    k = mix(lin('#8f2a49'), lin('#c65a6c'), step(0.3, 0.75, noise))
+    k = mix(k, lin('#5e1734'), step(0.62, 0.75, fbm(x * 40, y * 40, s + 1, 2)) * 0.6)
+    belly = step(0.02, 0.30, c)[None] * np.ones_like(x)
+    k = mix(k, lin('#f3c9bd'), belly * 0.9)
+    for row, off in ((0.36, 0.0), (0.74, 0.5)):
+        q = np.hypot((((beat[:, None] + off) % 1) - 0.5) * 0.86 / 0.30, (c[None] - row) / 0.19)
+        cup = step(1.0, 0.75, q)
+        k = mix(k, lin('#fff1e6'), cup)
+        k = mix(k, lin('#b3566a'), step(0.55, 0.30, q) * 0.85)
+        z = z + w[:, None] * (0.22 * cup - 0.20 * step(0.55, 0.25, q))
+    return Sheet(x, y, z, k, 0.22)
+
+
+def mantle(rng, r=0.17):
+    """The rest of the octopus, from above: where the arms meet, and the round bag behind the eyes."""
+    s = rng.integers(1000)
+    t, a = disc(60, 100)
+    out = r * (1 + 0.62 * np.clip(np.sin(a), 0, 1) ** 1.6 + 0.05 * (round_noise(a, 6, s) - 0.5))
+    x, y = out * t * np.cos(a) * (1 - 0.10 * np.clip(np.sin(a), 0, 1)), out * t * np.sin(a)
+    bag = np.sqrt(np.clip(1 - np.hypot(x / (r * 0.88), (y - 0.62 * r) / (r * 0.98)) ** 2, 0, 1))
+    n = fbm(x * 18, y * 18, s + 1, 3)
+    z = 0.052 * edge(t, 3, 0.5) + r * 0.78 * bag + 0.006 * (n - 0.5)
+    k = mix(lin('#9a2f4d'), lin('#d0657a'), step(0.25, 0.8, n))
+    k = mix(k, lin('#5e1734'), spots(x, y, [(rng.uniform(-0.8, 0.8) * r, rng.uniform(-0.2, 1.4) * r, rng.uniform(0.006, 0.016)) for _ in range(26)], s + 2, 0.5, 0.5) * 0.7)
+    out_ = [Sheet(x, y, z, k, 0.2)]
+    # its eyes: a pearl of mozzarella and a bit of olive each, with a crumb of the cheese for the light in them
+    for e in (-1, 1):
+        q, b = disc(16, 28)
+        for size, up, dx, dy, color, rough in ((0.051, 0.122, 0, 0, '#fff8ec', 0.2), (0.033, 0.152, -0.006 * e, -0.004, '#17100f', 0.08), (0.0115, 0.182, 0.009, 0.011, '#ffffff', 0.2)):
+            ex, ey = size * q * np.cos(b) + e * r * 0.46 + dx, size * q * np.sin(b) - r * 0.14 + dy
+            out_.append(Sheet(ex, ey, up + size * 0.80 * np.sqrt(np.clip(1 - q * q, 0, 1)), lin(color), rough))
+    a = np.linspace(-1.05, 1.05, 24)
+    mouth = thread(np.stack([0.036 * np.sin(a), -r * 0.42 - 0.030 * np.cos(a)], 1), 0.0070, '#3c0d1d', 0.3, 1.0)
+    mouth.p[..., 2] += 0.078
+    return [*out_, mouth]
+
+
+def shrimp(rng, r=0.092):
+    """Curled up, with its tail still on."""
+    s = rng.integers(1000)
+    u, c = strip(80, 21)
+    a = 0.35 + u * 4.25
+    far = r * (1 - 0.12 * u)
+    w = r * 0.50 * (0.30 + 0.70 * step(0.0, 0.14, u)) * (1 - 0.66 * u ** 1.25)
+    x, y = (far + c * w) * np.cos(a), (far + c * w) * np.sin(a)
+    joint = np.abs(((u * 6.2) % 1) - 0.5) * 2
+    z = w * 1.25 * np.sqrt(np.clip(1 - c * c, 0, 1)) * (1 - 0.16 * step(0.75, 1, joint)) + 0.003
+    n = fbm(x * 30, y * 30, s, 3)
+    k = mix(lin('#fbd9c4'), lin('#f7b594'), n)
+    k = mix(k, lin('#ea6a3f'), step(0.35, 0.95, joint) * (0.45 + 0.5 * step(-0.4, 0.7, c)))
+    k = mix(k, lin('#d8482b'), step(0.80, 1.0, u) * 0.8)
+    out = [Sheet(x, y, z, k, 0.2)]
+    end, way = 0.35 + 4.25, 0.35 + 4.25 + math.pi / 2
+    for i in (-1, 0, 1):
+        q, d = strip(16, 9)
+        long, b = r * 0.72, way + i * 0.42
+        half = 0.19 * r * np.sin(np.pi * np.clip(q * 0.82 + 0.10, 0, 1)) ** 0.7
+        fx, fy = q * long, d * half
+        px, py = r * 0.88 * math.cos(end), r * 0.88 * math.sin(end)
+        out.append(Sheet(px + fx * math.cos(b) - fy * math.sin(b), py + fx * math.sin(b) + fy * math.cos(b), 0.012 + 0.03 * q + 0.008 * (1 - d * d), mix(lin('#e2573a'), lin('#a82417'), step(0.4, 1, q)), 0.3))
+    return out
+
+
+def mussel(rng, long=0.25):
+    """In its half of the shell."""
+    s = rng.integers(1000)
+    t, a = disc(48, 80)
+    fat = 0.68 + 0.32 * np.sin(a)
+    x, y = long * 0.29 * t * np.cos(a) * fat, long * 0.5 * t * np.sin(a)
+    n = fbm(x * 26, y * 26, s, 3)
+    z = 0.020 + 0.050 * step(0.55, 0.93, t) * step(1.0, 0.95, t)
+    k = mix(lin('#dfe6ea'), lin('#8b98b4'), step(0.35, 0.85, t + 0.3 * (n - 0.5)))
+    k = mix(k, lin('#6f6a92'), step(0.72, 0.88, t) * 0.7)
+    k = mix(k, lin('#10131c'), step(0.88, 0.94, t))
+    # what one eats
+    d = np.hypot(x / (long * 0.165), (y - 0.02 * long) / (long * 0.33)) + 0.16 * (round_noise(a, 9, s + 1) - 0.5)
+    meat = step(1.0, 0.86, d)
+    k = mix(k, mix(lin('#f3a043'), lin('#d9702a'), n), meat)
+    k = mix(k, lin('#6b2f16'), step(0.16, 0.05, np.abs(d - 0.90)) * 0.85)
+    k = mix(k, lin('#ffc877'), step(0.45, 0.15, d) * 0.5)
+    z = z + 0.045 * np.sqrt(np.clip(1 - d * d, 0, 1)) * (0.8 + 0.4 * n)
+    return Sheet(x, y, z, k, mix(0.16, 0.24, meat))
+
+
+def lemon(rng, r=0.105):
+    s = rng.integers(1000)
+    t, a = disc(34, 108)
+    x, y = r * t * np.cos(a), r * t * np.sin(a)
+    n = 9
+    wall = step(0.20, 0.05, np.abs(np.sin(a * n / 2 + s))) * step(0.05, 0.16, t)
+    juice = 0.5 * value(a * 24, t * 5, s) + 0.5 * fbm(x * 40, y * 40, s + 1, 2)
+    k = mix(lin('#f3c81e'), lin('#ffe979'), juice)
+    k = mix(k, lin('#fff7cf'), np.maximum(wall * 0.9, step(0.09, 0.04, t)))
+    k = mix(k, lin('#fffbe6'), step(0.80, 0.84, t))
+    k = mix(k, lin('#f0b50f'), step(0.90, 0.94, t))
+    z = 0.030 * edge(t, 16, 0.5) + 0.004 * wall - 0.004 * juice * step(0.8, 0.7, t)
+    return Sheet(x, y, z, k, mix(0.14, 0.4, step(0.80, 0.84, t)))

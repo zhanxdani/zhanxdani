@@ -3,9 +3,9 @@ Models the pizzas of the menu stand, looks at each from straight above, and writ
 in the soft shade of an even sky, which way every point faces, how rough it is and how high. pack.py makes the site's files
 out of that.
 
-    PYTHON -W ignore bake.py [look] [tourricon house ...]
+    PYTHON -W ignore bake.py [look] [900] [tourricon house ...]
 
-`look` is quick and coarse, and only leaves a picture of each in .work/. Needs Blender as a module and pyoidn, like
+`look` is quick and coarse, and only leaves a picture of each in .work/, 512 dots wide unless it is told otherwise. Needs Blender as a module and pyoidn, like
 scripts/hall.
 """
 import math
@@ -143,12 +143,13 @@ def save_png(rgb, path):
 def main():
     args = sys.argv[1:]
     look = 'look' in args
-    names = [a for a in args if a != 'look'] or list(ALL)
+    wide = next((int(a) for a in args if a.isdigit()), 512)
+    names = [a for a in args if a != 'look' and not a.isdigit()] or list(ALL)
     os.makedirs(WORK, exist_ok=True)
     for name in names:
         t = time.time()
         sheets = ALL[name]()
-        s = stage(512 if look else 2048)
+        s = stage(wide if look else 2048)
         me, n = mesh(sheets)
         o = bpy.data.objects.new('pizza', me)
         s.collection.objects.link(o)

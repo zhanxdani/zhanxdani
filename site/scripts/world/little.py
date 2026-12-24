@@ -150,6 +150,8 @@ class World:
         self.parts, self.moves, self.marks, self.pivots = [], [], {}, {}
         # where a moving part is to be seen in a first look, if that is not where it is lit: a place and a turn
         self.stand = {}
+        # and where after dark, if that is somewhere else
+        self.evening = {}
         # what moves and lies over other things that do: a cloth, for one. It leaves no shade on them
         self.veils = set()
         # lamps too small to light anything by themselves are helped by a light that nobody sees; `moon` is for a world with few of them

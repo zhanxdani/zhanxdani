@@ -63,9 +63,10 @@ def main():
     t = time.time()
     w = importlib.import_module(name).build()
     faces = sum(len(o.data.polygons) for o in w.parts)
+    stand = {**w.stand, **w.evening} if night else w.stand
     for o in w.parts:
-        if o['move'] in w.stand:
-            (to, turn_), home = w.stand[o['move']], w.pivots[o['move']]
+        if o['move'] in stand:
+            (to, turn_), home = stand[o['move']], w.pivots[o['move']]
             o.data.transform(Matrix.Translation(to) @ Matrix.Rotation(turn_ - home[3], 4, 'Z') @ Matrix.Translation(-Vector(home[:3])))
     print(f'LOOK {name}: {len(w.parts)} parts, {faces} faces, built in {time.time() - t:.0f} s', flush=True)
     crust(name)

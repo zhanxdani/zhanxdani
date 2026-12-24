@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { day } from '../daylight';
 
 /**
  * What goes on in the little worlds inside the pizzas (worlds.ts). Each tells what its product is about one thing at a
@@ -332,5 +333,195 @@ function lefiria(): Act {
   };
 }
 
+/** Three storeys of a house are late and wait beside the crane. It sets one after another; with the last the house has caught up with its plan, and its label turns round to say so. */
+function kyrgyzreos(): Act {
+  /** Of one lift, in seconds: the hook is over the stack, has hold of a storey, is up with it, over the house, has let go, is clear of it, and at rest. */
+  const OVER = 1.0, HOLDS = 1.6, UP = 2.4, THERE = 3.7, SET = 4.4, CLEAR = 4.9, REST = 6.4;
+  /** How high a storey is, how far under the hook it hangs, and how high the hook is when it has nothing to do, when it carries something, and over the next house. */
+  const HIGH = 0.045, HANGS = HIGH + 0.08, IDLE = 0.494, CARRY = 0.645, OUTSIDE = 0.68;
+  /** Which way the arm looks: at the stack, before the house, and at the house next door. Over the late one it is 0. */
+  const STACK = 1.7177, FRONT = 0.62, NEXT = 3.23, ROPE = 0.3;
+  const at = new THREE.Vector3(), hook = new THREE.Vector3(), want = new THREE.Vector3();
+  const floors = [0, 1, 2].map(() => ({ at: new THREE.Vector3(), off: new THREE.Vector3(), where: '' }));
+  let step = -1, from = FRONT, fell = IDLE, arm = FRONT, low = IDLE, was = FRONT, lag = 0, speed = 0, flip = 0, gate = -1, born = -9;
+  return {
+    next: 'Next floor',
+    run(s) {
+      const { marks: { mast, trolley, stack }, route, still, time, since: t } = s, out = mast.x - trolley.x, dt = Math.min(s.dt, 0.05);
+      if (s.grown < 0.9) { step = -1; flip = 0; from = arm = was = FRONT; fell = low = IDLE; for (const f of floors) f.where = ''; }
+      if (step !== s.step) { step = s.step; from = arm; fell = low; }
+      const go = (a: number, b: number) => smootherstep(t, a, b), i = step - 1, busy = i >= 0 && i < 3 && !still;
+      let free = 1;
+      if (busy) {
+        const pick = stack.y + (HIGH + 0.004) * (2 - i) + HANGS, place = s.home(`floor${i}`).at.y + HANGS;
+        arm = t < OVER ? lerp(from, STACK, go(0, OVER)) : t < THERE ? lerp(STACK, 0, go(UP, THERE)) : lerp(0, FRONT, go(CLEAR, REST));
+        low = t < OVER ? lerp(fell, IDLE, go(0, 0.6)) : t < HOLDS ? lerp(IDLE, pick, go(OVER, HOLDS)) : t < THERE ? lerp(pick, CARRY, go(HOLDS, UP)) : t < SET ? lerp(CARRY, place, go(THERE, SET)) : lerp(lerp(place, CARRY, go(SET, CLEAR)), IDLE, go(CLEAR + 0.6, REST));
+        free = clamp((low - (t < UP ? pick : place)) / 0.12, 0, 1);
+      } else {
+        const last = step === 4;
+        arm = still ? FRONT : lerp(from, last ? NEXT : FRONT, go(0.1, last ? 3.4 : 1.8)) + 0.05 * Math.sin(time * 0.5) * go(2, 4);
+        low = still ? IDLE : lerp(fell, last ? OUTSIDE : IDLE, go(0, 0.8));
+      }
+      // what hangs on a rope comes a little after the arm, and swings out
+      const v = dt > 0 ? clamp((arm - was) / dt, -3, 3) : 0;
+      was = arm;
+      speed += ((-0.05 * v - lag) * 26 - speed * 2.4) * dt;
+      lag = still ? 0 : lag + speed * dt;
+      const swing = lag * free, long = trolley.y - low;
+      at.set(mast.x - out * Math.cos(arm), trolley.y, mast.z + out * Math.sin(arm));
+      s.put('jib', mast, arm);
+      s.put('rope', at, arm, -Math.asin(clamp(swing / long, -0.5, 0.5)), 0, long / ROPE);
+      hook.set(at.x + Math.sin(arm) * swing, low, at.z + Math.cos(arm) * swing);
+      s.put('hook', hook, 0);
+
+      let waits = 0;
+      floors.forEach((f, k) => {
+        const where = step < 1 || k > i || (k === i && busy && t < HOLDS) ? 'stack' : k === i && busy && t < SET ? 'hook' : 'house', house = s.home(`floor${k}`).at;
+        if (where === 'stack') { want.copy(stack).y += (HIGH + 0.004) * (2 - k); waits++; } else if (where === 'hook') want.copy(hook).y -= HANGS; else want.copy(house);
+        // whoever does not wait for the crane sees the storey glide home
+        if (f.where && f.where !== where) { if (where === 'stack') f.off.set(0, 0, 0); else f.off.copy(f.at).sub(want); }
+        const again = f.where === 'house' && where === 'stack';
+        f.where = where;
+        f.off.multiplyScalar(still ? 0 : Math.exp(-dt * 9));
+        f.at.copy(want).add(f.off);
+        if (again) born = time;
+        s.put(`floor${k}`, f.at, 0, 0, 0, where === 'stack' && !still ? pop((time - born - 0.1 * (2 - k)) / 0.45) : 1);
+      });
+      s.shade(0, stack.x, stack.z, 0.175, waits ? 0.42 : 0);
+      s.shade(1, hook.x, hook.z, 0.13, busy && t > HOLDS && t < SET ? 0.22 : 0.05);
+
+      const done = step > 3 || (step === 3 && (still || t > SET + 0.1)), label = s.home('label');
+      flip = still ? +done : flip + (+done - flip) * (1 - Math.exp(-dt * 6));
+      at.copy(label.at).y += 0.035 * Math.sin(Math.PI * flip) + (step === 4 && !still ? 0.022 * Math.abs(Math.sin(t * 5)) * Math.exp(-t * 0.9) : 0);
+      s.put('label', at, Math.PI * flip);
+
+      // the lorry pours for a while, drives off, and comes back round
+      const lorry = s.home('lorry');
+      if (gate < 0) { let best = 0; route.forEach((q, n) => { if (q.distanceToSquared(lorry.at) < route[best].distanceToSquared(lorry.at)) best = n; }); gate = best / (route.length - 1); }
+      const round = time % 17, share = still || round < 5 ? gate : round < 10.5 ? lerp(gate, 1, ((round - 5) / 5.5) ** 1.6) : round < 12 ? 1 : lerp(0, gate, 1 - (1 - (round - 12) / 5) ** 1.6);
+      const n = clamp(share, 0, 1) * (route.length - 1), a = Math.min(route.length - 2, Math.floor(n));
+      at.lerpVectors(route[a], route[a + 1], n - a);
+      want.copy(route[Math.min(route.length - 1, a + 2)]).sub(route[Math.max(0, a - 1)]);
+      s.put('lorry', at, Math.atan2(want.x, want.z), 0, share === gate && !still ? 0.006 * Math.sin(time * 31) : 0);
+      s.shade(2, at.x, at.z, 0.085, 0.5);
+    },
+  };
+}
+/** A snow leopard cub hops from stone to stone, one for every lesson, up to the next lantern, and a star comes out over it. Over them the sun goes along its wire, and after dark the moon. */
+function thePath(): Act {
+  /** How many lessons there are up to each lantern. */
+  const LESSONS = [0, 7, 7, 12, 6], HOP = 0.29;
+  const at = new THREE.Vector3(), ahead = new THREE.Vector3();
+  let stops: number[] | null = null, step = -1, way = 0, from = 0, to = 0, hops = 1, takes = 0, turn = 0;
+  const lit = [9, -1, -1, -1, -1];
+  return {
+    next: 'Next lesson',
+    run(s) {
+      const { marks, route, still, time, since: t } = s, dt = Math.min(s.dt, 0.05);
+      const on = (share: number, out: THREE.Vector3) => { const k = clamp(share, 0, 1) * (route.length - 1), i = Math.min(route.length - 2, Math.floor(k)); return out.lerpVectors(route[i], route[i + 1], k - i); };
+      stops ??= [0, 1, 2, 3, 4].map((n) => { const p = marks[`stage${n}`]; let best = 0; route.forEach((q, i) => { if (q.distanceToSquared(p) < route[best].distanceToSquared(p)) best = i; }); return best / (route.length - 1); });
+      if (s.grown < 0.9) { step = 0; way = from = to = stops[0]; takes = 0; lit.fill(-1); lit[0] = 9; }
+      if (step !== s.step) {
+        step = s.step; from = way; to = stops[step] ?? stops[0];
+        // home again in long leaps
+        hops = to < from ? 9 : Math.max(1, Math.round((LESSONS[step] * (to - from)) / Math.max(0.01, to - (stops[step - 1] ?? 0)))); takes = hops * (to < from ? 0.2 : HOP);
+      }
+      const u = still || !takes ? 1 : clamp(t / takes, 0, 1), k = u * hops, whole = Math.floor(k), part = k - whole;
+      const landed = u === 1, back = to < from;
+      // it gathers itself, flies over to the next stone, and lands
+      way = lerp(from, to, landed ? 1 : (whole + smootherstep(part, 0.12, 0.9)) / hops);
+      on(way, at);
+      on(way + 0.012, ahead);
+      const along = Math.atan2(ahead.x - at.x, ahead.z - at.z) + (back ? Math.PI : 0), high = landed ? 0 : (back ? 0.075 : 0.05) * Math.sin(Math.PI * clamp((part - 0.12) / 0.78, 0, 1));
+      const glad = !landed || still ? 0 : Math.abs(Math.sin((t - takes) * 6.5)) * Math.exp(-(t - takes) * 1.5) * +(t - takes < 1.45) * +(step > 0);
+      turn = still ? 0 : toward(turn, landed ? 0.12 * Math.sin(time * 0.7) : along, 1 - Math.exp(-dt * (landed ? 7 : 14)));
+      at.y += high + 0.04 * glad;
+      s.put('cub', at, turn, landed ? 0 : 0.16 * Math.cos(Math.PI * part), still ? 0 : 0.025 * Math.sin(time * 1.9));
+      s.shade(0, at.x, at.z, 0.085, 0.5 - 2.2 * (high + 0.04 * glad));
+
+      for (let i = 0; i < 5; i++) {
+        // a star comes out when the cub gets there, and goes when it passes on its way back
+        const won = i === 0 || (i < step ? true : i === step && landed) || (back && way > stops[i] - 0.01);
+        lit[i] = won ? (lit[i] < 0 ? (still ? 9 : 0) : lit[i] + dt) : -1;
+        const star = s.home(`star${i}`), age = lit[i];
+        ahead.copy(star.at).y += still ? 0 : 0.007 * Math.sin(time * 1.6 + i * 1.3) + 0.05 * Math.exp(-age * 3);
+        s.put(`star${i}`, ahead, still ? 0 : TURN * (1 - smootherstep(age, 0, 1.3)) + 0.35 * Math.sin(time * 0.9 + i), 0, 0, age < 0 ? 0 : still ? 1 : pop(age / 0.5));
+      }
+
+      // the wire: from one side of the land to the other, and small where it touches the ground
+      const { wire, reach } = marks, dark = smootherstep(day.night, 0.35, 0.65), sun = s.home('sun'), v = still ? Math.acos(clamp((wire.x - sun.at.x) / reach.x, -1, 1)) / Math.PI : (0.31 + time / 75) % 1;
+      ahead.set(wire.x - reach.x * Math.cos(Math.PI * v), wire.y + (reach.y - wire.y) * Math.sin(Math.PI * v), sun.at.z);
+      const size = smootherstep(Math.min(v, 1 - v), 0.04, 0.12);
+      s.put('sun', ahead, 0, 0, still ? 0 : -time * 0.25, size * (1 - dark));
+      s.put('moon', ahead, 0, 0, still ? 0 : 0.1 * Math.sin(time * 0.8), size * dark);
+      const lamp = marks[`lamp${step}`] ?? marks.lamp0;
+      s.fire(lamp.x, lamp.z, 0.34, still ? 0 : 0.22 * flicker(time * 0.7));
+    },
+  };
+}
+
+/** An octopus runs a television station. A clip waits on the telephone; with every approval it flies over to the big screen and is on the air, and the scissors are at the next one already. */
+function pult(): Act {
+  /** Since the button was pressed, in seconds: the clip takes off, is on the air, and the next one is cut. */
+  const OFF = 0.18, AIR = 1.35, CUT = 3.1, OPEN = THREE.MathUtils.degToRad(17);
+  const at = new THREE.Vector3(), eye = new THREE.Vector3(), axis = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ');
+  /** Whether nothing has been sent yet since the world came up. */
+  let fresh = true, look = 0, nod = 0, cut = 0;
+  return {
+    next: 'Approve',
+    run(s) {
+      const { marks, still, time, step, since: t } = s, dt = Math.min(s.dt, 0.05), phone = s.home('clip0'), { screen } = marks, fits = marks.fits.x, lean = marks.lean.x;
+      const press = s.home('button'), down = still || step < 1 ? 0 : smootherstep(t, 0, 0.1) * (1 - smootherstep(t, 0.16, 0.42));
+      s.put('button', at.lerpVectors(press.at, marks.press, down), press.turn);
+
+      // two clips take turns: one waits or is on its way, the other one is on the air until it is covered
+      const sent = step > 0 ? (step - 1) % 2 : -1;
+      eye.copy(phone.at);
+      for (let i = 0; i < 2; i++) {
+        let k = 0, size = 1;
+        if (i === sent) k = still ? 1 : smootherstep(t, OFF, AIR);
+        else if (step > 0) { if (still) k = 0; else if (t < AIR) { k = 1; size = step > 1 ? 1 : 0; } else size = pop((t - CUT) / 0.45); }
+        // at the beginning there is nothing on the air
+        else if (i === 1) { k = 1; size = still ? 0 : 1 - smootherstep(t, 0, 0.35); if (s.grown < 1 || fresh) size = 0; } else size = still || s.grown < 1 || fresh ? 1 : pop(t / 0.45);
+        at.lerpVectors(phone.at, screen, k);
+        const arc = Math.sin(Math.PI * k);
+        at.y += 0.10 * arc;
+        at.z += 0.20 * arc + (i === sent ? 0.004 : 0);
+        if (i === sent && k < 1) eye.copy(at);
+        // the first was lit on the telephone, and leans; the second one was lit on the screen
+        s.put(`clip${i}`, at, phone.turn * (1 - k), i ? -lean * (1 - k) : lean * k, 0, size * lerp(1, fits, k) * (1 + 0.12 * arc));
+      }
+      if (step > 0) fresh = false; else if (s.grown < 0.9) fresh = true;
+
+      // it cuts the next one as soon as one is out, and now and then while nobody asks for any
+      const busy = step > 0 ? smootherstep(t, AIR, AIR + 0.2) * (1 - smootherstep(t, CUT - 0.2, CUT)) : 0, idle = smootherstep(Math.sin(time * 0.9), 0.55, 0.75);
+      cut += dt * lerp(7, 15, busy) * Math.max(busy, idle);
+      const shut = still ? 0 : (0.5 - 0.5 * Math.cos(cut)) * Math.max(busy, 0.8 * idle);
+      for (let i = 0; i < 2; i++) { const blade = s.home(`blade${i}`); at.copy(blade.at).x += 0.012 * Math.sin(cut * 0.5) * busy; s.put(`blade${i}`, at, 0, 0, (i ? 1 : -1) * OPEN * shut); }
+
+      // it keeps an eye on the clip that flies, on the scissors, and otherwise on whoever has the pizza; and it nods to the music
+      const head = s.home('head'), flies = step > 0 && t < AIR + 0.4, cuts = !flies && busy > 0.1;
+      if (cuts) eye.copy(marks.snip); else if (flies && t >= AIR) eye.copy(screen).z += 0.3;
+      eye.sub(head.at);
+      const watch = !still && (flies || cuts), glance = still ? 0 : smootherstep(Math.sin(time * 0.37 + 1), 0.7, 0.9);
+      const yaw = watch ? clamp(Math.atan2(eye.x, eye.z), -0.75, 0.75) : 0.5 * glance, bow = watch ? clamp(-Math.atan2(eye.y - 0.06, Math.hypot(eye.x, eye.z)), -0.3, 0.3) : 0.06 * glance;
+      const ease = still ? 1 : 1 - Math.exp(-dt * 6);
+      look += (yaw - look) * ease; nod += (bow - nod) * ease;
+      s.put('head', head.at, look, nod + (still ? 0 : 0.035 * Math.sin(time * 5.2)), still ? 0 : 0.045 * Math.sin(time * 2.6));
+
+      const spring = s.home('bubbles'), rise = still ? 0.12 : (time / 5) % 1;
+      at.copy(spring.at).x += 0.014 * Math.sin(time * 1.7);
+      at.y += 0.62 * rise;
+      s.put('bubbles', at, still ? 0 : time * 0.5, 0, 0, smootherstep(rise, 0, 0.08) * (1 - smootherstep(rise, 0.9, 1)));
+
+      // the viewers swim round and round the station, low in front and over the sets behind
+      const tilt = marks.tilt.x, school = s.home('fish');
+      e.setFromQuaternion(q.setFromAxisAngle(axis.set(0, Math.cos(tilt), Math.sin(tilt)), still ? 0 : -time * 0.17), 'YXZ');
+      at.copy(school.at).y += still ? 0 : 0.008 * Math.sin(time * 1.4);
+      s.put('fish', at, e.y, e.x, e.z);
+      s.fire(0, -0.5, 0.6, still ? 0 : 0.22 * flicker(time * 0.8));
+    },
+  };
+}
 /** Whose world does what. `house` is for products that have none of their own. */
-export const ACTS: Record<string, (() => Act) | undefined> = { tourricon, jpass, lefiria, 'fit-fresh': fitFresh, 'mobile-jarvis': mobileJarvis };
+export const ACTS: Record<string, (() => Act) | undefined> = { tourricon, jpass, lefiria, kyrgyzreos, pult, 'the-path': thePath, 'fit-fresh': fitFresh, 'mobile-jarvis': mobileJarvis };

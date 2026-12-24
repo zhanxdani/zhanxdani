@@ -91,11 +91,14 @@ class Board:
         return put
 
 
-GOLD = ('#f3cf8c', '#dd9a49', '#b5672a')
+# a crust: pale, golden, brown, dark; the burnt spots and their middle; the flour on it, and the side that faces outward
+WHEAT = ('#f3cf8c', '#dd9a49', '#b5672a', '#7a3b16', '#45200f', '#190e0a', '#fbf0dc', '#eecb8f')
+# the same with the ink of a squid in it
+INK = ('#554b4b', '#423838', '#312829', '#241c1d', '#171112', '#0b0708', '#6b605b', '#4b4141')
 CREAM, TOAST = '#f8e8bd', '#d58a35'
 
 
-def base(b, sauce='#b3260f', cheese=(CREAM, '#f2cf86'), cover=0.62, toast=0.5, herb=0.0, oil=0.5, swirl=None, thick=0.03):
+def base(b, sauce='#b3260f', cheese=(CREAM, '#f2cf86'), cover=0.62, toast=0.5, herb=0.0, oil=0.5, swirl=None, thick=0.03, crust=WHEAT):
     """Dough with a puffed, blistered rim; sauce; and melted cheese over `cover` of it, browned in places."""
     seed = int(b.rng.integers(1000))
     t, a = np.meshgrid(np.r_[np.linspace(0, 0.78, 250), np.linspace(0.783, 1, 130)], np.linspace(0, TAU, 1301), indexing='ij')
@@ -127,8 +130,8 @@ def base(b, sauce='#b3260f', cheese=(CREAM, '#f2cf86'), cover=0.62, toast=0.5, h
     z = mix(z, 0.03, step(0.97, 1, t))
 
     heat = np.clip(0.12 + 0.75 * np.clip((z - 0.1) / 0.12, 0, 1) + 1.1 * (fbm(x * 4.5, y * 4.5, seed + 7, 4) - 0.5) + 0.22 * crown, 0, 1)
-    dough = mix(mix(lin(GOLD[0]), lin(GOLD[1]), step(0.05, 0.5, heat)), lin(GOLD[2]), step(0.45, 0.85, heat))
-    dough = mix(dough, lin('#7a3b16'), step(0.72, 1, heat + 0.3 * (fbm(x * 14, y * 14, seed + 8, 3) - 0.5)) * 0.75)
+    dough = mix(mix(lin(crust[0]), lin(crust[1]), step(0.05, 0.5, heat)), lin(crust[2]), step(0.45, 0.85, heat))
+    dough = mix(dough, lin(crust[3]), step(0.72, 1, heat + 0.3 * (fbm(x * 14, y * 14, seed + 8, 3) - 0.5)) * 0.75)
     # like a leopard: dark spots, in packs
     packs = lambda cx, cy: float(value(np.array(cx * 3.1 + 7), np.array(cy * 3.1 + 7), seed + 12))
     dark = [(cx, cy, size * g.uniform(0.35, 0.8)) for cx, cy, size in many if g.random() < 0.35 + 0.5 * packs(cx, cy)]
@@ -138,11 +141,11 @@ def base(b, sauce='#b3260f', cheese=(CREAM, '#f2cf86'), cover=0.62, toast=0.5, h
         if packs(cx, cy) > g.uniform(0.35, 0.8):
             dark.append((cx, cy, g.uniform(0.005, 0.021)))
     burnt = spots(x, y, dark, seed + 9, 0.7, 0.6)
-    dough = mix(dough, lin('#45200f'), burnt * 0.85)
-    dough = mix(dough, lin('#190e0a'), step(0.7, 1, burnt) * step(0.42, 0.66, fbm(x * 11, y * 11, seed + 10, 3)) * 0.85)
+    dough = mix(dough, lin(crust[4]), burnt * 0.85)
+    dough = mix(dough, lin(crust[5]), step(0.7, 1, burnt) * step(0.42, 0.66, fbm(x * 11, y * 11, seed + 10, 3)) * 0.85)
     # flour that stuck to it, and the paler side that faces outward
-    dough = mix(dough, lin('#fbf0dc'), step(0.6, 0.8, fbm(x * 40, y * 40, seed + 11, 3)) * step(0.5, 0.65, fbm(x * 4, y * 4, seed + 12, 2)) * 0.3)
-    dough = mix(dough, lin('#eecb8f'), step(0.955, 1, t) * 0.6)
+    dough = mix(dough, lin(crust[6]), step(0.6, 0.8, fbm(x * 40, y * 40, seed + 11, 3)) * step(0.5, 0.65, fbm(x * 4, y * 4, seed + 12, 2)) * 0.3)
+    dough = mix(dough, lin(crust[7]), step(0.955, 1, t) * 0.6)
 
     # the middle: sauce to the foot of the rim, and cheese
     pulp = fbm(x * 24, y * 24, seed + 13, 4)
@@ -329,4 +332,135 @@ def mountain():
     return b.sheets
 
 
-ALL = {'house': house, 'fit-fresh': fresh, 'jpass': vault, 'lefiria': forest, 'mobile-jarvis': signal, 'tourricon': mountain}
+def plan():
+    """KyrgyzREOS: a flat as the architect draws it. Walls of mozzarella; a table with six chairs, a bed, stairs, a bath, and a garden for the winter."""
+    b = base(Board(71), sauce='#b8290f', cover=0, herb=0.2, oil=0.4)
+
+    def wall(x0, y0, x1, y1):
+        b.lay(s.bar(b.rng, math.hypot(x1 - x0, y1 - y0) + 0.045), (x0 + x1) / 2, (y0 + y1) / 2, math.atan2(y1 - y0, x1 - x0) - math.pi / 2, limp=0.9, sink=0.004)
+    # the garden first: leaves may hang over its walls, but not over the doors
+    for x, y, turn, long in ((-0.60, -0.16, 0.5, 0.27), (-0.40, -0.30, -0.9, 0.29), (-0.57, -0.36, 2.2, 0.26), (-0.34, -0.55, 0.9, 0.27), (-0.33, -0.08, -1.9, 0.22)):
+        b.lay(s.basil(b.rng, long), x, y, turn, limp=0.6)
+    for x, y in ((-0.47, -0.21), (-0.47, -0.46), (-0.27, -0.42), (-0.64, -0.03)):
+        b.lay(s.tomato(b.rng, 0.062), x, y, limp=0)
+    wall(-0.745, 0.10, -0.52, 0.10)
+    wall(-0.31, 0.10, 0.08, 0.10)
+    wall(0.29, 0.10, 0.745, 0.10)
+    wall(0.06, 0.10, 0.06, 0.745)
+    wall(-0.16, -0.735, -0.16, -0.33)
+    wall(-0.16, -0.12, -0.16, 0.10)
+    wall(0.20, -0.34, 0.665, -0.34)
+    wall(0.20, -0.72, 0.20, -0.54)
+    for x, y, turn, side in ((-0.50, 0.10, 0, 1), (0.105, 0.10, 0, 1), (-0.16, -0.31, math.pi / 2, 1), (0.20, -0.525, -math.pi / 2, -1)):
+        b.lay(s.door(b.rng, 0.185, side), x, y, turn, limp=1, sink=0.0)
+    # the table and the chairs round it
+    x, y = -0.215, 0.445
+    b.lay(s.tomato(b.rng, 0.125), x, y, limp=0)
+    for i in range(6):
+        a = TAU * (i + 0.5) / 6
+        b.lay(s.olive(b.rng, 0.050), x + 0.205 * math.cos(a), y + 0.205 * math.sin(a), limp=0.1)
+    # the bed, with a blanket of ham and two pillows
+    b.lay(s.ham(b.rng, 0.31, 0.46), 0.43, 0.385, 0.0, limp=0.7)
+    for x in (0.345, 0.505):
+        b.lay(s.bar(b.rng, 0.125, 0.082), x, 0.585, math.pi / 2, limp=0.5)
+    # stairs, up to the next floor
+    for i in range(8):
+        u = np.linspace(-0.095, 0.095, 16)
+        b.lay(s.thread(np.stack([u, u * 0], 1), 0.0105, '#f6c33c', 0.35, 1.5), 0.565, -0.275 + 0.041 * i, 0, limp=0.9, sink=0.0)
+    b.lay(s.mushroom(b.rng, 0.15), 0.115, -0.155, 0.35, limp=0.3)
+    b.lay(s.mushroom(b.rng, 0.145), 0.335, -0.075, -0.8, limp=0.3)
+    b.lay(s.mushroom(b.rng, 0.145), 0.02, -0.56, 2.6, limp=0.3)
+    b.lay(s.fried(b.rng, 0.125), 0.415, -0.515, limp=0.5)
+    b.strew(lambda g: s.grain(g, 0.024, 0.010, ('#5d7a34', '#3f5a22'), 0.8), 70, 0, 0.75, 0.03, limp=0.8, sink=0.002)
+    drops(b, 26)
+    return b.sheets
+
+
+def star():
+    """The Path: a star with eight points, woven out of courgette like the tiles of the arch, with dates and pomegranate. No ham on this one."""
+    b = base(Board(83), sauce='#efd9a2', cheese=('#fffaf0', '#f7e2b0'), cover=0.80, toast=0.95, oil=0.35)
+    far = 0.715
+    near, rows = far * math.sqrt(0.5), []
+    for square in (0, 1):
+        for i in range(4):
+            m = TAU * i / 4 + square * TAU / 8
+            rows.append((s.ribbon(b.rng, 2 * near + 0.075), m, square))
+            b.lay(rows[-1][0], near * math.cos(m), near * math.sin(m), m, limp=1, sink=0.0)
+    # over one, under the next: where the first square is to be on top, a piece of it is laid there once more
+    for w, m, square in rows:
+        if square == 0:
+            u = np.linspace(-1, 1, w.p.shape[0]) * (near + 0.0375) - near * math.tan(TAU / 16)
+            i = np.flatnonzero(np.abs(u) < 0.150)
+            on = Sheet(w.p[i, :, 0], w.p[i, :, 1], w.p[i, :, 2] + 0.0003 + 0.040 * step(0.150, 0.062, np.abs(u[i]))[:, None], w.c[i], w.r[i])
+            b.add(on)
+    ruby = lambda g: s.grain(g, g.uniform(0.040, 0.050), g.uniform(0.031, 0.037), ('#e0244a', '#8f0b26'), 0.06)
+    for i in range(8):
+        a = TAU * i / 8
+        # a date to every corner of the eight, a jewel in every point of the star
+        b.lay(s.date(b.rng, 0.205), 0.300 * math.cos(a), 0.300 * math.sin(a), a - math.pi / 2, limp=0, sink=0.004)
+        for k in (-1, 0, 1):
+            v, q = a + 0.052 * k, 0.590 + (0.030 if k == 0 else -0.014)
+            b.lay(ruby(b.rng), q * math.cos(v), q * math.sin(v), a + 0.8 * k, limp=0, sink=0.002)
+        # and outside, between the points
+        a += TAU / 16
+        if i % 2:
+            b.lay(s.walnut(b.rng, 0.078), 0.672 * math.cos(a), 0.672 * math.sin(a), a - math.pi / 2, limp=0, sink=0.006)
+        else:
+            for k in (-1, 1):
+                v = a + 0.115 * k
+                b.lay(s.mint(b.rng, 0.205), 0.665 * math.cos(v), 0.665 * math.sin(v), a - math.pi / 2 - 1.05 * k, limp=0.5, tip=0.05)
+    for n, q in ((1, 0.0), (6, 0.050), (12, 0.098)):
+        for i in range(n):
+            v = TAU * i / n + q * 9
+            b.lay(ruby(b.rng), q * math.cos(v), q * math.sin(v), v, limp=0.2, sink=0.002)
+    for i in range(8):
+        a = TAU * (i + 0.5) / 8
+        b.lay(s.mint(b.rng, 0.15), 0.385 * math.cos(a), 0.385 * math.sin(a), a - math.pi / 2, limp=0.6)
+    b.strew(lambda g: s.grain(g, 0.034, 0.017, ('#b6cf57', '#7f9a34'), 0.5), 46, 0.14, 0.76, 0.05, limp=0.6, sink=0.002)
+    drops(b, 30, '#e0a01c')
+    return b.sheets
+
+
+def grip(a, side, q=0.560, r=0.122, n=150):
+    """The line of an arm that reaches out from the middle in a wave and winds itself round whatever lies at `a`, `q` away. It passes on the left for 1, on the right for -1."""
+    out, left = np.array([math.cos(a), math.sin(a)]), np.array([-math.sin(a), math.cos(a)])
+    first, last = 0.06 * out - 0.012 * side * left, q * out + side * r * left
+    way = out * 0.90 - 0.45 * side * left
+    u = np.linspace(0, 1, n)[:, None]
+    go = np.linalg.norm(last - first) * 1.15
+    line = (2 * u ** 3 - 3 * u ** 2 + 1) * first + (u ** 3 - 2 * u ** 2 + u) * go * way + (3 * u ** 2 - 2 * u ** 3) * last + (u ** 3 - u ** 2) * go * out
+    f = np.linspace(0, 1.62 * math.pi, n)[1:, None]
+    wind = q * out + r * (1 - 0.052 * f) * (side * np.cos(f) * left + np.sin(f) * out)
+    both = np.concatenate([line, wind])
+    # evenly spaced, whatever the two pieces were made of
+    d = np.r_[0, np.cumsum(np.hypot(*np.diff(both, axis=0).T))]
+    at = np.linspace(0, d[-1], 190)
+    return np.stack([np.interp(at, d, both[:, i]) for i in (0, 1)], 1)
+
+
+def broadcast():
+    """Pult: an octopus on black dough. It has eight arms, and every one of them holds something."""
+    b = base(Board(97), crust=INK, sauce='#ecd9b0', cheese=('#fffaf0', '#f5dfae'), cover=0.80, toast=0.75, oil=0.4)
+    for i in range(8):
+        a = TAU * i / 8
+        for k in (-1, 1):
+            b.lay(s.arugula(b.rng, b.rng.uniform(0.21, 0.27)), 0.62 * math.cos(a + 0.10 * k), 0.62 * math.sin(a + 0.10 * k), a - math.pi / 2 - 0.55 * k + b.rng.uniform(-0.2, 0.2), limp=0.7, tip=0.04)
+    for i in range(4):
+        a = TAU * (i + 0.5) / 4
+        b.lay(s.shrimp(b.rng, 0.086), 0.685 * math.cos(a), 0.685 * math.sin(a), a + 1.2, limp=0, sink=0.0)
+    q = 0.560
+    held = ((lambda: s.tomato(b.rng, 0.086), 0), (lambda: s.lemon(b.rng, 0.086), 0), (lambda: s.mussel(b.rng, 0.205), 0.5), (lambda: s.olive(b.rng, 0.062), 0))
+    for i, (make, turn) in enumerate(held):
+        for right in (1, -1):
+            a = math.pi / 2 - right * TAU * (i + 0.5) / 8
+            b.lay(make(), q * math.cos(a), q * math.sin(a), right * turn, limp=0.1, sink=0.002)
+    for i in range(4):
+        for right in (1, -1):
+            a, side = math.pi / 2 - right * TAU * (i + 0.5) / 8, right * (-1 if i < 2 else 1)
+            b.lay(s.tentacle(b.rng, grip(a, side, q), 0.060, side=-side), 0, 0, 0, limp=0.8, sink=0.004)
+    b.lay(s.mantle(b.rng, 0.176), 0, 0.01, 0, limp=0, sink=-0.030)
+    drops(b, 22)
+    return b.sheets
+
+
+ALL = {'house': house, 'fit-fresh': fresh, 'jpass': vault, 'lefiria': forest, 'mobile-jarvis': signal, 'tourricon': mountain, 'kyrgyzreos': plan, 'the-path': star, 'pult': broadcast}

@@ -31,7 +31,7 @@ spec = importlib.util.spec_from_file_location('hall_bake', os.path.join(HERE, '.
 hall = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(hall)
 
-ALL = ('tourricon', 'fit_fresh', 'mobile_jarvis', 'jpass', 'lefiria')
+ALL = ('tourricon', 'fit_fresh', 'mobile_jarvis', 'jpass', 'lefiria', 'kyrgyzreos', 'the_path', 'pult')
 # how far the land's own picture goes out from the middle
 REACH = 0.88
 SIZE = 1024

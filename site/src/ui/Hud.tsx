@@ -1,8 +1,8 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type MouseEvent } from 'react';
 import { useStore } from '../state/store';
 import { cvFile, person, zones } from '../content';
 import { toggleMute } from '../audio/sound';
-import { typing } from '../lib/typing';
+import { notOurs } from '../experience/park';
 import { Crt } from './panels/Crt';
 import { TimeUi } from './TimeUi';
 import { CONTENT } from './panels/ZonePanels';
@@ -18,6 +18,12 @@ import { stepBack } from '../scene/seat/head';
 
 /** A phone's bottom menu has room for one word a zone. */
 const SHORT: Record<string, string> = { reactor: 'Oven', chef: 'Chef', datalab: 'Lab' };
+
+/** A button that was pressed with the mouse would keep the focus, and with it the next Enter, which is meant for the place one has walked up to. */
+const letGo = (e: MouseEvent) => {
+  const b = (e.target as Element).closest('button');
+  if (b && e.detail && b === document.activeElement && !b.closest('.tour')) b.blur();
+};
 
 /** Everything on top of the canvas: name card, nav, back, sound, toast, the landing glitch, and on a phone its own bar and panel. */
 export function Hud() {
@@ -46,7 +52,7 @@ export function Hud() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key.toLowerCase() === 'm' && !e.metaKey && !e.ctrlKey && !typing(e.target)) toggleMute();
+      if (e.key.toLowerCase() === 'm' && !e.metaKey && !e.ctrlKey && !notOurs(e)) toggleMute();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -57,7 +63,7 @@ export function Hud() {
   const title = zone ? zones.find((z) => z.id === zone)!.label : '';
 
   return (
-    <div className={`hud ${inScene ? 'show' : ''} ${mobile && zone ? 'sheet-open' : ''} ${walk && !zone ? 'walking' : ''} ${playing && !zone ? 'playing' : ''} ${driving && !zone ? 'driving' : ''} ${seat ? 'seated' : ''} ${tour ? 'touring' : ''} ${mobile ? 'phone' : ''}`}>
+    <div className={`hud ${inScene ? 'show' : ''} ${mobile && zone ? 'sheet-open' : ''} ${walk && !zone ? 'walking' : ''} ${playing && !zone ? 'playing' : ''} ${driving && !zone ? 'driving' : ''} ${seat ? 'seated' : ''} ${tour ? 'touring' : ''} ${mobile ? 'phone' : ''}`} onClick={letGo}>
       <a className="skip" href="/cv">Skip to plain CV →</a>
       <a className="skip quick" href="/table">Quick view →</a>
       {/* first in the page, so every panel that opens lies over it */}

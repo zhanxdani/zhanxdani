@@ -13,6 +13,7 @@ import { quit } from '../game/delivery';
 import { leaveCar } from '../scene/drive/drive';
 import { ahead, stepBack } from '../scene/seat/head';
 import { readShift, setShift } from '../scene/shift';
+import { usePark } from './park';
 
 /**
  * Owns the camera: the intro flight after the lever is pulled, the GSAP flights
@@ -132,7 +133,7 @@ export function CameraRig() {
   // Escape = back: the loyalty card first, then from a thing to the room and up from the chair, out of a zone, a delivery shift, the car, and walk mode
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== 'Escape') return;
+      if (e.key !== 'Escape' || usePark.getState().parked) return;
       const s = useStore.getState();
       if (s.cardOpen || s.zone || (!s.admin && (s.game.status !== 'idle' || s.driving || s.walk))) play('tap');
       if (s.cardOpen) s.set({ cardOpen: false });

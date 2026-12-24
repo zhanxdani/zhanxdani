@@ -7,7 +7,8 @@ import { enterCar, honk, leaveCar } from '../scene/drive/drive';
 import { petCat } from '../easter/Cat';
 import { PLACES } from '../scene/seat/places';
 import { DriveUi } from './DriveUi';
-import { typing } from '../lib/typing';
+import { pressing } from '../lib/typing';
+import { notOurs } from '../experience/park';
 import { TOUCH } from '../lib/capability';
 
 const MOVE = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'ShiftLeft', 'ShiftRight']);
@@ -66,8 +67,9 @@ export function WalkUi() {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const s = useStore.getState();
-      if (s.admin || s.phase !== 'scene' || e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
-      if (s.cardOpen) return;
+      if (s.admin || s.phase !== 'scene' || e.metaKey || e.ctrlKey || e.altKey || notOurs(e)) return;
+      // (a button that has the focus is pressed by the browser)
+      if (s.cardOpen || (/^(Space|Enter)$/.test(e.code) && pressing(e.target))) return;
       if (e.code === 'KeyG' && !e.repeat) { play('tap'); s.set({ walk: !s.walk }); return; }
       if (!s.walk || s.zone) return;
       if (MOVE.has(e.code)) { input.keys.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); }

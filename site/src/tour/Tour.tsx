@@ -1,8 +1,8 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { play } from '../audio/sound';
 import { tourText } from '../content';
-import { usePark } from '../experience/park';
-import { pressing, typing } from '../lib/typing';
+import { notOurs, usePark } from '../experience/park';
+import { pressing } from '../lib/typing';
 import { day } from '../scene/daylight';
 import { useStore } from '../state/store';
 import { Card } from './Cards';
@@ -115,7 +115,7 @@ function Ride() {
 
     // all keys are the tour's while it is on: the ones that lead on, and the rest so that nothing else happens
     const onKey = (e: KeyboardEvent) => {
-      if (usePark.getState().parked || e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
+      if (e.metaKey || e.ctrlKey || e.altKey || notOurs(e)) return;
       if (e.key === 'Tab' && !e.shiftKey && e.target === el) {
         // the cards stand one behind the other: from the tour itself Tab would lead to the first of them, and not to the one in front
         e.preventDefault();

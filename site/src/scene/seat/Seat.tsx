@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { typing } from '../../lib/typing';
+import { notOurs } from '../../experience/park';
 import { useStore } from '../../state/store';
 import { DRAG, Hoverable } from '../common';
 import { Touch } from '../hall/Touch';
@@ -65,7 +65,7 @@ function useHands(on: boolean, inHand?: Thing['hand']) {
     };
     const key = (e: KeyboardEvent) => {
       if (e.type === 'keyup') held.delete(e.code);
-      else if (!(e.code in KEYS) || e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
+      else if (!(e.code in KEYS) || e.metaKey || e.ctrlKey || e.altKey || notOurs(e)) return;
       else { held.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); }
       head.keys.x = head.keys.y = 0;
       for (const k of held) { head.keys.x += KEYS[k][0]; head.keys.y += KEYS[k][1]; }

@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { play } from '../../audio/sound';
 import { nextRecord } from '../../audio/jukebox';
 import { useStore } from '../../state/store';
-import { typing } from '../../lib/typing';
+import { notOurs } from '../../experience/park';
 
 /** Puts the next record on, and says which. */
 export function changeRecord() {
@@ -17,7 +17,7 @@ export function useRecordKey() {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const s = useStore.getState();
-      if (e.code !== 'KeyJ' || e.repeat || e.metaKey || e.ctrlKey || e.altKey || typing(e.target) || s.admin || s.phase !== 'scene') return;
+      if (e.code !== 'KeyJ' || e.repeat || e.metaKey || e.ctrlKey || e.altKey || notOurs(e) || s.admin || s.phase !== 'scene') return;
       changeRecord();
     };
     window.addEventListener('keydown', down);

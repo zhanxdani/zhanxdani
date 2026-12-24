@@ -1,4 +1,5 @@
 import { create } from 'zustand';
+import { typing } from '../lib/typing';
 import { useStore } from '../state/store';
 
 /**
@@ -16,3 +17,6 @@ export const useSeen = () => {
   const parked = usePark((s) => s.parked), dark = useStore((s) => s.phase === 'loading' || s.phase === 'ready');
   return !parked && !dark;
 };
+
+/** Whether a key is not for the diner: it is typed into something, or pressed on the table while the diner waits behind that. */
+export const notOurs = (e: KeyboardEvent) => usePark.getState().parked || typing(e.target);

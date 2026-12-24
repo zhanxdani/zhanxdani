@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useStore } from '../state/store';
 import { sceneText, person } from '../content';
 import { play } from '../audio/sound';
+import { notOurs } from '../experience/park';
 
 const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
 
@@ -11,7 +12,7 @@ export function useEasterEggs() {
     let k = 0;
     let typed = '';
     const onKey = (e: KeyboardEvent) => {
-      if ((e.target as HTMLElement)?.tagName === 'INPUT') return;
+      if (notOurs(e)) return;
       const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
       k = key === KONAMI[k] ? k + 1 : key === KONAMI[0] ? 1 : 0;
       if (k === KONAMI.length) { k = 0; overload(); }

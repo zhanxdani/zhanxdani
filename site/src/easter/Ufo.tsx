@@ -8,7 +8,7 @@ import { stamp } from '../loyalty/card';
 import { car } from '../scene/drive/drive';
 import { poolTexture } from '../scene/fx';
 import { floorY } from '../scene/walk/walk';
-import { typing } from '../lib/typing';
+import { notOurs } from '../experience/park';
 
 /** Seconds into the visit: -1 when nobody is calling. */
 const visit = { t: -1 };
@@ -47,7 +47,7 @@ export function Ufo() {
     const on = () => summonUfo();
     let typed = '';
     const key = (e: KeyboardEvent) => {
-      if (e.key.length !== 1 || typing(e.target)) return;
+      if (e.key.length !== 1 || notOurs(e)) return;
       typed = (typed + e.key.toLowerCase()).slice(-3);
       if (typed === 'ufo') { typed = ''; summonUfo(); }
     };

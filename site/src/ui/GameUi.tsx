@@ -2,7 +2,8 @@ import { useEffect, useRef } from 'react';
 import { useStore } from '../state/store';
 import { FACTS, quit, rank, run, start, target } from '../game/delivery';
 import { walker } from '../scene/walk/walk';
-import { typing } from '../lib/typing';
+import { pressing } from '../lib/typing';
+import { notOurs } from '../experience/park';
 import { TOUCH } from '../lib/capability';
 
 /**
@@ -49,8 +50,9 @@ export function GameUi() {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const s = useStore.getState();
-      if (s.admin || s.phase !== 'scene' || s.zone || e.repeat || e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
-      if (s.game.status === 'over' && e.code === 'Enter') start();
+      if (s.admin || s.phase !== 'scene' || s.zone || e.repeat || e.metaKey || e.ctrlKey || e.altKey || notOurs(e)) return;
+      // (a button that has the focus is pressed by the browser)
+      if (s.game.status === 'over' && e.code === 'Enter' && !pressing(e.target)) start();
       else if (s.game.status === 'idle' && s.walk && s.game.atPickup && (e.code === 'KeyE' || e.code === 'Enter')) start();
     };
     window.addEventListener('keydown', down);

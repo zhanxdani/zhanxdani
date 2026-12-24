@@ -23,10 +23,11 @@ export function enter() {
   wasOn = false;
 }
 
-/** Back to the table: the diner goes quiet, and remembers whether it was playing. */
+/** Back to the table: the diner goes quiet, and remembers that it was playing. (Whoever takes a link there is seen leaving twice.) */
 export function leave() {
-  wasOn = useStore.getState().soundOn;
-  if (wasOn) setMuted(true);
+  if (!useStore.getState().soundOn) return;
+  wasOn = true;
+  setMuted(true);
 }
 
 /** Calls back once the lever could be pulled; returns how to stop listening. */

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { cvFile, person } from '../content';
+import { notOurs } from '../experience/park';
 import { PHASES, useDay } from '../scene/daylight';
 import { stepBack } from '../scene/seat/head';
 import { PLACES } from '../scene/seat/places';
@@ -35,7 +36,7 @@ export function PhoneBar() {
   const free = !zone && !tour && game === 'idle', shown = scene && open && free;
   useEffect(() => {
     if (!shown) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); } };
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !notOurs(e)) { e.stopPropagation(); setOpen(false); } };
     window.addEventListener('keydown', onKey, { capture: true });
     return () => window.removeEventListener('keydown', onKey, { capture: true });
   }, [shown]);

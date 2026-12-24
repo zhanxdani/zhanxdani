@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { blank, conform } from '../content-overrides';
+import { numbers } from '../lib/numbers';
 import { FIELDS, IMAGES, LONG } from './labels';
 
 type Shapes = Record<string, unknown>;
@@ -42,7 +43,7 @@ function ImageField({ k, value, onChange }: { k: string; value: string; onChange
 /** A list of numbers typed as text: parsed when the box loses focus, so half-typed input is left alone. */
 function NumberList({ value, onChange }: { value: number[]; onChange: (v: number[]) => void }) {
   const [text, setText] = useState(value.join(', '));
-  return <input value={text} onChange={(e) => setText(e.target.value)} onBlur={() => { const v = text.split(/[\s,;]+/).map(Number).filter((n) => Number.isFinite(n)); onChange(v); setText(v.join(', ')); }} />;
+  return <input value={text} onChange={(e) => setText(e.target.value)} onBlur={() => { const v = numbers(text); onChange(v); setText(v.join(', ')); }} />;
 }
 
 const titleOf = (item: Record<string, unknown>, i: number) => String(item.name || item.title || item.company || item.school || item.label || `№ ${i + 1}`);

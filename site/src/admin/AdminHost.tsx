@@ -24,7 +24,7 @@ export function AdminHost() {
     <>
       {!open && (source === 'draft' || source === 'awaiting-deploy') && (
         <div className="draft-bar" role="status">
-          <span>{source === 'draft' ? 'ЧЕРНОВИК · виден только вам' : 'ОПУБЛИКОВАНО · хостинг ещё собирает сайт'}</span>
+          <span>{source === 'draft' ? 'Черновик: его видите только вы' : 'Опубликовано, хостинг ещё собирает сайт'}</span>
           <button type="button" onClick={() => useStore.getState().set({ admin: true })}>Консоль</button>
           {source === 'draft' && <button type="button" onClick={() => { clearDraft(); window.location.reload(); }}>Сбросить</button>}
         </div>

@@ -282,7 +282,7 @@ export default function Table({ active = true, diner = 'none', onDiner }: Props)
         {note && (
           <div className="tb-toast" onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
             <i aria-hidden />
-            <p><b>{tableText.ready}</b> {tableText.readyText}</p>
+            <p><b>{tableText.ready}</b> <span>{tableText.readyText}</span></p>
             <button type="button" className="tb-toast-go" onClick={enter}>Step inside</button>
             <button type="button" className="tb-toast-shut" onClick={() => { setNote(false); setHeld(false); }} aria-label="Close">×</button>
           </div>

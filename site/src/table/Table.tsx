@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
-import { Link } from 'react-router-dom';
 import { person, products, tableText } from '../content';
 import type { DinerState } from '../lib/wait';
 import { TOUCH } from '../lib/capability';
@@ -138,6 +137,8 @@ export default function Table({ active = true, diner = 'none', onDiner }: Props)
     const id = at === 'box' ? products[0].id : at;
     return id === 'boxes' || frames.some((f) => f.id === id) ? [{ id, say }] : [];
   }), [frames]);
+  // the last stop can go while one is there: it is the way into a 3D that did not come after all
+  if (stop !== null && !stops[stop]) setStop(null);
   useEffect(() => {
     if (stop === null) return;
     const s = stops[stop], shut = products.some((p) => p.id === s.id) && !useDesk.getState().open.includes(s.id);
@@ -194,8 +195,8 @@ export default function Table({ active = true, diner = 'none', onDiner }: Props)
   useEffect(() => useDesk.subscribe((s) => { if (s.open.length) setOpened(true); }), []);
   const cursor = useMemo<Say | null>(() => {
     const at = (id: string, text: string, dx: number, dy: number): Say | null => { const f = frames.find((v) => v.id === id); return f ? { x: f.x + f.w * dx, y: f.y + f.h * dy, text } : null; };
-    if (stop !== null) {
-      const s = stops[stop];
+    const s = stop === null ? undefined : stops[stop];
+    if (s) {
       // on a phone the words stand below the sheet, which fills the screen
       return s.id === 'boxes' ? { ...aside, text: s.say } : at(s.id, s.say, 0.82, products.some((p) => p.id === s.id) ? 0.8 : phone ? 0.97 : 0.9);
     }
@@ -266,11 +267,14 @@ export default function Table({ active = true, diner = 'none', onDiner }: Props)
         <img src="/art/emblem.webp" alt="" width="30" height="30" />
         <p className="tb-file"><b>{person.nickname}&apos;s Pizza</b> <span>The table</span></p>
         <span className="tb-spacer" />
-        <button type="button" className="tb-follow" aria-pressed={stop !== null} onClick={() => setStop(stop === null ? 0 : null)}>
-          <i aria-hidden>{person.nickname.charAt(0)}</i>
-          <span>{stop === null ? `Follow ${person.nickname}` : 'Stop following'}</span>
-        </button>
-        <Link to="/cv" aria-label="Plain CV"><span>Plain </span>CV</Link>
+        {stops.length > 0 && (
+          <button type="button" className="tb-follow" aria-pressed={stop !== null} onClick={() => setStop(stop === null ? 0 : null)}>
+            <i aria-hidden>{person.nickname.charAt(0)}</i>
+            <span>{stop === null ? `Follow ${person.nickname}` : 'Stop following'}</span>
+          </button>
+        )}
+        {/* a page of its own: the diner that is kept warm behind this one would not outlive a change of route */}
+        <a href="/cv" aria-label="Plain CV"><span>Plain </span>CV</a>
         {has3D && <Sign state={diner} onEnter={enter} />}
       </header>
 

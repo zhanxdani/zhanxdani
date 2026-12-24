@@ -56,7 +56,7 @@ export function frames(path: Path, look: (p: number, just: boolean) => string, m
   for (let i = 1; i < path.length; i++) {
     const [t0, p0] = path[i - 1], [t1, p1] = path[i];
     for (const p of [...more(p0, p1), p1]) {
-      const offset = Math.min(1, (t0 + ((p - p0) / (p1 - p0)) * (t1 - t0)) / all);
+      const offset = Math.min(1, (t0 + (p1 === p0 ? 1 : (p - p0) / (p1 - p0)) * (t1 - t0)) / all);
       // a drum that comes round to nought starts again at its top: once just before, and once there
       const before = look(p, true), there = look(p, false);
       keys.push({ transform: before, offset });

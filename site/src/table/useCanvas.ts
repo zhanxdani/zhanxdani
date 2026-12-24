@@ -162,9 +162,9 @@ export function useCanvas({ onView, onHand }: { onView: (v: View, size: Size) =>
       pts.delete(e.pointerId);
       if (pts.size === 0) vp.classList.remove('grabbing');
     };
-    // a drag that ends over a button is not a press of that button
+    // a drag that ends over a button is not a press of that button (one that comes from a key is)
     const click = (e: MouseEvent) => {
-      if (dragged.current) { e.preventDefault(); e.stopPropagation(); dragged.current = false; }
+      if (dragged.current && e.detail) { e.preventDefault(); e.stopPropagation(); dragged.current = false; }
     };
     const wheel = (e: WheelEvent) => {
       e.preventDefault();

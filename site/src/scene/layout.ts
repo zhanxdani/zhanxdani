@@ -51,11 +51,13 @@ export const Z = {
 
 /** The menu stand as it was modelled (scripts/hall/kiosk.py): how far its bays are apart. There is one to every pizza, and half a metre more at either end. */
 export const BAY = 0.72;
+/** How far the row of pizzas reaches to either side of the middle of the stand. */
+export const ROW = (products.length * BAY) / 2;
 /** How much longer it is than with five of them, for which its views were made: from that much farther off it is seen as well. */
-const LONGER = Math.max(1, (products.length * BAY + 0.9) / (5 * BAY + 0.9));
+const LONGER = Math.max(1, products.length / 5);
 /** Steps back from what is looked at until the whole length of the stand is in the picture again. */
 export const alongStand = ({ eye, look, need, ...more }: View): View => ({
-  ...more, look, need: [need[0], need[1] / LONGER],
+  ...more, look, need: [need[0], need[1] / LONGER], row: ROW,
   eye: [look[0] + (eye[0] - look[0]) * LONGER, look[1] + (eye[1] - look[1]) * LONGER, look[2] + (eye[2] - look[2]) * LONGER],
 });
 
@@ -66,7 +68,8 @@ export const alongStand = ({ eye, look, need, ...more }: View): View => ({
 export const CAMS: Record<ZoneId, CamPreset> = {
   menu: {
     wide: alongStand({ eye: [Z.menu.x - 0.2, 2.4, 8.2], look: [Z.menu.x, 1.42, 3.5], need: [1.12, 0.8] }),
-    tall: { eye: [Z.menu.x, 2.7, 10.6], look: [Z.menu.x, 1.45, 3.5], need: [0.5, 0.4] },
+    // a little from the left: that keeps the lamp on its pole out of the picture
+    tall: { eye: [Z.menu.x - 0.8, 2.8, 11.2], look: [Z.menu.x, 1.45, 3.5], need: [0.5, 0.4], row: ROW },
     minDist: 2.5, maxDist: 7, minPolar: d2r(45), maxPolar: d2r(85), minAzimuth: -d2r(45), maxAzimuth: d2r(45),
   },
   reactor: {

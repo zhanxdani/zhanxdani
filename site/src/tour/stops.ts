@@ -1,5 +1,5 @@
 import type { ZoneId } from '../content';
-import { Z, alongStand } from '../scene/layout';
+import { ROW, Z, alongStand } from '../scene/layout';
 import { bayX, flagship } from '../scene/seat/counter';
 import type { View as Seen } from '../scene/view';
 
@@ -44,7 +44,8 @@ export const STOPS: Stop[] = [
   {
     id: 'stand', hour: 0.1, zone: 'menu', side: 'left',
     wide: alongStand({ eye: [Z.menu.x - 0.5, 2.15, 7], look: [Z.menu.x, 1.42, 3.5], need: [1.25, 0.8] }),
-    tall: { eye: [Z.menu.x, 2.5, 9.4], look: [Z.menu.x, 1.5, 3.5], need: [0.5, 0.5] },
+    // from the left: straight ahead the lamp on its pole would stand before the last of them
+    tall: { eye: [Z.menu.x - 1.2, 2.7, 10.6], look: [Z.menu.x, 1.5, 3.5], need: [0.5, 0.5], row: ROW },
   },
   {
     id: 'world', hour: 0.16, zone: 'menu', side: 'right',

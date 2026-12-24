@@ -434,8 +434,8 @@ sky, the sand, the billboard and every canvas with lettering. The diner's own co
 of its light, stay compressed there (KTX2), a quarter of the size or less. If phones struggle, the sheet
 with the posters and pizzas (`front/kiosk.ts`) and the sky are the first to make smaller.
 
-The artwork in `public/art` is WebP, about 2.4 MB in total; the material sheets
-make up about 0.25 MB of it. Relief comes from `bumpMap` reusing each sheet's own colour image,
+The artwork in `public/art` is WebP, about 3.8 MB in all with the screenshots and the small copies; the
+material sheets make up about 0.25 MB of it. Relief comes from `bumpMap` reusing each sheet's own colour image,
 so it costs no extra download. Reflections use one small painted panorama (`mat/env.webp`) as the
 scene environment, and its strength follows the power-on sequence.
 three.js and the scene are code-split: `/cv` never downloads them, and neither does the table

@@ -3,6 +3,7 @@ import { products } from '../content';
 import { saving } from '../lib/capability';
 import { day, useDay } from '../scene/daylight';
 import { counter, flagship, holding, story } from '../scene/seat/counter';
+import { LENS } from '../scene/seat/head';
 import { readShift, setShift, type Shift } from '../scene/shift';
 import { fit, type Room } from '../scene/view';
 import { useStore } from '../state/store';
@@ -69,8 +70,8 @@ let ways: THREE.Curve<THREE.Vector3>[] = [], legs = STOPS.slice(1).map(() => 1),
 function lay(aspect: number, tall: boolean) {
   STOPS.forEach((s, i) => {
     const view = tall ? s.tall : s.wide, p = poses[i];
-    fit(view, tour.room[i], aspect, p.eye, p.shift);
-    p.far = p.eye.distanceTo(dir.set(...view.look));
+    fit(view, tour.room[i], aspect, tall ? LENS.tall : LENS.wide, p.eye, dir, p.shift);
+    p.far = p.eye.distanceTo(dir);
     dir.subVectors(p.eye, dir);
     p.yaw = Math.atan2(dir.x, dir.z);
     p.pitch = -Math.asin(dir.y / p.far);

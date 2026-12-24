@@ -51,6 +51,13 @@ export const count = (stamps: string[], of: Stamp[]) => of.filter((s) => stamps.
 export const cardFull = (stamps: string[]) => count(stamps, STAMPS) === STAMPS.length;
 export const goldEarned = (stamps: string[]) => count(stamps, SECRETS) >= SECRETS_FOR_GOLD;
 
+/** The full card comes up by itself, but not over a running shift, nor over what that came to. */
+function present() {
+  const { game, set } = useStore.getState();
+  if (game.status === 'idle') { set({ cardOpen: true }); return; }
+  const off = useStore.subscribe((s) => { if (s.game.status === 'idle') { off(); set({ cardOpen: true }); } });
+}
+
 /** Puts a stamp on the card, once, and says so. */
 export function stamp(id: string) {
   const s = useStore.getState();
@@ -62,7 +69,7 @@ export function stamp(id: string) {
   save();
   if (cardFull(stamps) && !secret) {
     s.toast$('Loyalty card full: your coupon is ready', 6000, 'star');
-    window.setTimeout(() => useStore.getState().set({ cardOpen: true }), 1400);
+    window.setTimeout(present, 1400);
   } else if (earnedGold) s.toast$(`${secret!.label}. That makes ${SECRETS_FOR_GOLD} secrets: the car is gold now`, 6000, secret!.sign);
   else if (secret) s.toast$(`Secret ${count(stamps, SECRETS)} of ${SECRETS.length}: ${secret.label}`, 4200, secret.sign);
   else s.toast$(`Stamp ${count(stamps, STAMPS)} of ${STAMPS.length}: ${STAMPS.find((x) => x.id === id)!.label}`, 3200, 'card');

@@ -52,7 +52,7 @@ export function GameUi() {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const s = useStore.getState();
-      if (s.admin || s.phase !== 'scene' || s.zone || e.repeat || e.metaKey || e.ctrlKey || e.altKey || notOurs(e)) return;
+      if (s.admin || s.phase !== 'scene' || s.zone || s.cardOpen || e.repeat || e.metaKey || e.ctrlKey || e.altKey || notOurs(e)) return;
       // (a button that has the focus is pressed by the browser)
       if (s.game.status === 'over' && e.code === 'Enter' && !pressing(e.target)) start();
       else if (s.game.status === 'idle' && s.walk && s.game.atPickup && (e.code === 'KeyE' || e.code === 'Enter')) start();

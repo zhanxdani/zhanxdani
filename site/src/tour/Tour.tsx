@@ -8,7 +8,7 @@ import { useStore } from '../state/store';
 import { Card } from './Cards';
 import { makeScroll, within, type Scroll } from './scroll';
 import { STOPS } from './stops';
-import { JOURNEY, MINUTE, begin, leave, shown, tour, upright } from './tour';
+import { MINUTE, begin, journey, leave, shown, tour, upright } from './tour';
 import './tour.css';
 
 const LAST = STOPS.length - 1;
@@ -153,13 +153,13 @@ function Ride() {
   useEffect(() => {
     if (!playing) return;
     const words = [...stage.current!.querySelectorAll<HTMLElement>('.tour-card')].map((c) => 12 + c.innerText.trim().split(/\s+/).length);
-    const each = (MINUTE - LAST * JOURNEY) / words.reduce((a, b) => a + b);
+    const each = (MINUTE - STOPS.slice(1).reduce((sum, _, i) => sum + journey(i + 1), 0)) / words.reduce((a, b) => a + b);
     let timer = 0;
     const next = () => {
       const i = scroll.current!.aim() + 1;
       if (i > LAST) { setPlaying(false); return; }
-      scroll.current!.glide(i, JOURNEY * 1000);
-      timer = window.setTimeout(next, (JOURNEY + words[i] * each) * 1000);
+      scroll.current!.go(i);
+      timer = window.setTimeout(next, (journey(i) + words[i] * each) * 1000);
     };
     if (scroll.current!.aim() === LAST) tour.go(0);
     timer = window.setTimeout(next, words[scroll.current!.aim()] * each * 1000);

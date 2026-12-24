@@ -286,6 +286,8 @@ GSAP (camera flights) · Web Audio (sound) · lil-gui (`#debug`) · zustand · r
   through the diner in nine stops, from the sign to the car, with a paper about the résumé at each; the sun goes down on the way.
   One turn of the wheel, one flick of the finger or one press of an arrow key leads one stop on. The red car on the road at the
   foot of the screen shows how far it is, and can be driven by hand; the ▶ button lets the tour go by itself, in sixty seconds.
+  The camera moves like one on a trolley: it gets going, keeps to its speed and comes to rest, faster on a long way than on a
+  short one, but never so fast that it makes one dizzy (`HASTE`, `SPIN`, `RAMP`, `BRAKE` in `tour.ts`).
   A paper whose text in `content.ts` is too long for the screen is set in smaller letters.
   Every paper has a way into the place it is about, and "Go on with the tour" leads back to where one left. `Esc` leaves it,
   `?tour` opens the scene with it.

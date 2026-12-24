@@ -50,8 +50,8 @@ function hours(timeZone?: string) {
   try { return new Date().toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit', timeZone }); } catch { return ''; }
 }
 function clock(): Note {
-  const here = hours(), there = hours(person.timeZone), city = person.location.split(',')[0];
-  return { title: here, text: !there || there === here ? `The same time as in ${city}, where I am.` : `Your time. In ${city}, where I am, it is ${there}.` };
+  const here = hours(), there = person.timeZone ? hours(person.timeZone) : '', city = person.location.split(',')[0];
+  return { title: here, text: !there ? 'Your time.' : there === here ? `The same time as in ${city}, where I am.` : `Your time. In ${city}, where I am, it is ${there}.` };
 }
 
 /** Everything on and around the bench that can be pressed from the chair, from the left to the right. */

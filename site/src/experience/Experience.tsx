@@ -57,6 +57,21 @@ function Effects({ msaa }: { msaa: number }) {
 /** `?hq` pins the picture at its best: for screenshots, and for anyone who would rather have pixels than frames. */
 const pinned = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('hq');
 
+/**
+ * The scene's own time. Whenever the canvas starts or stops drawing by itself, which it does on every way between the table
+ * and the diner, its clock begins at nought again; whatever remembers when something was would have to wait for that to come
+ * round once more. So the time goes on from where it was.
+ */
+function Time() {
+  const last = useRef(0);
+  // (before all others, who read it)
+  useFrame(({ clock }) => {
+    if (clock.elapsedTime < last.current) clock.elapsedTime += last.current;
+    last.current = clock.elapsedTime;
+  }, -1000);
+  return null;
+}
+
 export function Experience() {
   const mobile = useStore((s) => s.mobile);
   // Quality follows the frame rate, one rung at a time: see ./quality and ./Pace. A preset on
@@ -91,6 +106,7 @@ export function Experience() {
         gl.debug.checkShaderErrors = import.meta.env.DEV;
       }}
     >
+      <Time />
       {adapt && <Pace key={gfx} top={rungs.length - 1} start={start} onRung={(r) => setAt({ gfx, rung: r })} />}
       <Suspense fallback={null}>
         <Guide />

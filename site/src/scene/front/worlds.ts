@@ -139,6 +139,18 @@ function makeStage(id: string, own: ReturnType<typeof paint>['own']): Stage {
   };
 }
 
+/** Milliseconds until what did not come may be asked for once more. */
+const AGAIN = 8000;
+/** Fetches a thing the first time it is wanted. One that got lost is not kept. */
+function once<T>(kept: Map<string, Promise<T>>, name: string, get: () => Promise<T>) {
+  let it = kept.get(name);
+  if (!it) {
+    kept.set(name, it = get());
+    it.catch(() => kept.delete(name));
+  }
+  return it;
+}
+
 export function makeWorlds(gl: THREE.WebGLRenderer) {
   const blank = new THREE.DataTexture(new Uint8Array([128, 128, 128, 255]), 1, 1);
   blank.needsUpdate = true;
@@ -168,24 +180,20 @@ export function makeWorlds(gl: THREE.WebGLRenderer) {
 
   const picture = (id: string, kind: 'day' | 'night') => {
     const name = `${id}-${kind}`;
-    if (!pictures.has(name)) pictures.set(name, fetchParts(gl, '/world/', ({ ktx }) => ktx(name)).then((t) => { gl.initTexture(t); return t; }));
-    return pictures.get(name)!;
+    return once(pictures, name, () => fetchParts(gl, '/world/', ({ ktx }) => ktx(name)).then((t) => { gl.initTexture(t); return t; }));
   };
-  const shape = (id: string) => {
-    if (!shapes.has(id)) shapes.set(id, fetchParts(gl, '/world/', ({ model }) => model(id)).then(({ scene }) => {
-      scene.updateMatrixWorld(true);
-      const m = scene.getObjectByProperty('isMesh', true as never) as THREE.Mesh, g = m.geometry;
-      for (const name of ['root', 'move']) { g.setAttribute(name, g.getAttribute(`_${name}`)); g.deleteAttribute(`_${name}`); }
-      return { geometry: g, lies: m.matrixWorld.clone() };
-    }));
-    return shapes.get(id)!;
-  };
+  const shape = (id: string) => once(shapes, id, () => fetchParts(gl, '/world/', ({ model }) => model(id)).then(({ scene }) => {
+    scene.updateMatrixWorld(true);
+    const m = scene.getObjectByProperty('isMesh', true as never) as THREE.Mesh, g = m.geometry;
+    for (const name of ['root', 'move']) { g.setAttribute(name, g.getAttribute(`_${name}`)); g.deleteAttribute(`_${name}`); }
+    return { geometry: g, lies: m.matrixWorld.clone() };
+  }));
 
   /** Hangs one of its two pictures in a world. Until the other has come too, this one does for both. */
   const hang = async (w: World, kind: 'day' | 'night') => {
     if (w.asked.has(kind)) return;
     w.asked.add(kind);
-    const t = await picture(w.id, kind), { material } = w;
+    const t = await picture(w.id, kind).catch((lost) => { window.setTimeout(() => w.asked.delete(kind), AGAIN); throw lost; }), { material } = w;
     if (kind === 'day') material.map = t; else material.own.tNight.value = t;
     if (material.map === blank) material.map = t;
     if (material.own.tNight.value === blank) material.own.tNight.value = t;
@@ -203,7 +211,11 @@ export function makeWorlds(gl: THREE.WebGLRenderer) {
         w.mesh.geometry = made.geometry;
         w.material.own.uLies.value = made.lies;
         counter.worlds[i] = 'here';
-      }).catch(() => { counter.worlds[i] = 'none'; rewrite(); });
+      }).catch(() => {
+        counter.worlds[i] = 'none';
+        rewrite();
+        window.setTimeout(() => { counter.worlds[i] = 'far'; rewrite(); }, AGAIN);
+      });
     },
     /** Shows as much of a world as has come up by now, inside the pizza that lies like this. `lit` is how much light comes up between its slices. Says where smoke rises in it, if it does. */
     show(i: number, pose: THREE.Matrix4, grown: number, lit: number, dt: number, still: boolean): THREE.Vector3 | null {

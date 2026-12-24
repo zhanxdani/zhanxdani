@@ -128,9 +128,10 @@ function classified() {
 }
 
 /** What a world has to tell about its product: as much of this as there is, and no more than a visitor stays for. */
-export const story = (p: Product) => [
-  ['what it is', p.blurb], ['what I am proud of', p.proud], ...(p.highlights ?? []).map((text) => ['what else', text]), ['what I did', p.role], ['made with', p.stack.join(', ')],
-].filter(([, text]) => real(text)).slice(0, 5);
+export const story = (p: Product) => {
+  const all = [['what it is', p.blurb], ['what I am proud of', p.proud], ...(p.highlights ?? []).map((text) => ['what else', text]), ['what I did', p.role], ['made with', p.stack.join(', ')]].filter(([, text]) => real(text));
+  return all.length ? all.slice(0, 5) : [['what it is', p.name]];
+};
 
 /** Leads on to the next thing a world has to tell; after the last it begins again. */
 function on(p: Product) {

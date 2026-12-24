@@ -35,7 +35,7 @@ export function Balls() {
     desk.balls.forEach((b, i) => {
       // out of the hand, which is down on the right
       if (Number.isNaN(b.from.x)) b.from.set(0.2, -0.22, -0.35).applyMatrix4(camera.matrixWorld);
-      const t = (performance.now() - b.at) / 1000 / FLIGHT, a = i * 2.4 + b.at;
+      const t = (performance.now() - b.at) / 1000 / FLIGHT, a = b.at;
       rim.copy(mouth);
       if (!b.hit) { rim.x -= BASKET.r + 0.03; rim.z += 0.05; }
       if (t < 1) {
@@ -44,7 +44,7 @@ export function Balls() {
       } else {
         // in: down to the others. Missed: off the rim, one hop, and still
         const k = Math.min(1, (t - 1) / (b.hit ? 0.25 : 0.55));
-        floor.set(mouth.x + Math.cos(a) * 0.055, 0.14 + (i % 3) * 0.035, mouth.z + Math.sin(a) * 0.055);
+        floor.set(mouth.x + Math.cos(a) * 0.055, 0.14 + (Math.floor(b.at) % 3) * 0.035, mouth.z + Math.sin(a) * 0.055);
         if (!b.hit) floor.set(mouth.x - 0.38 - 0.16 * Math.abs(Math.cos(a)), 0.034, mouth.z + 0.1 + 0.3 * Math.sin(a));
         at.lerpVectors(rim, floor, k);
         if (!b.hit) at.y += 0.36 * k * (1 - k);

@@ -1,5 +1,5 @@
 import { useTexture } from '@react-three/drei';
-import { useRef, type ReactNode } from 'react';
+import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
 import { HOUSE_PIZZA } from '../content';
 import { P } from '../lib/palette';
@@ -61,6 +61,17 @@ export function Hoverable({ hid: id, onActivate, children, disabled, glow, seate
     });
     if (!on) saved.current.clear();
   };
+  const dim = () => {
+    if (!lit.current) return;
+    lit.current = false;
+    apply(false);
+    if (useStore.getState().hovered === id) set({ hovered: null });
+    document.body.style.cursor = '';
+  };
+  // a thing that goes away from under the pointer is never told that the pointer has left
+  const gone = useRef(dim);
+  useLayoutEffect(() => { gone.current = dim; });
+  useLayoutEffect(() => () => gone.current(), []);
 
   return (
     <group
@@ -75,7 +86,7 @@ export function Hoverable({ hid: id, onActivate, children, disabled, glow, seate
       }}
       onPointerOut={(e) => {
         e.stopPropagation();
-        if (lit.current) { lit.current = false; apply(false); if (useStore.getState().hovered === id) set({ hovered: null }); document.body.style.cursor = ''; }
+        dim();
       }}
       onClick={(e) => {
         if (deaf() || e.delta > DRAG) return;

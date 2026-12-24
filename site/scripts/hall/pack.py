@@ -306,7 +306,8 @@ def small(notes):
     art = os.path.join(HERE, '..', '..', 'public', 'art')
     os.makedirs(os.path.join(art, 'small'), exist_ok=True)
     with open(os.path.join(HERE, '..', '..', 'src', 'content.ts')) as f:
-        posters = re.findall(r"\bart: '/art/([\w-]+)\.webp'", f.read())
+        # (with the one for a product that has none of its own)
+        posters = re.findall(r"\b(?:art:|DEFAULT_ART =) '/art/([\w-]+)\.webp'", f.read())
     # as large as they are drawn in src/scene/front/kiosk.ts
     for name, size in [(n, (448, 336)) for n in posters] + [(n[:-5], (256, 256)) for n in sorted(os.listdir(art)) if n.startswith('pizza-')]:
         out = os.path.join(art, 'small', f'{name}.webp')

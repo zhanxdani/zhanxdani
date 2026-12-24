@@ -45,7 +45,7 @@ export function MenuContent() {
             );
           })}
         </ul>
-        <p className="dim">{viewed.length}/{regular.length} tasted</p>
+        <p className="dim">{regular.filter((r) => viewed.includes(r.id)).length}/{regular.length} tasted</p>
       </>
     );
   }

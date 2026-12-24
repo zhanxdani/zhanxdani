@@ -117,7 +117,7 @@
 /* the lid is printed in one colour, --print, on kraft */
 .lid-out { display: block; width: 100%; border: 0; padding: 0; color: var(--print); text-align: left; font: inherit;
   background: linear-gradient(125deg, rgba(255,255,255,0.3), transparent 42%, rgba(90,50,10,0.16)), #dbb67f; box-shadow: var(--lie), inset 0 0 0 1.5px rgba(110,60,20,0.35), inset 0 -9px 0 -1px rgba(110,60,20,0.16); }
-.lid-art { position: absolute; left: 20px; right: 20px; top: 20px; height: 270px; border: 5px solid var(--print); border-radius: 5px; background: center / cover; box-shadow: 0 0 0 2px #f8ecd0 inset; }
+.lid-art { position: absolute; left: 20px; top: 20px; width: calc(100% - 40px); height: 270px; border: 5px solid var(--print); border-radius: 5px; background: var(--print); object-fit: cover; outline: 2px solid #f8ecd0; outline-offset: -7px; }
 .lid-name { position: absolute; left: 22px; right: 22px; top: 303px; font: 400 42px/1.05 'Righteous', sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .lid-kind { position: absolute; left: 23px; top: 351px; font-size: 16px; font-weight: 600; color: #4d2f14; }
 .lid-stamp { position: absolute; right: 8px; top: 268px; padding: 5px 13px 4px; border-radius: 99px; background: var(--print); color: #fff3d6; font: 400 17px/1.2 'Righteous', sans-serif; rotate: -4deg; box-shadow: 0 0 0 3px #dbb67f, 2px 4px 6px rgba(60,25,5,0.4); }
@@ -127,7 +127,8 @@
 @media (hover: hover) and (prefers-reduced-motion: no-preference) { .pbox:not(.open):hover .pbox-lid { transform: rotateX(21deg); transition-duration: 0.35s; } }
 
 /* the inside of the lid is where the project is told */
-.lid-in { transform: rotateX(180deg); padding: 22px 26px 24px; background: linear-gradient(rgba(255,255,255,0.22), transparent 60%), #ebd4a8; box-shadow: 8px -6px 20px rgba(8,22,20,0.36), inset 0 0 0 9px #d3b27c; display: flex; flex-direction: column; }
+.lid-in { transform: rotateX(180deg); padding: 22px 26px 24px; background: linear-gradient(rgba(255,255,255,0.22), transparent 60%), #ebd4a8; box-shadow: 8px -6px 20px rgba(8,22,20,0.36), inset 0 0 0 9px #d3b27c; display: flex; flex-flow: column wrap; overflow: hidden; }
+.lid-in > * { width: 100%; }
 .lid-in header { display: flex; justify-content: space-between; align-items: flex-start; gap: 10px; }
 .table-app .lid-in h2 { font: 400 34px/1 'Righteous', sans-serif; color: var(--print); }
 .lid-in header p { margin: 4px 0 0; font-size: 14px; font-weight: 600; color: #6b4120; }
@@ -141,7 +142,8 @@
 .lid-fact p { margin: 0 0 10px; }
 .lid-fact .chips { color: var(--teal); margin-bottom: 10px; }
 .lid-link { display: inline-block; margin-bottom: 10px; padding: 8px 16px; border-radius: 99px; background: var(--print); color: #fff6dc; font-weight: 600; text-decoration: none; }
-.lid-poster { flex: 0 1 150px; min-height: 0; margin: auto 4px 0; border: 5px solid #fffaf0; background: center 25% / cover; box-shadow: 2px 4px 9px rgba(60,25,5,0.4); rotate: -0.8deg; }
+/* what the project looks like, below its text. Where the text leaves too little room it moves on to a second column, out of sight */
+.lid-poster { flex: 1 1 76px; max-height: 158px; border: 5px solid #fffaf0; background: center 25% / cover; box-shadow: 2px 4px 9px rgba(60,25,5,0.4); rotate: -0.8deg; }
 @keyframes fact-in { from { opacity: 0; transform: translateY(6px); } }
 
 /* ---------- menu card ---------- */

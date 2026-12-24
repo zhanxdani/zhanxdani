@@ -34,26 +34,35 @@ npm run cv                           # builds the site and prints /cv to public/
 ## The table and the diner
 
 The site opens on **the table** (`/`): the quick way through the résumé, for a visitor who wants
-to read rather than play. It is a diner table seen from above, on a canvas that pans and zooms the
-way a design tool's does. Every project is a pizza box. Open one and the lid folds back with the
-project written inside it; each slice of the pizza is one thing to know (what it is, my part,
-proud of, the stack, the link), and taking a slice reads it. The rest of the résumé lies around
-the boxes: a placemat, order tickets with the numbers, sticky notes, the menu card (stack), a
-guest check (the AI workflow), a till receipt (experience) and a napkin (contact). The list on the
-left jumps to any of them, and `/#tourricon` opens straight at one box. A field that is empty or
-still marked `TODO` is left out.
+to read rather than play. It is a diner table seen from above, laid out the way a designer works: a
+canvas that pans and zooms, a list of what is on it at the left, a name over every sheet, an outline
+under the pointer, marks and measures round what is picked, a small map in the corner. Every project is
+a pizza box. Open one and the lid folds back with the project written inside it; each slice of the pizza
+is one thing to know (what it is, my part, proud of, the stack, the link), and taking a slice reads it.
+The rest of the résumé lies around the boxes: a placemat, order tickets with the numbers, sticky notes,
+the menu card (stack), a guest check (the AI workflow), a till receipt (experience), a clipboard (Data
+Lab) and a napkin (contact). `/#tourricon` opens straight at one box, `/#receipt` at one sheet. A field
+that is empty or still marked `TODO` is left out.
+
+What lies between the sheets is only for the eye and the hand: cutlery, a plate, a coffee, a cola. It can
+be pushed about with the mouse, and the red phone leads to the napkin. "Follow Zhantonio" is the walk for
+those who would rather be shown round: a cursor goes from sheet to sheet in under a minute and says a line at
+each (`tableText.tour` in `content.ts`); whoever moves the table himself is let go. Keys: Tab from sheet to
+sheet, arrows to move, `+` and `-` to zoom, `0` for the whole table, Esc to let go.
 
 **The 3D diner** is at `/3d`, behind the "See it in 3D" button at the top of the table. While the
 visitor reads the table, the diner is fetched and built out of sight (`Home.tsx`): the canvas is
 mounted hidden and *parked* (`experience/park.ts`), which means it draws a frame only when
-something new has loaded, enough to compile its shaders and no more. The lamp on the button blinks
-while that happens and goes steady when the lever could be pulled. Pressing the button then *is*
-the lever: the layer changes and the power-on sequence starts, with no page load. If the button is
-pressed before the diner is ready, the usual loader with its lever is shown. "Quick view" in the
+something new has loaded, enough to compile its shaders and no more. The button is a neon sign that fills
+with light per cent by per cent while that happens. When the lever could be pulled the sign lights up and says
+"Step inside", a note says once that the 3D is ready, and at the end of the table the lenses of the stereo viewer
+light up with four looks into the diner. Pressing any of them then *is* the lever: the layer changes and the
+power-on sequence starts, with no page load. If the button is pressed before the diner is ready, the usual loader
+with its lever is shown. "Quick view" in the
 diner (loader, top right corner, the phone's menu) brings the table back just as it was left, and
 mutes the diner until the visitor returns. A browser set to save data fetches the diner only when
-asked. A device that cannot run the scene gets the table without the button, and so does a visitor
-whose connection lost a part of it. The lever, and the lamp on the button, wait for the scene itself:
+asked. A device that cannot run the scene gets the table without the sign and the viewer, and so does a visitor
+whose connection lost a part of it. The lever, the sign and the viewer wait for the scene itself:
 they light up once everything in it has come.
 
 How long that takes nobody can know beforehand, so the count (`lib/wait.ts`) is a promise and not a
@@ -236,7 +245,13 @@ src/
   experience/Warm.tsx      hands the finished scene to the graphics card a little at a time, so that the page stays alive
   lib/wait.ts, along.ts    the wait for the 3D in per cent, and what moves along with it
   table/Table.tsx          the table at /: the résumé laid flat on a pan-and-zoom canvas
-  table/useCanvas.ts       its camera: drag, wheel, pinch, glide to a frame
+  table/layout.ts          where everything lies, on a wide screen and on a phone, with one pizza or with seven
+  table/useCanvas.ts       its camera: drag, wheel, pinch, glide to a frame. While the scale changes the browser stretches the
+                           picture it has, and draws the letters sharp again once it stands
+  table/desk.ts            what is under the pointer, what is picked, which boxes are open, what was pushed aside
+  table/Sheets.tsx         the papers; PizzaBox.tsx the boxes; Things.tsx what lies between them; Viewer.tsx the stereo viewer
+  table/Layers.tsx         the list at the left; Overlay.tsx names, outlines, marks and cursors, drawn above the canvas at one size;
+                           Sign.tsx the neon sign that says how far the 3D is
   easter/                  Konami overload, "pineapple", console greeting, #debug lil-gui, the cat, the saucer, the hidden duck
   lib/                     palette, canvas textures (text plates, tyre tracks), power-on helper, device check
 public/art/                generated artwork (see "Artwork" below)
@@ -305,7 +320,7 @@ GSAP (camera flights) · Web Audio (sound) · lil-gui (`#debug`) · zustand · r
 ## Accessibility and fallbacks
 
 - `Skip to plain CV` is always visible; `/cv` has no effects and works without JavaScript-heavy features.
-- No WebGL, ≤2 CPU cores or ≤2 GB device memory: the visitor gets the table without the "See it in 3D" button; `/3d` shows the table too.
+- No WebGL, ≤2 CPU cores or ≤2 GB device memory: the visitor gets the table without the "See it in 3D" sign; `/3d` shows the table too.
 - `prefers-reduced-motion`: no flicker, grain, glitch or camera shake; flights are short and linear; ambient objects stay put, the dust hangs still and the mast's beacon is steady. The day does not run by itself: the scene goes straight to the visitor's hour and stays there, and picking another changes it at once, with no sweep of the shadows. The highway is empty, the birds stay on their wire, there is no dust devil or shimmer, the moths and fireflies hold still, and the cook only rolls the dough.
 - In first person `Tab` goes from thing to thing: the head turns to each, and `Enter` presses it. The computer's screen is in the page as text too.
 - Lamp flicker, the marquee chase, the critical lamp and the overload flash all stay at or below 3 Hz.
@@ -422,6 +437,9 @@ and converted to WebP, except the product screenshots in `shots/`. No stock imag
 | `pizza-*.webp` | painted tops of the pizzas under the cloches | Higgsfield |
 | `rain.webp`, `postcard.webp`, `wallpaper.webp` | Data Lab poster, framed postcard, diner wallpaper | Higgsfield |
 | `testcard.webp` | idle picture on the About television | Higgsfield |
+| `table/*.webp` | what lies on the table: cutlery, plate, cups, phone, the stereo viewer and its reel | Blender, by `scripts/table/things.py` |
+| `table/look-left.webp`, `table/look-right.webp` | the four looks into the diner in the viewer, a strip for each eye | the site itself, by `scripts/table/looks.mjs`: run it again when the diner has changed |
+| `breaker-panel.webp`, `breaker-handle.webp` | the lever of the loader | Blender, by `scripts/table/breaker.py` |
 | `emblem.webp`, `favicon.png`, `apple-touch-icon.png` | house emblem: counter, loader, name card, tab icon | Higgsfield |
 | `mat/cactus.webp`, `mat/pole.webp` | saguaro skin; telephone poles | Higgsfield |
 | `mat/walnut.webp`, `mat/cloth.webp` | read by the model scripts, not by the site: the wood of the lab bench, the jukebox and the television; the cloth over the jukebox's speaker and the television's | Higgsfield |
@@ -534,7 +552,7 @@ In the browser `audio/player.ts` fades whatever it turns up or down, muting incl
 usual, so that a busy moment of the 3D scene does not tear a hole in the music. Browsers that cannot play Ogg Vorbis
 (Safari before 18.4) get the `.m4a` files. `audio/jukebox.ts` lists the records; each is downloaded when it is first put on.
 
-Fonts are VT323, Monoton, Righteous and IBM Plex Mono, all under the SIL Open Font License (`public/fonts/OFL.txt`).
+Fonts are VT323, Monoton, Righteous, IBM Plex Mono and Kalam, all under the SIL Open Font License (`public/fonts/OFL.txt`).
 
 ## Deploy
 

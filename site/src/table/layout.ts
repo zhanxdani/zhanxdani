@@ -15,10 +15,12 @@ export type Layout = {
   W: number; H: number;
   frames: Frame[];
   things: Thing[];
-  /** The cloth the boxes stand on, and all of the boxes. */
+  /** The cloth the boxes stand on, and as many of the boxes as one looks at together. */
   runner: { y: number; h: number };
   row: Rect;
+  /** The strip that says what is in the boxes, and where on the table there is room to point at it. */
   shout: { x: number; y: number };
+  aside: { x: number; y: number };
 };
 
 const thing = (id: string, label: string, x: number, y: number, w: number, h: number, turn = 0): Thing => ({ id, label, x, y, w, h, turn });
@@ -57,7 +59,7 @@ function wide(viewer: boolean): Layout {
     ],
     runner: { y: 806, h: 584 },
     row: { x: first - 40, y: 740, w: (n - 1) * step + BOX + 80, h: 660 },
-    shout: { x: 236, y: 764 },
+    shout: { x: 236, y: 764 }, aside: { x: 1196, y: 712 },
   };
 }
 
@@ -81,8 +83,8 @@ function narrow(viewer: boolean): Layout {
     ],
     things: [thing('phone', 'Phone', 2220, 150, 432, 432, -4), ...(viewer ? [] : [thing('postcard', 'Postcard', 2180, 1680, 500, 377, 4)])],
     runner: { y: 890, h: 600 },
-    row: { x: 50, y: 910, w: (n - 1) * step + BOX + 40, h: 560 },
-    shout: { x: 70, y: 916 },
+    row: { x: 50, y: 890, w: (Math.min(n, 2) - 1) * step + BOX + 40, h: 600 },
+    shout: { x: 70, y: 916 }, aside: { x: 150, y: 1424 },
   };
 }
 

@@ -31,7 +31,7 @@ export function Things({ layout, view, redraw, onTap }: { layout: Layout; view: 
 
   return layout.things.map((t) => (
     <img
-      key={t.id} className={`thing ${t.id}`} data-loose={t.id} alt="" draggable={false} decoding="async"
+      key={t.id} className={`thing ${t.id}`} data-loose={t.id} alt="" draggable={false} decoding="async" loading="lazy"
       src={t.id === 'postcard' ? '/art/postcard.webp' : `/art/table/${t.id}.webp`} width={t.w} height={t.h}
       style={{ left: (moved.get(t.id) ?? t).x, top: (moved.get(t.id) ?? t).y, rotate: `${t.turn}deg` }}
       onPointerDown={down(t)} onPointerMove={move(t)} onPointerUp={up(t)} onPointerCancel={() => { held.current = null; }}

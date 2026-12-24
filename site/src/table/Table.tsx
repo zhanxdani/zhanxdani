@@ -11,7 +11,7 @@ import { PizzaBox } from './PizzaBox';
 import { Check, DataSheet, MenuCard, Napkin, Notes, Placemat, Receipt, Tickets } from './Sheets';
 import { Sign } from './Sign';
 import { Things } from './Things';
-import { useCanvas, type Flight, type Rect, type View } from './useCanvas';
+import { useCanvas, type Flight, type Rect, type Size, type View } from './useCanvas';
 import { Viewer } from './Viewer';
 import './table.css';
 import './tool.css';
@@ -45,7 +45,7 @@ type Props = {
 export default function Table({ active = true, diner = 'none', onDiner }: Props) {
   const phone = useSyncExternalStore(onPhone, isPhone), has3D = diner !== 'none', ready = diner === 'ready';
   const layout = useMemo(() => layOut(phone, has3D), [phone, has3D]);
-  const { W, H, frames, runner, shout } = layout, MINI = 176 / W;
+  const { W, H, frames, runner, shout, aside } = layout, MINI = 176 / W;
   const whole = useMemo<Rect>(() => ({ x: -34, y: -34, w: W + 68, h: H + 68 }), [W, H]);
 
   const zoomLabel = useRef<HTMLSpanElement>(null), mini = useRef<HTMLDivElement>(null), draw = useRef<Draw | null>(null);
@@ -71,8 +71,16 @@ export default function Table({ active = true, diner = 'none', onDiner }: Props)
   }, [frames]);
   useEffect(() => () => window.clearTimeout(rest.current), []);
 
+  /** The posters are fetched in full once one is close enough to a box to see the difference. */
+  const sharpen = useCallback((v: View, { w, h }: Size) => {
+    const { near } = useDesk.getState(), more = frames.filter((f) => f.box && f.w * v.k * devicePixelRatio > 500 && !near.includes(f.id)
+      && v.x + f.x * v.k < w && v.x + (f.x + f.w) * v.k > 0 && v.y + f.y * v.k < h && v.y + (f.y + f.h) * v.k > 0);
+    if (more.length) useDesk.setState({ near: [...near, ...more.map((f) => f.id)] });
+  }, [frames]);
+
   const { viewport, world, view, zoomBy, panBy, flyTo, centerOn, jump } = useCanvas({
     onView: (v, size) => {
+      sharpen(v, size);
       if (zoomLabel.current) zoomLabel.current.textContent = `${Math.round(v.k * 100)}%`;
       if (mini.current) {
         Object.assign(mini.current.style, { left: `${(-v.x / v.k) * MINI}px`, top: `${(-v.y / v.k) * MINI}px`, width: `${(size.w / v.k) * MINI}px`, height: `${(size.h / v.k) * MINI}px` });
@@ -87,6 +95,8 @@ export default function Table({ active = true, diner = 'none', onDiner }: Props)
 
   const fly = useCallback((r: Rect, o?: Flight) => { fitted.current = false; flyTo(r, o); }, [flyTo]);
   const showAll = useCallback((o?: Flight) => { flyTo(whole, o); fitted.current = true; }, [flyTo, whole]);
+  /** Steps back from whatever one was looking at. */
+  const stepBack = useCallback(() => { useDesk.setState({ picked: null }); showAll(); }, [showAll]);
 
   /** Fills the view with a sheet and the name above it. */
   const show = useCallback((f: Frame, flight?: Flight) => {
@@ -139,7 +149,8 @@ export default function Table({ active = true, diner = 'none', onDiner }: Props)
     return () => window.clearTimeout(t);
   }, [stop, stops, layout, fly, goTo]);
   /** What the visitor does himself ends the walk. */
-  const mine = <A extends unknown[]>(f: (...a: A) => void) => (...a: A) => { setStop(null); f(...a); };
+  const mine = (f: () => void) => { setStop(null); f(); };
+  const zoom = (by: number) => { fitted.current = false; zoomBy(by); };
 
   const toggle = useCallback((id: string) => {
     setStop(null);
@@ -179,15 +190,19 @@ export default function Table({ active = true, diner = 'none', onDiner }: Props)
   }, [note, held]);
 
   // ---------- the author's cursor ----------
-  const [opened, setOpened] = useState(false);
+  const [opened, setOpened] = useState(() => useDesk.getState().open.length > 0);
   useEffect(() => useDesk.subscribe((s) => { if (s.open.length) setOpened(true); }), []);
   const cursor = useMemo<Say | null>(() => {
-    const at = (id: string, text: string, dx = 0.82, dy = 0.9): Say | null => { const f = frames.find((v) => v.id === id); return f ? { x: f.x + f.w * dx, y: f.y + f.h * dy, text } : null; };
-    if (stop !== null) { const s = stops[stop]; return s.id === 'boxes' ? { x: shout.x + 520, y: shout.y + 40, text: s.say } : at(s.id, s.say); }
+    const at = (id: string, text: string, dx: number, dy: number): Say | null => { const f = frames.find((v) => v.id === id); return f ? { x: f.x + f.w * dx, y: f.y + f.h * dy, text } : null; };
+    if (stop !== null) {
+      const s = stops[stop];
+      // on a phone the words stand below the sheet, which fills the screen
+      return s.id === 'boxes' ? { ...aside, text: s.say } : at(s.id, s.say, 0.82, products.some((p) => p.id === s.id) ? 0.8 : phone ? 0.97 : 0.9);
+    }
     if (studied && ready) return at('viewer', tableText.inside, 0.62, 0.86);
     const first = opened ? null : at(products[0].id, tableText.openMe, phone ? 0.9 : -0.02, phone ? 1.02 : 0.42);
     return first && { ...first, left: !phone };
-  }, [frames, stop, stops, shout, studied, ready, opened, phone]);
+  }, [frames, stop, stops, aside, studied, ready, opened, phone]);
 
   // ---------- hands ----------
   useEffect(() => {
@@ -197,20 +212,20 @@ export default function Table({ active = true, diner = 'none', onDiner }: Props)
       const pan: Record<string, [number, number]> = { ArrowLeft: [90, 0], ArrowRight: [-90, 0], ArrowUp: [0, 90], ArrowDown: [0, -90] };
       if (e.key === 'Escape') {
         if (stop === null) { if (useDesk.getState().picked) useDesk.setState({ picked: null }); else useDesk.setState({ open: [] }); }
-      } else if (e.key === '+' || e.key === '=') { fitted.current = false; zoomBy(1.25); } else if (e.key === '-') { fitted.current = false; zoomBy(0.8); } else if (e.key === '0') showAll();
+      } else if (e.key === '+' || e.key === '=') { fitted.current = false; zoomBy(1.25); } else if (e.key === '-') { fitted.current = false; zoomBy(0.8); } else if (e.key === '0') stepBack();
       else if (pan[e.key]) { fitted.current = false; panBy(...pan[e.key]); } else return;
       setStop(null);
     };
     window.addEventListener('keydown', key);
     return () => window.removeEventListener('keydown', key);
-  }, [active, stop, zoomBy, panBy, showAll]);
+  }, [active, stop, zoomBy, panBy, stepBack]);
 
   const sheetOf = (e: React.SyntheticEvent) => (e.target as HTMLElement).closest<HTMLElement>('[data-frame]')?.dataset.frame;
   const onClick = (e: React.MouseEvent) => {
     if ((e.target as HTMLElement).closest('a, button, [data-loose]')) return;
     const id = sheetOf(e);
     if (!id) useDesk.setState({ picked: null });
-    else if (useDesk.getState().picked !== id) mine(goTo)(id);
+    else if (useDesk.getState().picked !== id) mine(() => goTo(id));
   };
   const onOver = (e: React.PointerEvent) => {
     if (e.pointerType !== 'mouse') return;
@@ -220,7 +235,7 @@ export default function Table({ active = true, diner = 'none', onDiner }: Props)
   // whoever goes from link to link with the keyboard is taken along
   const onFocus = (e: React.FocusEvent) => {
     const id = sheetOf(e);
-    if (id && (e.target as HTMLElement).matches(':focus-visible') && useDesk.getState().picked !== id) mine(goTo)(id, { open: false });
+    if (id && (e.target as HTMLElement).matches(':focus-visible') && useDesk.getState().picked !== id) mine(() => goTo(id, { open: false }));
   };
 
   return (
@@ -240,7 +255,7 @@ export default function Table({ active = true, diner = 'none', onDiner }: Props)
               ? <PizzaBox key={f.id} p={products[i]} i={i} f={f} onToggle={toggle} />
               : <Viewer key={f.id} f={f} state={diner} awake={active} title={tableText.viewer} onLook={dive} />;
           })}
-          <Things layout={layout} view={view} redraw={() => { const v = viewport.current; if (v) draw.current?.(view.current, { w: v.clientWidth, h: v.clientHeight }); }} onTap={(id) => { if (id === 'phone') mine(goTo)('napkin'); }} />
+          <Things layout={layout} view={view} redraw={() => { const v = viewport.current; if (v) draw.current?.(view.current, { w: v.clientWidth, h: v.clientHeight }); }} onTap={(id) => { if (id === 'phone') mine(() => goTo('napkin')); }} />
         </div>
       </div>
 
@@ -270,19 +285,19 @@ export default function Table({ active = true, diner = 'none', onDiner }: Props)
         )}
       </div>
 
-      <Layers frames={frames} lit={ready} onGo={mine(goTo)} />
+      <Layers frames={frames} lit={ready} onGo={(id) => mine(() => goTo(id))} />
 
       <div className="tb-zoom">
-        <button type="button" onClick={mine(() => { fitted.current = false; zoomBy(0.8); })} aria-label="Zoom out">−</button>
+        <button type="button" onClick={() => mine(() => zoom(0.8))} aria-label="Zoom out">−</button>
         <span ref={zoomLabel}>100%</span>
-        <button type="button" onClick={mine(() => { fitted.current = false; zoomBy(1.25); })} aria-label="Zoom in">+</button>
-        <button type="button" className="tb-fit" onClick={mine(() => { useDesk.setState({ picked: null }); showAll(); })}>Whole table</button>
+        <button type="button" onClick={() => mine(() => zoom(1.25))} aria-label="Zoom in">+</button>
+        <button type="button" className="tb-fit" onClick={() => mine(stepBack)}>Whole table</button>
       </div>
 
       <div
         className="tb-mini"
         style={{ width: 176, height: H * MINI }}
-        onClick={mine((e: React.MouseEvent) => { const b = e.currentTarget.getBoundingClientRect(); fitted.current = false; centerOn((e.clientX - b.left) / MINI, (e.clientY - b.top) / MINI); })}
+        onClick={(e) => { const b = e.currentTarget.getBoundingClientRect(); mine(() => { fitted.current = false; centerOn((e.clientX - b.left) / MINI, (e.clientY - b.top) / MINI); }); }}
         aria-hidden
       >
         {frames.map((f) => <i key={f.id} className={f.box ? 'is-box' : ''} style={{ left: f.x * MINI, top: f.y * MINI, width: f.w * MINI, height: f.h * MINI }} />)}

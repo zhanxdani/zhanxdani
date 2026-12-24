@@ -39,6 +39,13 @@ function away(i: number, n: number, d: number) {
   return `translate(${(Math.cos(r) * d).toFixed(1)}px, ${(Math.sin(r) * d).toFixed(1)}px)`;
 }
 
+/** The poster on the lid. From afar the small copy will do that the stand in the diner uses; a picture of one's own may have none. */
+function Poster({ p }: { p: Product }) {
+  const near = useDesk((s) => s.near.includes(p.id)), [none, setNone] = useState(false);
+  const src = near || none ? p.art : p.art.replace(/^\/art\/([\w-]+\.webp)$/, '/art/small/$1');
+  return <img className="lid-art" src={src} alt={p.artAlt} width="1024" height="768" draggable={false} onError={() => setNone(true)} />;
+}
+
 /** A project in its box. The lid carries its poster; inside is a pizza to be read slice by slice. */
 export function PizzaBox({ p, f, i: nth, onToggle }: { p: Product; f: Frame; i: number; onToggle: (id: string) => void }) {
   const open = useDesk((s) => s.open.includes(p.id));
@@ -81,7 +88,7 @@ export function PizzaBox({ p, f, i: nth, onToggle }: { p: Product; f: Frame; i: 
 
       <div className="pbox-lid">
         <button type="button" className="lid-face lid-out" onClick={() => onToggle(p.id)} tabIndex={open ? -1 : 0} aria-expanded={open}>
-          <span className="lid-art" style={{ backgroundImage: `url(${p.art})` }} role="img" aria-label={p.artAlt} />
+          <Poster p={p} />
           <span className={`lid-stamp ${p.status}`}>{STAMP[p.status]}</span>
           <span className="lid-name">{p.name}</span>
           <span className="lid-kind">{p.kind}</span>

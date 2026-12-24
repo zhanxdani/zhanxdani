@@ -39,8 +39,8 @@ export function Viewer({ f, state, awake, title, onLook }: { f: Frame; state: Di
     <section className={`viewer${ready ? ' ready' : ''}`} data-frame={f.id} aria-label={f.label} style={{ left: f.x, top: f.y, width: f.w, minHeight: f.h, rotate: `${f.turn}deg` }}>
       <i className="paper" aria-hidden />
       <a className="viewer-body" ref={body} href="/3d" onClick={enter} onPointerMove={lean} aria-label="Look inside" draggable={false}>
-        <span className="viewer-reel" ref={reel}><img src="/art/table/reel.webp" alt="" width="332" height="332" draggable={false} style={{ rotate: `${(n * 360) / 7}deg` }} /></span>
-        <img className="viewer-case" src="/art/table/viewer.webp" alt="" width="564" height="392" draggable={false} />
+        <span className="viewer-reel" ref={reel}><img src="/art/table/reel.webp" alt="" width="332" height="332" loading="lazy" draggable={false} style={{ rotate: `${(n * 360) / 7}deg` }} /></span>
+        <img className="viewer-case" src="/art/table/viewer.webp" alt="" width="564" height="392" loading="lazy" draggable={false} />
         {['left', 'right'].map((eye) => (
           <span className={`lens ${eye}`} key={eye}>
             <span className="lens-view">

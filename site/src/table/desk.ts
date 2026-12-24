@@ -9,6 +9,8 @@ type Desk = {
   picked: string | null;
   /** The boxes that are open. */
   open: string[];
+  /** The boxes somebody has looked at from so close that the small copy of the poster will not do. */
+  near: string[];
 };
 
 /** The sheet an address names after its "#". */
@@ -19,6 +21,7 @@ export const useDesk = create<Desk>(() => ({
   picked: null,
   // a #link to a project arrives with its box already open
   open: products.some((p) => p.id === named()) ? [named()] : [],
+  near: [],
 }));
 
 /** Where a visitor has put a thing that was in the way. */

@@ -635,3 +635,6 @@ every path to `index.html` so `/cv` works on reload, long caching for the hashed
 `/assets`). While this folder is not on the default branch, the import cannot see it: import
 first, then in Settings set Root Directory to `site` and, under Environments → Production, the
 branch to track, and deploy that branch.
+
+The site's own address is written out in `index.html` (the picture for shared links, and the note for search engines that
+says whom the page is about), `public/robots.txt` and `public/sitemap.xml`: change it there if the site moves.

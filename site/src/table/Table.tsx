@@ -268,7 +268,7 @@ export default function Table({ active = true, diner = 'none', onDiner }: Props)
         <p className="tb-file"><b>{person.nickname}&apos;s Pizza</b> <span>The table</span></p>
         <span className="tb-spacer" />
         {stops.length > 0 && (
-          <button type="button" className="tb-follow" aria-pressed={stop !== null} onClick={() => setStop(stop === null ? 0 : null)}>
+          <button type="button" className="tb-follow" aria-label={`Follow ${person.nickname}`} aria-pressed={stop !== null} onClick={() => setStop(stop === null ? 0 : null)}>
             <i aria-hidden>{person.nickname.charAt(0)}</i>
             <span>{stop === null ? `Follow ${person.nickname}` : 'Stop following'}</span>
           </button>

@@ -19,6 +19,23 @@
     <meta property="og:image:alt" content="A paper card that says Zhantai Dan, Full-stack / AI Product Engineer, in front of Zhantonio's Pizza, an atomic-age diner in the desert at dusk with its neon sign lit" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://zhanxdani.vercel.app/og.jpg?v=2" />
+    <!-- whom the page is about, for search engines: the same as src/content.ts says -->
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "ProfilePage",
+        "mainEntity": {
+          "@type": "Person",
+          "name": "Zhantai Dan",
+          "alternateName": "Zhantonio",
+          "jobTitle": "Full-stack / AI Product Engineer",
+          "url": "https://zhanxdani.vercel.app/",
+          "address": { "@type": "PostalAddress", "addressLocality": "Prague", "addressCountry": "CZ" },
+          "knowsLanguage": ["en", "ru", "cs"],
+          "sameAs": ["https://github.com/ZhanXdani", "https://www.linkedin.com/in/zhantaidan", "https://x.com/zhantvi"]
+        }
+      }
+    </script>
     <link rel="preload" href="/fonts/VT323.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/Righteous.woff2" as="font" type="font/woff2" crossorigin />
     <script>

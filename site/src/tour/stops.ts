@@ -1,4 +1,5 @@
 import type { ZoneId } from '../content';
+import { bayX, flagship } from '../scene/seat/counter';
 
 /**
  * The stops of the one-minute tour, in the order of a résumé: who, what came of it, the products, one of them from
@@ -27,6 +28,9 @@ export type Stop = {
   tall: View;
 };
 
+/** Where the pizza lies that opens: that depends on how many products there are. */
+const PIE = bayX(flagship);
+
 export const STOPS: Stop[] = [
   {
     id: 'sign', hour: 0.03, zone: null, side: 'left',
@@ -45,8 +49,8 @@ export const STOPS: Stop[] = [
   },
   {
     id: 'world', hour: 0.16, zone: 'menu', side: 'right',
-    wide: { eye: [4.08, 1.93, 4.62], look: [3.96, 1.49, 3.74], need: [1.05, 0.8] },
-    tall: { eye: [4.05, 2.15, 4.95], look: [3.96, 1.45, 3.74], need: [0.5, 0.5] },
+    wide: { eye: [PIE + 0.12, 1.93, 4.62], look: [PIE, 1.49, 3.74], need: [1.05, 0.8] },
+    tall: { eye: [PIE + 0.09, 2.15, 4.95], look: [PIE, 1.45, 3.74], need: [0.5, 0.5] },
   },
   {
     id: 'oven', hour: 0.2, zone: 'reactor', side: 'left',

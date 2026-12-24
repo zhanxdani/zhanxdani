@@ -6,8 +6,6 @@ import { P } from '../../lib/palette';
 import { useStore } from '../../state/store';
 import { Cast } from '../cast';
 import { Mat } from '../game/parts';
-import { NEW_CORNER } from '../hall/flag';
-import { TiledBox, useSheet } from '../materials';
 import { SPEED, clearance, floorY, indoors, input, nearZone, resolve, walker } from './walk';
 import { useLook } from './useLook';
 
@@ -31,14 +29,6 @@ export function blob() {
   ctx.fillRect(0, 0, 64, 64);
   return new THREE.CanvasTexture(c);
 }
-
-/** The insulated pizza bag: padded by a picture, or where the courier is cast in one piece by the shader. */
-const Bag = NEW_CORNER
-  ? () => <mesh position={[0, 1.2, -0.3]}><boxGeometry args={[0.4, 0.4, 0.2]} /><meshStandardMaterial color="#e9a40c" roughness={0.6} userData={{ weave: 'quilt' }} /></mesh>
-  : () => {
-    const bag = useSheet('bag', 1, 1, false);
-    return <TiledBox castShadow position={[0, 1.2, -0.3]} size={[0.4, 0.4, 0.2]} tile={0.4}><meshStandardMaterial map={bag} bumpMap={bag} bumpScale={1.2} roughness={0.6} /></TiledBox>;
-  };
 
 /**
  * The courier: an atomic-age delivery rider in a jumpsuit and a bubble helmet, pizza bag on
@@ -78,7 +68,8 @@ function Courier({ legL, legR, armL, armR, body }: Record<'legL' | 'legR' | 'arm
       <mesh position={[0, 1.7, 0]} rotation={[0, Math.PI / 2, 0]}><torusGeometry args={[0.2165, 0.013, 6, 30, Math.PI]} /><meshStandardMaterial color={P.tomato} roughness={0.5} /></mesh>
       <mesh position={[0.13, 1.93, -0.04]} rotation={[0, 0, -0.25]}><cylinderGeometry args={[0.005, 0.007, 0.2, 6]} /><meshStandardMaterial color={P.chrome} metalness={0.9} roughness={0.3} /></mesh>
       <mesh position={[0.157, 2.03, -0.04]}><sphereGeometry args={[0.026, 10, 8]} /><meshStandardMaterial color={P.lampHot} emissive={P.lamp} emissiveIntensity={2.2} toneMapped={false} /></mesh>
-      <Bag />
+      {/* the insulated pizza bag */}
+      <mesh position={[0, 1.2, -0.3]}><boxGeometry args={[0.4, 0.4, 0.2]} /><meshStandardMaterial color="#e9a40c" roughness={0.6} userData={{ weave: 'quilt' }} /></mesh>
       <mesh position={[0, 1.2, -0.402]} rotation={[0, Math.PI, 0]}><circleGeometry args={[0.13, 28]} /><meshStandardMaterial map={emblem} transparent roughness={0.6} /></mesh>
       <mesh position={[0, 1.405, -0.3]}><boxGeometry args={[0.41, 0.02, 0.21]} /><meshStandardMaterial color={P.tomato} roughness={0.6} /></mesh>
     </Cast></group>

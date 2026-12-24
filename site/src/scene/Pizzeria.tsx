@@ -6,9 +6,7 @@ import { useStore } from '../state/store';
 import { powerAt } from '../lib/power';
 import { MAT } from './materials';
 import { Ground } from './Ground';
-import { Building } from './Building';
 import { Patrons } from './zones/Patrons';
-import { NEW_CORNER } from './hall/flag';
 import { Walker } from './walk/Walker';
 import { Driver } from './drive/Driver';
 import { Cat } from '../easter/Cat';
@@ -17,7 +15,7 @@ import { HiddenDuck } from '../easter/Duck';
 import { DeliveryGame } from './game/DeliveryGame';
 import { HoloPizza } from './ambient/HoloPizza';
 import { DustDevil, FlyingScooter, Tumbleweed, Steam, PizzaRain } from './ambient/Ambient';
-import { Dust } from './Atmosphere';
+import { Dust, LightCones } from './Atmosphere';
 import { NightLife } from './ambient/NightLife';
 import { CarBeams } from './zones/CarBeams';
 import { Traffic } from './ambient/Traffic';
@@ -29,13 +27,16 @@ import { day } from './daylight';
 import { SUN_AZIMUTH } from './layout';
 import { ZonePanels } from '../ui/panels/ZonePanels';
 
-/**
- * The rebuilt diner brings its own models and loaders, the first one its own pictures: only the one that
- * is asked for is fetched, and at once, not when the scene gets to it.
- */
-const inside = NEW_CORNER ? import('./NewDiner').then((m) => ({ default: m.NewDiner })) : import('./OldDiner').then((m) => ({ default: m.OldDiner }));
-inside.catch(() => { /* said again to whoever draws it */ });
-const Inside = lazy(() => inside);
+/** The building brings its own models and loaders. They are fetched at once, not when the scene gets to them. */
+const building = import('./Building').then((m) => ({ default: m.Building }));
+building.catch(() => { /* said again to whoever draws it */ });
+const Building = lazy(() => building);
+
+/** The haze under the four pendants: three over the counter, one over the dining floor. */
+const PENDANT_CONES = [
+  ...[-2.5, -1.0, 0.5].map((x) => ({ apex: [x, 2.5, 0.9] as [number, number, number], height: 1.44, radius: 0.82 })),
+  { apex: [2.75, 2.6, -0.35] as [number, number, number], height: 2.62, radius: 1.2 },
+];
 
 const ENV_DARK = 0.45;
 const ENV_LIT = 0.6;
@@ -70,8 +71,8 @@ export function Pizzeria() {
       {/* the clock, and the light it gives: first, so everything below reads this frame's hour */}
       <Daylight />
       <Ground />
+      <LightCones cones={PENDANT_CONES} offset={1.9} strength={0.2} />
       <Building />
-      <Inside />
       <HoloPizza />
       <Patrons />
       <Walker />
@@ -80,7 +81,7 @@ export function Pizzeria() {
       <Ufo />
       <HiddenDuck />
       <DeliveryGame />
-      <Steam position={NEW_CORNER ? [-1.3, 1.089, 0.64] : [-2.2, 1.08, 0.75]} />
+      <Steam position={[-1.3, 1.089, 0.64]} />
       <FlyingScooter />
       <Tumbleweed />
       <PizzaRain />

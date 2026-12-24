@@ -6,7 +6,6 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { P } from '../../lib/palette';
 import { useStore } from '../../state/store';
 import { PICKUP, run, tick } from '../../game/delivery';
-import { NEW_CORNER } from '../hall/flag';
 import { MAT, usePicture, useSheet } from '../materials';
 import { floorY, walker } from '../walk/walk';
 import { Figure } from './Figures';
@@ -14,25 +13,8 @@ import { Figure } from './Figures';
 const MAX_WEEDS = 7;
 const GOLD = '#ffcf4a';
 
-type BeamProps = { color: string; height?: number };
-/** A column of light that marks where to go, bright enough to find from across the desert. */
-function Column({ color, height = 20 }: BeamProps) {
-  return (
-    <>
-      <mesh position={[0, height / 2, 0]} renderOrder={3}>
-        <cylinderGeometry args={[0.42, 0.62, height, 20, 1, true]} />
-        <meshBasicMaterial color={color} transparent opacity={0.16} blending={THREE.AdditiveBlending} depthWrite={false} side={THREE.DoubleSide} fog={false} toneMapped={false} />
-      </mesh>
-      <mesh rotation={[-Math.PI / 2, 0, 0]} position={[0, 0.04, 0]} renderOrder={3}>
-        <ringGeometry args={[1.05, 1.3, 44]} />
-        <meshBasicMaterial color={color} transparent opacity={0.85} depthWrite={false} toneMapped={false} />
-      </mesh>
-    </>
-  );
-}
-
-/** The same as light looks in dusty air: soft at its sides, lost toward the top, and the stronger the further away one stands. On the ground a ring, with ripples running in to it. */
-function Shaft({ color, height = 20 }: BeamProps) {
+/** A column of light that marks where to go, bright enough to find from across the desert, as light looks in dusty air: soft at its sides, lost toward the top, and the stronger the further away one stands. On the ground a ring, with ripples running in to it. */
+function Beam({ color, height = 20 }: { color: string; height?: number }) {
   const reduced = useStore((s) => s.reducedMotion);
   const [shaft, ring] = useMemo(() => {
     const make = (vertexShader: string, fragmentShader: string) => new THREE.ShaderMaterial({
@@ -75,7 +57,6 @@ function Shaft({ color, height = 20 }: BeamProps) {
     </>
   );
 }
-const Beam = NEW_CORNER ? Shaft : Column;
 
 /**
  * The delivery game in the scene: the pickup spot outside the diner, the customer under a beam,

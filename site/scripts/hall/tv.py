@@ -1,6 +1,6 @@
 """
 The television by the door: a walnut set of 1955 on splayed legs, with a gilt panel of knobs, a pair of
-rabbit's ears and a tin rocket on a doily. The site paints its tube (src/scene/zones/TvAbout.tsx) and
+rabbit's ears and a tin rocket on a doily. The site paints its tube (src/scene/hall/screens.ts) and
 turns the channel knob when somebody switches it on.
 """
 import math

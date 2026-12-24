@@ -7,7 +7,6 @@ import { PICKUP } from '../game/delivery';
 import { stamp } from '../loyalty/card';
 import { car } from '../scene/drive/drive';
 import { poolTexture } from '../scene/fx';
-import { NEW_CORNER } from '../scene/hall/flag';
 import { floorY } from '../scene/walk/walk';
 
 /** Seconds into the visit: -1 when nobody is calling. */
@@ -38,7 +37,7 @@ function hull() {
  */
 export function Ufo() {
   const root = useRef<THREE.Group>(null), ship = useRef<THREE.Group>(null), beam = useRef<THREE.Mesh>(null), pool = useRef<THREE.Mesh>(null);
-  const box = useRef<THREE.Group>(null), lamps = useRef<THREE.InstancedMesh>(null), glow = useRef<THREE.PointLight>(null), spot = useRef<THREE.MeshBasicMaterial>(null);
+  const box = useRef<THREE.Group>(null), lamps = useRef<THREE.InstancedMesh>(null), spot = useRef<THREE.MeshBasicMaterial>(null);
   const geo = useMemo(() => hull(), []);
   const told = useRef(false);
   const tmp = useMemo(() => new THREE.Color(), []);
@@ -92,7 +91,6 @@ export function Ufo() {
       pool.current.position.set(tx, floorY(tx, tz) + 0.06, tz);
       (pool.current.material as THREE.MeshBasicMaterial).opacity = lit * 0.55;
     }
-    if (glow.current) glow.current.intensity = lit * 30;
     if (spot.current) spot.current.opacity = lit * 0.5;
     if (box.current) {
       const k = (t - LIFT0) / (LIFT1 - LIFT0);
@@ -134,7 +132,6 @@ export function Ufo() {
           <meshBasicMaterial toneMapped={false} />
         </instancedMesh>
         <mesh position={[0, -0.34, 0]} rotation={[Math.PI / 2, 0, 0]}><circleGeometry args={[0.5, 24]} /><meshBasicMaterial color={P.lampHot} toneMapped={false} /></mesh>
-        {!NEW_CORNER && <pointLight ref={glow} position={[0, -0.6, 0]} color="#fff0cf" intensity={0} distance={14} decay={1.6} />}
       </group>
       <mesh ref={beam} visible={false} renderOrder={5}>
         <cylinderGeometry args={[0.5, 1.5, HOVER - 0.4, 28, 1, true]} />
@@ -143,13 +140,11 @@ export function Ufo() {
       <mesh ref={pool} visible={false} rotation={[-Math.PI / 2, 0, 0]} renderOrder={3}>
         <ringGeometry args={[1.25, 1.55, 44]} />
         <meshBasicMaterial color="#fff0cf" transparent opacity={0} depthWrite={false} toneMapped={false} />
-        {/* the rebuilt diner has no lamps in the scene, and one that comes with the saucer would have every material made anew: there the light is painted on the ground */}
-        {NEW_CORNER && (
-          <mesh position={[0, 0, -0.01]} renderOrder={2}>
-            <planeGeometry args={[8, 8]} />
-            <meshBasicMaterial ref={spot} map={poolTexture()} color="#e0a878" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
-          </mesh>
-        )}
+        {/* the scene has no lamps in it, and one that came with the saucer would have every material made anew: its light is painted on the ground */}
+        <mesh position={[0, 0, -0.01]} renderOrder={2}>
+          <planeGeometry args={[8, 8]} />
+          <meshBasicMaterial ref={spot} map={poolTexture()} color="#e0a878" transparent opacity={0} depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />
+        </mesh>
       </mesh>
       <group ref={box} visible={false}>
         <mesh><boxGeometry args={[0.5, 0.07, 0.5]} /><meshStandardMaterial color="#e9cfa2" roughness={0.8} emissive={P.lamp} emissiveIntensity={0.5} /></mesh>

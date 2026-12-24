@@ -1,40 +1,22 @@
 import { useMemo } from 'react';
 import { useTexture } from '@react-three/drei';
-import type { ThreeElements } from '@react-three/fiber';
 import * as THREE from 'three';
-import { NEW_CORNER } from './hall/flag';
 
-/** Material sheets generated for the scene (see the README, "Artwork"). */
+/**
+ * Material sheets generated for the land, the cook and the game (see the README, "Artwork"). The diner itself
+ * brings its own, painted in Blender.
+ */
 export const MAT = {
-  roof: '/art/mat/roof.webp',
-  mint: '/art/mat/mint.webp',
-  mustard: '/art/mat/mustard.webp',
-  quilt: '/art/mat/quilt.webp',
-  copper: '/art/mat/copper.webp',
   cactus: '/art/mat/cactus.webp',
   pole: '/art/mat/pole.webp',
-  walnut: '/art/mat/walnut.webp',
-  hammer: '/art/mat/hammer.webp',
-  tin: '/art/mat/tin.webp',
-  stool: '/art/mat/stool.webp',
   dough: '/art/mat/dough.webp',
-  chest: '/art/mat/chest.webp',
   env: '/art/mat/env.webp',
   road: '/art/mat/road.webp',
   strata: '/art/mat/strata.webp',
   scrub: '/art/mat/scrub.webp',
   weed: '/art/mat/weed.webp',
-  cloth: '/art/mat/cloth.webp',
-  fur: '/art/mat/fur.webp',
-  vinyl: '/art/mat/vinyl.webp',
-  bone: '/art/mat/bone.webp',
-  peel: '/art/mat/peel.webp',
-  bag: '/art/mat/bag.webp',
   card: '/art/mat/card.webp',
-  tread: '/art/mat/tread.webp',
-  wheel: '/art/mat/wheel.webp',
   boxlid: '/art/mat/boxlid.webp',
-  solar: '/art/mat/solar.webp',
   sand: '/art/sand.webp',
 } as const;
 export type MatName = keyof typeof MAT;
@@ -104,37 +86,5 @@ export function usePicture(name: MatName) {
   }, [base]);
 }
 
-type TiledBoxProps = Omit<ThreeElements['mesh'], 'geometry'> & {
-  size: [number, number, number];
-  /** How many metres one repeat of the sheet covers, across and up. */
-  tile: number | [number, number];
-};
-
-/**
- * A box whose UVs are laid out in metres, so a sheet keeps one physical scale on every
- * face instead of being squeezed onto the narrow ones.
- */
-export function TiledBox({ size, tile, children, ...rest }: TiledBoxProps) {
-  const [w, h, d] = size;
-  const [tu, tv] = typeof tile === 'number' ? [tile, tile] : tile;
-  const geo = useMemo(() => {
-    const g = new THREE.BoxGeometry(w, h, d);
-    const uv = g.attributes.uv;
-    // face order: +x, -x, +y, -y, +z, -z; four vertices each
-    const dims = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
-    for (let f = 0; f < 6; f++) {
-      for (let i = 0; i < 4; i++) {
-        const k = f * 4 + i;
-        uv.setXY(k, (uv.getX(k) * dims[f][0]) / tu, (uv.getY(k) * dims[f][1]) / tv);
-      }
-    }
-    uv.needsUpdate = true;
-    return g;
-  }, [w, h, d, tu, tv]);
-  return <mesh geometry={geo} {...rest}>{children}</mesh>;
-}
-
-/** What the land, the cook and the game need. All else belongs to the first version of the hall: the rebuilt one brings its own. */
-const SHARED: MatName[] = ['env', 'sand', 'road', 'scrub', 'strata', 'weed', 'cactus', 'pole', 'card', 'boxlid', 'dough'];
 // one by one: a list is remembered as a list, and whoever asks for a single sheet of it would wait for it again
-for (const sheet of NEW_CORNER ? SHARED : Object.keys(MAT) as MatName[]) useTexture.preload(MAT[sheet]);
+for (const sheet of Object.values(MAT)) useTexture.preload(sheet);

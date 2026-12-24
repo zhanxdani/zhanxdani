@@ -5,26 +5,9 @@ import { P } from '../../lib/palette';
 import { useStore } from '../../state/store';
 import { play } from '../../audio/sound';
 import { BEAM } from '../fx';
-import { NEW_CORNER } from '../hall/flag';
-import { Z } from '../layout';
 
-/**
- * Where it hovers, how large it is, how far it leans toward the visitor, and where its beam comes from: over the
- * canopy, or over the boxes at the end of the rebuilt stand, whose canopy is where it used to be.
- */
-const AT = NEW_CORNER ? { x: 7.4, y: 1.7, z: 3.4, size: 0.5, lean: 1.0, beam: 1.243 } : { x: Z.menu.x, y: 3.7, z: Z.menu.z - 0.1, size: 1, lean: 0, beam: 2.82 };
-
-/** Sparks strewn over a disc, brighter round the edge. */
-function strewn() {
-  const at: number[] = [], color: number[] = [];
-  const g = new THREE.Color(P.lampHot), y = new THREE.Color(P.lamp), r = new THREE.Color(P.tomato);
-  for (let i = 0; i < 420; i++) {
-    const a = Math.random() * Math.PI * 2, far = i < 48 ? 0.62 : Math.sqrt(Math.random()) * 0.6;
-    at.push(Math.cos(a) * far, (Math.random() - 0.5) * 0.04 + (far > 0.55 ? 0.03 : 0), Math.sin(a) * far);
-    (far > 0.55 ? y : Math.random() < 0.18 ? r : g).toArray(color, color.length);
-  }
-  return { at, color };
-}
+/** Where it hovers, how large it is, how far it leans toward the visitor, and where its beam comes from: over the boxes at the end of the stand. */
+const AT = { x: 7.4, y: 1.7, z: 3.4, size: 0.5, lean: 1.0, beam: 1.243 };
 
 /** Sparks that make out a pizza: a raised crust, a slice of pepperoni on every piece, and the cuts between the pieces left dark. */
 function sliced() {
@@ -74,15 +57,15 @@ export function HoloPizza() {
   const burst = useRef(0);
   const reduced = useStore((s) => s.reducedMotion);
   const { home, vel, pos, colors } = useMemo(() => {
-    const { at, color } = NEW_CORNER ? sliced() : strewn();
+    const { at, color } = sliced();
     return { home: new Float32Array(at), vel: new Float32Array(at.length), pos: new Float32Array(at), colors: new Float32Array(color) };
   }, []);
-  const round = useMemo(() => (NEW_CORNER ? spark(0.034 * AT.size) : undefined), []);
+  const round = useMemo(() => spark(0.034 * AT.size), []);
   const beam = useMemo(() => new THREE.ShaderMaterial({
     vertexShader: BEAM.vertex, fragmentShader: BEAM.fragment, uniforms: { uColor: { value: new THREE.Color(P.lamp) }, uPower: { value: 0 } },
     transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
   }), []);
-  useEffect(() => () => { round?.dispose(); beam.dispose(); }, [round, beam]);
+  useEffect(() => () => { round.dispose(); beam.dispose(); }, [round, beam]);
 
   useFrame(({ clock, gl }, dt) => {
     const t = clock.elapsedTime;

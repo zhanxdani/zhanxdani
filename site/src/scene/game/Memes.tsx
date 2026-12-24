@@ -1,6 +1,4 @@
 import { P } from '../../lib/palette';
-import { NEW_CORNER } from '../hall/flag';
-import { useSheet } from '../materials';
 import type { Look } from './looks';
 import { Coat, Legs, Mat, Rest, Wave } from './parts';
 
@@ -231,15 +229,9 @@ export function Banana(l: Look) {
   );
 }
 
-/** Hammered tin: from its sheet, or for a figure that is cast in one piece as a word to its shader. */
-const useHammered = NEW_CORNER
-  ? () => ({ userData: { weave: 'hammer' } })
-  : () => { const map = useSheet('hammer', 2, 2); return { map, bumpMap: map, bumpScale: 0.8 }; };
-
 /** A wind-up tin robot off a Saturday-morning cartoon. */
 export function TinRobot(l: Look) {
-  const hammered = useHammered();
-  const T = <meshStandardMaterial color="#c9d0d6" {...hammered} metalness={0.7} roughness={0.35} />;
+  const T = <meshStandardMaterial color="#c9d0d6" userData={{ weave: 'hammer' }} metalness={0.7} roughness={0.35} />;
   return (
     <>
       {[-1, 1].map((s) => (
@@ -249,7 +241,7 @@ export function TinRobot(l: Look) {
           <mesh position={[s * 0.24, 1.28, 0]} rotation={[0, 0, Math.PI / 2]}><cylinderGeometry args={[0.06, 0.06, 0.08, 10]} />{T}</mesh>
         </group>
       ))}
-      <mesh position={[0, 0.76, 0]}><boxGeometry args={[0.56, 0.6, 0.4]} /><meshStandardMaterial color={l.coat} {...hammered} metalness={0.4} roughness={0.45} emissive={l.glow ? '#6a4a00' : '#000000'} /></mesh>
+      <mesh position={[0, 0.76, 0]}><boxGeometry args={[0.56, 0.6, 0.4]} /><meshStandardMaterial color={l.coat} userData={{ weave: 'hammer' }} metalness={0.4} roughness={0.45} emissive={l.glow ? '#6a4a00' : '#000000'} /></mesh>
       <mesh position={[0, 0.8, 0.203]}><boxGeometry args={[0.34, 0.26, 0.02]} /><Mat c={P.cream} r={0.5} /></mesh>
       <Glow at={[-0.1, 0.86, 0.215]} r={0.03} c="#ff5a3a" /><Glow at={[0, 0.86, 0.215]} r={0.03} c={P.lamp} /><Glow at={[0.1, 0.86, 0.215]} r={0.03} c="#5cff7a" />
       <mesh position={[0, 0.74, 0.215]}><boxGeometry args={[0.24, 0.05, 0.01]} /><Mat c={dark} /></mesh>

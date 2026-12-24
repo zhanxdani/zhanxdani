@@ -148,12 +148,8 @@ src/
     CameraRig.tsx          OrbitControls limits + GSAP camera flights between zones; stands down in walk mode
   scene/
     layout.ts              zone positions and camera presets (tune framing here)
-    Pizzeria.tsx           assembles the diorama; power-on timer; fetches one of the two diners below
-    OldDiner.tsx           the diner put together from boxes and cylinders: Building, AtomSign, MarqueeSign, Billboard, Signpost, Props, zones/
-    NewDiner.tsx           the diner modelled and lit in Blender: hall/ inside, front/ outside (see "The rebuilt hall")
-    Building.tsx           Googie building: boomerang roof, counter, stools, pendant lamps, wallpaper
-    AtomSign.tsx           rooftop atom with orbiting electrons
-    MarqueeSign.tsx        bulb marquee with chasing lamps; the final "s" is the flaky letter
+    Pizzeria.tsx           assembles the diorama; power-on timer; fetches the building below
+    Building.tsx           the diner, modelled and lit in Blender: hall/ inside, front/ outside (see "The diner")
     daylight.ts            the clock: the four hours, everything that changes with them (light, sky tint, exposure,
                            how much the lamps count), the visitor's own hour, `?time=`
     Daylight.tsx           runs the clock each frame and lights the scene by it: sky bounce, fills, the dust's colour, exposure
@@ -167,17 +163,13 @@ src/
     wires.ts               where the telephone poles stand and how the wires hang (the birds sit on them)
     Atmosphere.tsx         light cones under the lamps and dust in the lamp light
     fx.ts                  what the lamps share: the beam shader, headlamp cones, the soft dot and the pool-of-light textures
-    Billboard.tsx          Atomo the chef mascot (painted artwork) + slogan
-    Signpost.tsx           main navigation: one tin plate per zone
-    Ground.tsx             packed-dirt lot with tyre tracks, instanced cacti, "Next pizza: 300 miles" sign, street lamp, festoons
-    Props.tsx              lot clutter: oil drums, tyres, crates, ranch fence, highway shield, sandwich board, roof solar panels
+    Ground.tsx             packed-dirt lot with tyre tracks, instanced cacti
     CrtMaterial.ts         the reusable CRT shader (scanlines, curvature, glitch)
-    common.tsx             Lamp, Pendant, StringLights, LightPool, Hoverable (lamp glow on hover, click), Pizza
-    Label.tsx              3D text in the house fonts: only the first diner has any, and only it fetches troika for it
+    common.tsx             Hoverable (lamp glow on hover, click), Pizza
     cast.tsx               casts a figure of dozens of small parts in one piece: the guests, the courier, the cat, the flying scooter
     ktx.ts                 the loader of baked files (meshopt, KTX2); asks again for one that got lost on the way
     pizza.ts, signLines.ts, shader.ts  the shape of a pizza; how the sign's text falls into two rows; swapping a piece of a three.js shader
-    materials.tsx          generated material sheets: useMat (tiling), useDisc, usePicture, TiledBox
+    materials.tsx          generated material sheets for what is not modelled in Blender: useMat (tiling), useDisc, usePicture
     walk/                  walk mode: walk.ts (courier state, colliders for feet and for the car, zone reach), Walker.tsx (the courier,
                            its walk cycle, the follow camera), useLook.ts (drag, pinch and wheel for the follow camera)
     drive/                 the delivery car: drive.ts (arcade steering, bumpers, sand, the horn, 88 mph), Driver.tsx (chase camera,
@@ -188,19 +180,18 @@ src/
                            404 ghost, skeleton, banana for scale, tin robot, raccoon (all our own drawings)
     game/parts.tsx         what every customer is built from: coat, eyes, legs (straight, or bent on a stool), waving and resting arms
     game/looks.ts          coat and skin palettes, the look a customer is handed, and the `Seated` context
-    zones/                 MenuKiosk, ReactorOven, RobotChef, DataLab, TvAbout, DeliveryCar (DeliveryScooter.tsx holds the scooter model)
+    zones/DeliveryScooter.tsx  the scooter that flies by
     zones/kitchen.ts       the kitchen's clock: where the cook is in a round, how hot the oven runs, whether a pizza is served
     zones/Patrons.tsx      two of the sixteen customers on the counter stools while no shift is running
-    zones/Jukebox.tsx      the jukebox by the back wall: click it (or press J) for the next record; the records
-                           and the cross-fade between them are in audio/jukebox.ts
     zones/Wisps.tsx        steam: over the served pizza, the oven's stack and its window
-    zones/labLog.ts, zones/records.ts  what the first Data Lab and jukebox share with the rebuilt ones: the terminal's lines, changing the record
-    hall/                  the inside of the rebuilt diner: Hall.tsx (the room, the Data Lab, the jukebox: what moves and shines),
+    zones/labLog.ts        the lines on the Data Lab's terminal
+    zones/records.ts       changing the record (a click on the jukebox, or J); the records themselves are in audio/jukebox.ts
+    hall/                  the inside of the diner: Hall.tsx (the room, the Data Lab, the jukebox: what moves and shines),
                            Kitchen.tsx (oven, cook, television), Cook.tsx and cook.ts (his round, second by second),
                            light.ts (the baked light), live.ts (the same lamps for whatever is not baked), mirror.ts (what polished
                            things mirror), hang.ts (all moving parts as one mesh on numbered hooks), load.ts, Touch.tsx,
-                           screens.ts (terminal, oscilloscope, chart paper), flag.ts (`?corner=old`), baked.json (written by the bake)
-    front/                 the outside of the rebuilt diner: Front.tsx (roof, sign, pylon, yard), Kiosk.tsx and kiosk.ts (the menu
+                           screens.ts (terminal, oscilloscope, chart paper), baked.json (written by the bake)
+    front/                 the outside of the diner: Front.tsx (roof, sign, pylon, yard), Kiosk.tsx and kiosk.ts (the menu
                            stand, for any number of pizzas), Car.tsx and car.ts, light.ts (paint, wear and light in one shader),
                            letters.ts (the sign's letters, cut from the font), writing.ts (all other lettering), bulbs.ts,
                            cells.ts (posters and pizzas on one sheet), glass.ts, load.ts, baked.json (written by the bake)
@@ -230,14 +221,14 @@ src/
   table/Table.tsx          the table at /: the résumé laid flat on a pan-and-zoom canvas
   table/useCanvas.ts       its camera: drag, wheel, pinch, glide to a frame
   easter/                  Konami overload, "pineapple", console greeting, #debug lil-gui, the cat, the saucer, the hidden duck
-  lib/                     palette, canvas textures (text plates, hazard stripes), power-on helper, device check
+  lib/                     palette, canvas textures (text plates, tyre tracks), power-on helper, device check
 public/art/                generated artwork (see "Artwork" below)
 ```
 
-In the first diner every object is its own component built from primitives, skinned with the
-material sheets in `public/art/mat` (see "Artwork"). In the rebuilt one the objects are parts of a
-few large meshes, and a component only holds what moves, shines or can be clicked. The logic (store,
-camera presets, panels, the game, walking and driving) is the same for both.
+The things in the diner are parts of a few large meshes, and a component only holds what moves,
+shines or can be clicked. What is not modelled in Blender (the desert, the guests, the courier, the
+game) is built from primitives and skinned with the material sheets in `public/art/mat` (see
+"Artwork").
 
 ## Stack
 
@@ -332,18 +323,15 @@ phone; a held hour costs nothing. Day and night are one set of numbers in `scene
 everything else each frame, so no material or light is rebuilt as the hour changes. After dark the
 moon is the one shadow-casting light, strong and blue enough that the desert, the buttes and the
 far side of the diner still read, with the sky's own blue filling its shadows; the lot is lit by
-the same lamps as by day. In the first diner about fifteen small point lights carry
-the lamp-light look, and the pools of light on the ground are additive decals; in the rebuilt one
-all of that is in the baked pictures and there is not one point light. Every festoon and the marquee's
-bulbs are instanced meshes with no light of their own. `LAMP_GAIN` in `scene/common.tsx` dims or
-brightens every lamp of the first diner at once, `LAMPS` in `hall/light.ts` and `front/light.ts`
-those of the rebuilt one.
+the same lamps as by day. All their light is in the baked pictures and there is not one point light;
+the bulbs of the festoons and of the sign are instanced meshes with no light of their own. `LAMPS` in
+`hall/light.ts` and `front/light.ts` dims or brightens every lamp at once.
 
 The desert is built to cost little: the sand is one mesh, the buttes are merged into one, and the
 cacti, rocks, sagebrush and telephone poles are one instanced mesh each, so the whole surroundings
 are about fifteen draw calls. Everything on the sand takes its height from `groundY` in
-`scene/terrain.ts`, and placement is seeded, so the desert is the same on every visit. What a frame of
-either diner takes is in the table under "The rebuilt hall". Guests, customers, the courier and the cat
+`scene/terrain.ts`, and placement is seeded, so the desert is the same on every visit. What a frame
+takes is in the table under "The diner". Guests, customers, the courier and the cat
 are made of dozens of small parts and cast in one piece when they come on (`scene/cast.tsx`): only a
 head that turns or a leg that walks stays a mesh of its own. Walk mode adds the courier, and on desktop the sun's shadow map is drawn again on every
 frame the courier moves, so walking costs roughly a second pass over the casters; on phones the
@@ -361,12 +349,12 @@ in the game without a code change; entries still marked TODO are left out. To re
 the numbers are at the top of `game/delivery.ts` and in `makeOrder` and `deliver` there.
 
 What weighs most on the graphics card is pictures that are decoded to four bytes a pixel: the painted
-sky, the sand, the billboard and every canvas with lettering. The rebuilt diner's own colours, and most
+sky, the sand, the billboard and every canvas with lettering. The diner's own colours, and most
 of its light, stay compressed there (KTX2), a quarter of the size or less. If phones struggle, the sheet
 with the posters and pizzas (`front/kiosk.ts`) and the sky are the first to make smaller.
 
-The artwork in `public/art` is WebP, about 2.8 MB in total; the material sheets are 192 to 1024 px
-and make up about 0.7 MB of it. Relief comes from `bumpMap` reusing each sheet's own colour image,
+The artwork in `public/art` is WebP, about 2.4 MB in total; the material sheets
+make up about 0.25 MB of it. Relief comes from `bumpMap` reusing each sheet's own colour image,
 so it costs no extra download. Reflections use one small painted panorama (`mat/env.webp`) as the
 scene environment, and its strength follows the power-on sequence.
 three.js and the scene are code-split: `/cv` never downloads them, and neither does the table
@@ -376,15 +364,15 @@ rolldown otherwise pulls a group's dependencies in with it, which put React insi
 and made the first page wait for all of three.js (460 KB gzipped). The price of that setting is that
 two chunks can end up waiting for each other, and then a visitor gets the table in place of the diner
 without a word of why; `noCircles()` in the same file stops the build if it happens. (The dev server has
-no chunks: try such changes on `npm run build`.) What only one of the two diners needs, three's file
-loaders and the 3D text, stays out of the shared chunk. The page fonts are WOFF2
-(VT323 went from 147 KB to 31 KB); the TTF files stay beside them because the 3D text (troika)
-reads only TTF and OTF. `index.html` preloads the loader's backdrop only for a visit that opens
+no chunks: try such changes on `npm run build`.) What only the building needs, three's file
+loaders, stays out of the shared chunk. The page fonts are WOFF2
+(VT323 went from 147 KB to 31 KB); the TTF files stay beside them for browsers without WOFF2 and for the
+model scripts, which read only those. `index.html` preloads the loader's backdrop only for a visit that opens
 straight into the diner. On Lighthouse's slow-4G profile (1.6 Mbit/s, 150 ms round trip, phone
 viewport, cold cache) the table went from 5.5 s and 894 KB to 2.0 s and 169 KB, and the diner
 behind it became ready at 12.4 s instead of 13.8 s.
 
-Where a frame of the first diner goes, measured in December 2026 in headless Chromium with a software
+Where a frame of the diner before this one went (see "The diner"), measured in December 2026 in headless Chromium with a software
 GPU, so the proportions count and the absolute numbers do not: about 79% is shading the lit materials,
 12% the post-processing and 9% the geometry itself. Taking all seventeen point lights away made a
 frame about a third faster, the bump maps about 15%; the cached shadows cost almost nothing, and
@@ -402,52 +390,39 @@ and converted to WebP, except the product screenshots in `shots/`. No stock imag
 | --- | --- | --- |
 | `hero.webp`, `hero-portrait.webp`, `og.jpg` | loader backdrop (landscape and portrait phones), social preview | Higgsfield |
 | `sky.webp` | the backdrop: painted at golden hour, tinted in a shader for the other hours | Higgsfield |
-| `sand.webp`, `floor.webp`, `wood.webp` | desert sand and the dirt lot, diner floor and back wall | Figma AI image generation |
+| `sand.webp`, `wood.webp` | desert sand and the dirt lot, the diner's back wall | Figma AI image generation |
 | `billboard.webp` | roadside billboard | Figma AI image generation |
-| `tourricon.webp`, `fit-fresh.webp`, `mobile-jarvis.webp`, `jpass.webp`, `lefiria.webp` | product posters: pizza boxes, kiosk lightboxes, Menu panel, `/cv` for a product without a screenshot | Figma AI image generation |
+| `tourricon.webp`, `fit-fresh.webp`, `mobile-jarvis.webp`, `jpass.webp`, `lefiria.webp` | product posters: the menu stand's lightboxes, Menu panel, `/cv` for a product without a screenshot | Figma AI image generation |
 | `shots/*.webp` | `/cv` | screenshots of the products themselves, December 2026 (Mobile Jarvis and Fit-Fresh are filled with invented data) |
 | `pizza-*.webp` | painted tops of the pizzas under the cloches | Higgsfield |
 | `rain.webp`, `postcard.webp`, `wallpaper.webp` | Data Lab poster, framed postcard, diner wallpaper | Higgsfield |
 | `testcard.webp` | idle picture on the About television | Higgsfield |
 | `emblem.webp`, `favicon.png`, `apple-touch-icon.png` | house emblem: counter, loader, name card, tab icon | Higgsfield |
-| `mat/roof.webp` | standing-seam roof, kiosk awning | Higgsfield |
-| `mat/mint.webp`, `mat/mustard.webp` | enamel panels: side walls, kiosk body, roof fin (the mustard sheet is the mint one with its hue turned) | Higgsfield |
-| `mat/quilt.webp` | quilted steel on the diner counter | Higgsfield |
-| `mat/copper.webp` | riveted hull and pipes of the reactor oven | Higgsfield |
-| `mat/cactus.webp`, `mat/pole.webp` | saguaro skin; wooden power pole, signpost and billboard posts | Higgsfield |
-| `mat/walnut.webp`, `mat/hammer.webp` | television cabinet, lab bench, kiosk rail; hammertone housings of the lab instruments and the robot's base | Higgsfield |
-| `mat/tin.webp` | wear and rust multiplied over the signpost plates, the road sign and the sandwich board; the sun-bleached face of the marquee | Higgsfield |
-| `mat/stool.webp`, `mat/dough.webp`, `mat/chest.webp` | stool seats, the dough the robot tosses, the robot's chest panel | Higgsfield |
+| `mat/cactus.webp`, `mat/pole.webp` | saguaro skin; telephone poles | Higgsfield |
+| `mat/walnut.webp`, `mat/cloth.webp` | read by the model scripts, not by the site: the wood of the lab bench and the television, the cloth in the hall | Higgsfield |
+| `mat/dough.webp` | the dough on the counter and in the cook's hands | Higgsfield |
 | `mat/env.webp` | golden-hour panorama that the chrome, glass and enamel reflect (made from `sky.webp`: the sky over a blurred ground half) | Higgsfield |
 | `mat/road.webp` | the two-lane highway, tiled along its length | Higgsfield |
 | `mat/strata.webp` | red sandstone for the buttes and the boulders | Higgsfield |
 | `mat/scrub.webp`, `mat/weed.webp` | sagebrush and tumbleweed cut-outs (transparent WebP, keyed from a black background) | Higgsfield |
-| `mat/cloth.webp`, `mat/fur.webp` | woven twill and short fur, near-white so a material's colour tints them: the courier's jumpsuit, the customers' clothes, hats, hair, beards and coats, the robot's hat | Higgsfield |
-| `mat/vinyl.webp` | tuck-and-roll upholstery (also near-white): the car's bench, the scooter's seat | Higgsfield |
-| `mat/bone.webp`, `mat/peel.webp` | the skeleton customer; the banana customer | Higgsfield |
-| `mat/bag.webp` | quilted nylon of the courier's pizza bag | Higgsfield |
-| `mat/tread.webp`, `mat/wheel.webp` | tyre tread (car, scooter, tyre stack, the robot's tracks); the car wheel's face: whitewall and chrome hub cap | Higgsfield |
 | `mat/card.webp`, `mat/boxlid.webp` | kraft cardboard and the printed lid of the pizza boxes in the delivery game | Higgsfield |
-| `mat/solar.webp` | the cells of the roof's solar panels | Higgsfield |
-| `small/*.webp` | the product posters and pizzas once more, in the size the rebuilt menu stand shows them | the pictures above, by `scripts/hall/pack.py small`: run it again when one of them is replaced |
-| `../hall/*`, `../front/*` | the rebuilt diner, inside and outside: its model, colours and light | Blender, by `scripts/hall` (the poster in the lab is `rain.webp` with its title set on it) |
+| `small/*.webp` | the product posters and pizzas once more, in the size the menu stand shows them | the pictures above, by `scripts/hall/pack.py small`: run it again when one of them is replaced |
+| `../hall/*`, `../front/*` | the diner, inside and outside: its model, colours and light | Blender, by `scripts/hall` (the poster in the lab is `rain.webp` with its title set on it) |
 
 The sheets are mapped in `src/scene/materials.tsx`. `useMat(name, repeatX, repeatY)` returns a
-tiling copy of a sheet (mirrored repeats hide the joins), and `TiledBox` lays a box's UVs out in
-metres so a sheet keeps one scale on every face. `useSheet` is the same with one shared copy per
-sheet and scale, for things that come and go (the delivery game's customers). The near-white
-sheets double as their own bump map, which is what gives cloth and fur their nap in the low sun.
+tiling copy of a sheet (mirrored repeats hide the joins). The weave of clothes and the nap of fur are not
+sheets but a shader (`Woven` in `scene/game/parts.tsx`).
 
 A product's poster is set by `art` / `artAlt` in `src/content.ts` and its pizza by `pizza`
 (the shipped products default to `public/art/pizza-<id>.webp`, new ones to the house pizza).
 The operator console uploads both: it crops a poster to 1024×768 and a pizza to 512×512 WebP.
 
-## The rebuilt hall
+## The diner
 
 The diner was first put together in the browser, from boxes and cylinders, and lit by lamps that
-the graphics card works out again for every pixel of every frame. It has been rebuilt in Blender,
-inside and out: shapes that are modelled rather than stacked, in a few large meshes, with light
-that is worked out once and painted on. `/3d?corner=old` still shows the first one.
+the graphics card works out again for every pixel of every frame. In December 2026 it was rebuilt in
+Blender, inside and out: shapes that are modelled rather than stacked, in a few large meshes, with light
+that is worked out once and painted on. (The first one is in the git history, up to `f34e770`.)
 
 **Inside**, everything is painted onto two sets of pictures: `props` (the Data Lab and the jukebox)
 and `kitchen` (the counter, the oven, the cook, the television and the back wall). The room and both
@@ -476,7 +451,7 @@ and lit parts are numbered too (`SLOT` in both `light.ts` files), so a component
 sets strengths. Guests, the courier and the cat are not baked; they get the light of the same lamps
 from `hall/live.ts`.
 
-**On a phone** the panel covers the lower part of the screen, so in this diner every zone has a camera
+**On a phone** the panel covers the lower part of the screen, so every zone has a camera
 of its own there (`phone` in `scene/layout.ts`): closer, and with the picture moved up over the sheet.
 
 **What it costs**, against the first diner, in December 2026:

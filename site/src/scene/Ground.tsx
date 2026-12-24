@@ -1,26 +1,23 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { P } from '../lib/palette';
-import { rust, textPlate, tireTracks, TRACKS_SPAN } from '../lib/textures';
-import { sceneText } from '../content';
+import { tireTracks, TRACKS_SPAN } from '../lib/textures';
 import { Sky } from './Sky';
 import { Desert } from './Desert';
 import { CACTI, LOT_R, groundY } from './terrain';
-import { Lamp, LightPool, StringLights } from './common';
 import { LightCones } from './Atmosphere';
-import { NEW_CORNER } from './hall/flag';
-
-/** The street lamp's beam, from its hood down to the dirt. */
-const STREET_CONE = [{ apex: (NEW_CORNER ? [7.62, 4.3, 6.5] : [8.21, 4.3, 6.5]) as [number, number, number], height: 4.3, radius: 2.7 }];
-import { useMat, usePicture } from './materials';
+import { useMat } from './materials';
 import { dusty } from './dust';
 import { lampLit } from './front/light';
 
-/** How much of the haze the lot's packed dirt wears: this is what keeps it pale under an orange sun. */
-const LOT_DUST = dusty(0.4);
-/** Round the rebuilt diner the light of the lamps on the ground is a baked picture. */
-const LOT = NEW_CORNER ? lampLit(LOT_DUST) : LOT_DUST, TRACKS = NEW_CORNER ? lampLit() : undefined;
+/** The street lamp's beam, from its hood down to the dirt. */
+const STREET_CONE = [{ apex: [7.62, 4.3, 6.5] as [number, number, number], height: 4.3, radius: 2.7 }];
+
+/**
+ * The lot wears some of the haze: this is what keeps its packed dirt pale under an orange sun. The light of the
+ * lamps on the ground is a baked picture.
+ */
+const LOT = lampLit(dusty(0.4)), TRACKS = lampLit();
 // (three.js tells programs apart by the text of the hook, and `lampLit` always hands back the same text)
 const LOT_KEY = () => 'lot', TRACKS_KEY = () => 'tracks';
 
@@ -74,25 +71,6 @@ function Cacti() {
   );
 }
 
-function RoadSign() {
-  const tin = usePicture('tin');
-  const plate = useMemo(() => textPlate(sceneText.roadSign, { bg: '#2f5f3a', fg: '#f1e6c8', font: 'bold 60px Righteous, sans-serif', w: 512, h: 256, border: '#f1e6c8', wear: tin.image as CanvasImageSource }), [tin]);
-  const rustT = useMemo(() => rust('#6b3a1e'), []);
-  return (
-    <group position={[9.5, 0, -6]} rotation={[0, -0.6, 0]}>
-      <mesh position={[0, 1.4, 0]}><cylinderGeometry args={[0.06, 0.07, 2.8, 8]} /><meshStandardMaterial map={rustT} roughness={0.9} /></mesh>
-      <mesh position={[0, 2.5, 0]} rotation={[0, 0, 0.04]}>
-        <boxGeometry args={[1.8, 0.9, 0.05]} />
-        <meshStandardMaterial map={plate} roughness={0.8} />
-      </mesh>
-      {/* bullet holes: every desert sign has them */}
-      {[[-0.5, 2.7], [0.3, 2.3], [0.6, 2.75]].map(([x, y], i) => (
-        <mesh key={i} position={[x, y, 0.03]}><circleGeometry args={[0.035, 8]} /><meshBasicMaterial color="#000" /></mesh>
-      ))}
-    </group>
-  );
-}
-
 export function Ground() {
   // packed dirt at the scale of the sand around it, so the lot reads as worn ground, not a slab
   const dirt = useMat('sand', LOT_R * 2 / 4.65);
@@ -112,31 +90,7 @@ export function Ground() {
       </mesh>
       <Desert />
       <Cacti />
-      {!NEW_CORNER && <FirstLamps />}
       <LightCones cones={STREET_CONE} offset={2.6} strength={0.16} />
-    </group>
-  );
-}
-
-/** The road sign, the street lamp and what the lamps threw on the ground before the diner was rebuilt. */
-function FirstLamps() {
-  const pole = useMat('pole', 2, 5);
-  return (
-    <group>
-      <RoadSign />
-      {/* a leaning, rusted power pole with a hooded street lamp */}
-      <group position={[8.5, 0, 6.5]} rotation={[0, 0, -0.06]}>
-        <mesh position={[0, 2.5, 0]}><cylinderGeometry args={[0.09, 0.12, 5, 12]} /><meshStandardMaterial map={pole} bumpMap={pole} bumpScale={1.5} roughness={0.95} /></mesh>
-        <mesh position={[0, 4.6, 0]}><boxGeometry args={[1.2, 0.08, 0.08]} /><meshStandardMaterial color="#4a3324" roughness={1} /></mesh>
-        <mesh position={[-0.55, 4.45, 0]}><coneGeometry args={[0.22, 0.2, 14, 1, true]} /><meshStandardMaterial color={P.mintDeep} roughness={0.5} side={2} /></mesh>
-        <Lamp position={[-0.55, 4.36, 0]} offset={2.6} intensity={2.2} distance={11} size={0.07} />
-      </group>
-      <LightPool position={[8.1, 0.03, 6.5]} size={8} strength={0.32} offset={2.6} />
-      {/* festoons from the roof corner out to the pole, and across to the billboard */}
-      <StringLights from={[5.2, 4.05, 3.9]} to={[8.75, 4.6, 6.5]} count={9} sag={0.5} offset={2.5} />
-      <StringLights from={[8.75, 4.6, 6.5]} to={[10.3, 4.75, 0.4]} count={12} sag={0.7} offset={2.9} />
-      {/* the light that spills out of the diner onto the lot */}
-      <LightPool position={[0, 0.03, 5.6]} size={[18, 10]} strength={0.5} offset={1.6} />
     </group>
   );
 }

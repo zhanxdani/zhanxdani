@@ -22,7 +22,7 @@ const TURN = Math.PI * 2;
 const chance = (n: number) => { const x = Math.sin(n * 12.9898) * 43758.5453; return x - Math.floor(x); };
 
 /**
- * The rebuilt hall: the room itself, the Data Lab's bench, the jukebox and the kitchen. All of it was
+ * The hall: the room itself, the Data Lab's bench, the jukebox and the kitchen. All of it was
  * modelled and lit in Blender (scripts/hall); what is left to do here is to keep it alive: the
  * record, the tapes, the recorder's pen, the clock, the screens and everything that shines. What
  * goes on behind the counter is in Kitchen.tsx.

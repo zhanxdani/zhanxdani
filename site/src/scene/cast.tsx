@@ -1,6 +1,5 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
-import { NEW_CORNER } from './hall/flag';
 import { lightAll } from './hall/live';
 import { swap } from './shader';
 
@@ -152,7 +151,16 @@ function finish() {
   return m;
 }
 
-function Poured({ children, look = '', lamps = true }: { children: ReactNode; look?: string; lamps?: boolean }) {
+/**
+ * Figures are written down as many small primitives, each in a colour of its own: easy to read, and dear to draw.
+ * Here whatever moves together (a group with `userData={{ joint: true }}`, and the rest) is poured into one piece,
+ * with its colours, its gloss and its weave written into the corners. On the way boxes get soft edges, and what is
+ * tucked in under something else is darkened. The parts stay where they are, unseen, so that a pointer still finds
+ * them. A part with a picture on it, or one to look through, is left as it is, and so is one that has a life of its
+ * own (`userData={{ apart: true }}`). `look` has to change whenever the parts do; `lamps` lets the light of the hall
+ * fall on it.
+ */
+export function Cast({ children, look = '', lamps = true }: { children: ReactNode; look?: string; lamps?: boolean }) {
   const root = useRef<THREE.Group>(null);
   useLayoutEffect(() => {
     const g = root.current!, joints = new Map<THREE.Object3D, THREE.Mesh[]>(), material = finish(), made: THREE.Mesh[] = [];
@@ -178,14 +186,3 @@ function Poured({ children, look = '', lamps = true }: { children: ReactNode; lo
   }, [look, lamps]);
   return <group ref={root}>{children}</group>;
 }
-
-/**
- * Figures are written down as many small primitives, each in a colour of its own: easy to read, and dear to draw.
- * Here whatever moves together (a group with `userData={{ joint: true }}`, and the rest) is poured into one piece,
- * with its colours, its gloss and its weave written into the corners. On the way boxes get soft edges, and what is
- * tucked in under something else is darkened. The parts stay where they are, unseen, so that a pointer still finds
- * them. A part with a picture on it, or one to look through, is left as it is, and so is one that has a life of its
- * own (`userData={{ apart: true }}`). `look` has to change whenever the parts do; `lamps` lets the light of the hall
- * fall on it.
- */
-export const Cast: typeof Poured = NEW_CORNER ? Poured : ({ children }) => <>{children}</>;

@@ -1,31 +1,16 @@
 import { useContext, type ReactNode } from 'react';
 import type { Weave } from '../cast';
-import { NEW_CORNER } from '../hall/flag';
-import { useSheet } from '../materials';
 import { Seated, type Arm, type Look } from './looks';
 
 /** The pieces the delivery game's customers are built from: shared by Figures.tsx and Memes.tsx. */
 
-/** The near-white sheets a colour can be laid over: woven cloth, short fur; and two that bring their own colour. */
-type Sheet = 'cloth' | 'fur' | 'bone' | 'peel';
-const WEAVE: Record<Sheet, { n: [number, number]; bump: number }> = {
-  cloth: { n: [3, 2], bump: 1 },
-  fur: { n: [2, 2], bump: 1.4 },
-  bone: { n: [2, 2], bump: 0.6 },
-  peel: { n: [1, 2], bump: 0.3 },
-};
-type WovenProps = { c: string; r: number; t: Sheet; emissive?: string };
-function FromSheet({ c, r, t, emissive = '#000000' }: WovenProps) {
-  const w = WEAVE[t];
-  const map = useSheet(t, w.n[0], w.n[1]);
-  return <meshStandardMaterial color={c} map={map} bumpMap={map} bumpScale={w.bump} roughness={r} emissive={emissive} />;
-}
-/** The same for a figure that is cast in one piece (../cast.tsx): the weave is drawn by its shader, and a peel is as yellow as its colour says. */
-const Written = ({ c, r, t, emissive = '#000000' }: WovenProps) => (
-  <meshStandardMaterial color={t === 'peel' ? '#f2c230' : c} roughness={r} emissive={emissive} userData={{ weave: t satisfies Weave }} />
+/** What a surface is woven of. */
+type Sheet = Extract<Weave, 'cloth' | 'fur' | 'bone' | 'peel'>;
+/** The figures are cast in one piece (../cast.tsx): the weave is a word to its shader, and a peel is as yellow as its colour says. */
+const Woven = ({ c, r, t, emissive = '#000000' }: { c: string; r: number; t: Sheet; emissive?: string }) => (
+  <meshStandardMaterial color={t === 'peel' ? '#f2c230' : c} roughness={r} emissive={emissive} userData={{ weave: t }} />
 );
-const Woven = NEW_CORNER ? Written : FromSheet;
-/** A plain colour, or with `t` a colour over one of the sheets. */
+/** A plain colour, or with `t` a woven one. */
 export const Mat = ({ c, r = 0.8, t }: { c: string; r?: number; t?: Sheet }) => (t ? <Woven c={c} r={r} t={t} /> : <meshStandardMaterial color={c} roughness={r} />);
 /** The piece of clothing that takes the customer's colour, and turns to gold on a golden order. */
 export const Coat = ({ look }: { look: Look }) => <Woven c={look.coat} r={0.85} t="cloth" emissive={look.glow ? '#6a4a00' : '#000000'} />;
@@ -57,8 +42,8 @@ export function Legs({ c, gap = 0.11, w = 0.16, h = 0.7 }: { c: string; gap?: nu
   const seated = useContext(Seated);
   return (
     <>
-      {/* hips: with its edges softened the coat no longer covers where the legs begin */}
-      {NEW_CORNER && <mesh position={[0, h - 0.03, seated ? -0.01 : 0]}><boxGeometry args={[gap * 2 + w, seated ? w * 1.4 : w, seated ? 0.27 : w + 0.05]} /><Mat c={c} t="cloth" /></mesh>}
+      {/* hips: the edges of the coat are softened, and it does not cover where the legs begin */}
+      <mesh position={[0, h - 0.03, seated ? -0.01 : 0]}><boxGeometry args={[gap * 2 + w, seated ? w * 1.4 : w, seated ? 0.27 : w + 0.05]} /><Mat c={c} t="cloth" /></mesh>
       {[gap, -gap].map((x) => (seated ? (
         <group key={x}>
           <mesh position={[x, h - w / 2, 0.15]}><boxGeometry args={[w, w, 0.3 + w]} /><Mat c={c} t="cloth" /></mesh>

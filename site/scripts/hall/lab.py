@@ -1,6 +1,6 @@
 """
 The Data Lab corner: the bench with its instruments, the tape archive, the chair, what hangs on the
-wall and stands about. The bench keeps the web scene's place (src/scene/zones/DataLab.tsx), moved
+wall and stands about. The bench keeps the place it had in the first web scene, moved
 back to touch the wall.
 
 Parts on a `live_...` layer are the ones the site animates or draws on; the rest is baked.

@@ -125,7 +125,7 @@ export const day = {
   night: 0,
 };
 
-/** The red light of an alarm over the rebuilt diner, from 0 to 1: see PizzaRain in ambient/Ambient.tsx. (The first one has a lamp for it.) */
+/** The red light of an alarm over the diner, from 0 to 1: see PizzaRain in ambient/Ambient.tsx. */
 export const alarm = { value: 0 };
 
 const ca = new THREE.Color(), cb = new THREE.Color();

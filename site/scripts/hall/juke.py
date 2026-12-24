@@ -1,6 +1,6 @@
 """
 The jukebox: a round-topped walnut cabinet with an arch of light, a record turning behind the glass,
-four keys and a speaker. It stands where the web scene has always had it (src/scene/zones/Jukebox.tsx).
+four keys and a speaker. It stands where the web scene has always had it.
 """
 import math
 import os

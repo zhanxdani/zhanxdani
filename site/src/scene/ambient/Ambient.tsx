@@ -3,7 +3,6 @@ import { useFrame } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { NEW_CORNER } from '../hall/flag';
 import { lightAll } from '../hall/live';
 import { MAT } from '../materials';
 import { P } from '../../lib/palette';
@@ -181,7 +180,7 @@ export function Steam({ position }: { position: [number, number, number] }) {
     for (let i = 0; i < N; i++) { life[i] = Math.random(); p[i * 3] = (Math.random() - 0.5) * 0.3; p[i * 3 + 2] = (Math.random() - 0.5) * 0.3; }
     return { p, life };
   }, []);
-  useLayoutEffect(() => { if (NEW_CORNER) lightAll(plate.current); });
+  useLayoutEffect(() => { lightAll(plate.current); });
   const reduced = useStore((s) => s.reducedMotion);
   useFrame((_, dt) => {
     if (!ref.current) return;
@@ -210,7 +209,6 @@ export function Steam({ position }: { position: [number, number, number] }) {
 export function PizzaRain() {
   const N = 60;
   const inst = useRef<THREE.InstancedMesh>(null);
-  const light = useRef<THREE.PointLight>(null);
   const over = useStore((s) => s.overload);
   const seeds = useMemo(() => Array.from({ length: N }, () => [(Math.random() - 0.5) * 16, Math.random() * 10, (Math.random() - 0.5) * 12, Math.random() * 6]), []);
   const dummy = useMemo(() => new THREE.Object3D(), []);
@@ -218,7 +216,7 @@ export function PizzaRain() {
   useFrame(({ clock }) => {
     if (!inst.current) return;
     const t = clock.elapsedTime;
-    if (!over) { inst.current.visible = false; alarm.value = 0; if (light.current) light.current.intensity = 0; t0.current = t; return; }
+    if (!over) { inst.current.visible = false; alarm.value = 0; t0.current = t; return; }
     inst.current.visible = true;
     const e = t - t0.current;
     seeds.forEach(([x, y0, z, r], i) => {
@@ -229,10 +227,9 @@ export function PizzaRain() {
       inst.current!.setMatrixAt(i, dummy.matrix);
     });
     inst.current.instanceMatrix.needsUpdate = true;
-    // the red comes and goes three times in four seconds: slow enough to be safe. In the rebuilt diner it is the lamps
-    // themselves that turn red (hall/light.ts), for a lamp more would not show on what is baked
-    if (light.current) light.current.intensity = Math.floor(t * 1.5) % 2 === 0 ? 6 : 0.5;
-    else alarm.value = useStore.getState().reducedMotion ? 0.7 : 0.5 + 0.5 * Math.sin(t * 1.5 * Math.PI);
+    // the red comes and goes three times in four seconds: slow enough to be safe. It is the lamps themselves that turn
+    // red (hall/light.ts), for a lamp more would not show on what is baked
+    alarm.value = useStore.getState().reducedMotion ? 0.7 : 0.5 + 0.5 * Math.sin(t * 1.5 * Math.PI);
   });
   return (
     <>
@@ -240,7 +237,6 @@ export function PizzaRain() {
         <cylinderGeometry args={[0.3, 0.3, 0.06, 12]} />
         <meshStandardMaterial color={P.mustard} emissive={P.reactor} emissiveIntensity={1.5} toneMapped={false} />
       </instancedMesh>
-      {!NEW_CORNER && <pointLight ref={light} position={[0, 6, 4]} color={P.red} intensity={0} distance={30} decay={1.2} />}
     </>
   );
 }

@@ -1,6 +1,5 @@
 import * as THREE from 'three';
 import { products, type ZoneId } from '../../content';
-import { NEW_CORNER } from '../hall/flag';
 import { Z } from '../layout';
 import { CACTI, LOT_R, ROAD, groundY, roadPoint } from '../terrain';
 
@@ -52,11 +51,11 @@ type Circle = [x: number, z: number, r: number];
 type Capsule = [ax: number, az: number, bx: number, bz: number, r: number];
 
 /** The menu kiosk: half the length of its middle line, and how far it reaches from that. */
-const KIOSK = NEW_CORNER ? { half: products.length * 0.36, r: 0.6 } : { half: (products.length * 0.72 + 0.5) / 2 - 0.45, r: 0.52 };
+const KIOSK = { half: products.length * 0.36, r: 0.6 };
 // the car is parked at Z.delivery, turned -0.9 rad: nose toward (0.62, 0.78)
 const carDir: [number, number] = [Math.cos(0.9), Math.sin(0.9)];
 /** Half the car's length, less its rounded ends. */
-const CAR_HALF = NEW_CORNER ? 1.56 : 1.45;
+const CAR_HALF = 1.56;
 /** The car, bumper to bumper. It can be driven off (scene/drive), so this one moves: see `parkCar`. */
 const CAR: Capsule = [Z.delivery.x - carDir[0] * CAR_HALF, Z.delivery.z - carDir[1] * CAR_HALF, Z.delivery.x + carDir[0] * CAR_HALF, Z.delivery.z + carDir[1] * CAR_HALF, 0.88];
 /** True while the car stands in its own parking spot, which is where the Delivery zone expects it. */
@@ -83,20 +82,18 @@ const CIRCLES: Circle[] = [
   [Z.about.x, Z.about.z, 0.55],
   // stools
   [-2.4, 1.7, 0.25], [-1.3, 1.7, 0.25], [-0.2, 1.7, 0.25],
-  // what holds the roof up: the pylon of the sign, or two columns
-  ...(NEW_CORNER ? [[-4.57, 3.36, 0.5]] satisfies Circle[] : [[-4.0, 2.9, 0.16], [4.0, 2.9, 0.16]] satisfies Circle[]),
+  // the pylon of the sign
+  [-4.57, 3.36, 0.5],
   // the jukebox against the back wall
   [1.85, -2.2, 0.5],
-  // the rebuilt hall has more in it: the tape cabinet, the chair, the waste basket; the cook's board, and the mouth of the oven
-  ...(NEW_CORNER ? [[2.75, -2.35, 0.3], [3.1, -2.35, 0.3], [2.66, -1.36, 0.26], [3.42, 0.52, 0.18], [0.06, 0.04, 0.36], [Z.reactor.x, Z.reactor.z + 0.85, 0.5]] satisfies Circle[] : []),
+  // the lab's tape cabinet, chair and waste basket; the cook's board, and the mouth of the oven
+  [2.75, -2.35, 0.3], [3.1, -2.35, 0.3], [2.66, -1.36, 0.26], [3.42, 0.52, 0.18], [0.06, 0.04, 0.36], [Z.reactor.x, Z.reactor.z + 0.85, 0.5],
   // signpost, street lamp pole, road sign, highway shield, sandwich board
   [-6.3, 3.6, 0.4], [8.5, 6.5, 0.2], [9.5, -6, 0.14], [-11.2, 9.6, 0.12], [2.5, 5.9, 0.45],
   // drums, tyres, crates
   [-5.75, 0.3, 0.32], [-6.45, -0.1, 0.32], [-5.95, -0.75, 0.32], [-7.9, 1.3, 0.42], [-7.3, 1.4, 0.3], [8.3, 1.9, 0.62],
-  // the billboard's posts, the second crate; in the rebuilt yard also a table in the shade with its stools
-  ...(NEW_CORNER
-    ? [[10.55, 0.28, 0.16], [8.1, -1.78, 0.16], [11.17, -0.45, 0.16], [8.72, -2.51, 0.16], [9.09, 2.44, 0.42], [9.9, 4.3, 0.48], [10.5, 3.68, 0.19], [9.07, 4.09, 0.19], [10.14, 5.13, 0.19]] satisfies Circle[]
-    : [[10.49, 0.36, 0.16], [8.04, -1.71, 0.16], [9.15, 1.55, 0.45]] satisfies Circle[]),
+  // the billboard's posts, the second crate, the table in the shade with its stools
+  [10.55, 0.28, 0.16], [8.1, -1.78, 0.16], [11.17, -0.45, 0.16], [8.72, -2.51, 0.16], [9.09, 2.44, 0.42], [9.9, 4.3, 0.48], [10.5, 3.68, 0.19], [9.07, 4.09, 0.19], [10.14, 5.13, 0.19],
   ...BUTTES,
   ...CACTI.map(([x, z, s]): Circle => [x, z, 0.42 * s]),
 ];
@@ -107,13 +104,13 @@ const CAPSULES: Capsule[] = [
   // counter (the stools stand off its front edge)
   [-2.9, 0.8, 0.9, 0.8, 0.46],
   // the cook's worktop against the back wall
-  ...(NEW_CORNER ? [[-0.98, -2.37, -0.28, -2.37, 0.24]] satisfies Capsule[] : []),
+  [-0.98, -2.37, -0.28, -2.37, 0.24],
   // lab bench along the right wall
   [3.6, -1.9, 3.6, 0.3, 0.5],
   // menu kiosk
   [Z.menu.x - KIOSK.half, Z.menu.z, Z.menu.x + KIOSK.half, Z.menu.z, KIOSK.r],
   // the island of the old petrol pump; behind the back wall the bins and the gas
-  ...(NEW_CORNER ? [[-8.97, 3.17, -8.43, 2.83, 0.44], [-4.0, -3.16, -3.54, -3.16, 0.28], [-2.72, -3.08, -2.3, -3.08, 0.2]] satisfies Capsule[] : []),
+  [-8.97, 3.17, -8.43, 2.83, 0.44], [-4.0, -3.16, -3.54, -3.16, 0.28], [-2.72, -3.08, -2.3, -3.08, 0.2],
   CAR,
   // ranch fence
   [-13.6, 3.2, -9.4, -10.6, 0.12],
@@ -195,11 +192,10 @@ const WALLS: [min: [number, number, number], max: [number, number, number]][] = 
   [[-4.34, 0, -2.84], [4.34, 3.25, -2.56]],
   [[-4.34, 0, -2.84], [-4.06, 3.25, 2.84]],
   [[4.06, 0, -2.84], [4.34, 3.25, 2.84]],
-  ...(NEW_CORNER ? [
-    [[-5.05, 0, 2.86], [-4.1, 7.3, 3.86]],
-    [[Z.menu.x - KIOSK.half, 0, 3.0], [Z.menu.x + KIOSK.half, 1.1, 4.0]],
-    [[Z.menu.x - KIOSK.half, 1.5, 2.9], [Z.menu.x + KIOSK.half, 3.1, 4.5]],
-  ] satisfies [min: [number, number, number], max: [number, number, number]][] : []),
+  // the pylon; the stand and its canopy
+  [[-5.05, 0, 2.86], [-4.1, 7.3, 3.86]],
+  [[Z.menu.x - KIOSK.half, 0, 3.0], [Z.menu.x + KIOSK.half, 1.1, 4.0]],
+  [[Z.menu.x - KIOSK.half, 1.5, 2.9], [Z.menu.x + KIOSK.half, 3.1, 4.5]],
 ];
 const seg = new THREE.Vector3();
 

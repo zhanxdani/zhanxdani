@@ -1,7 +1,7 @@
 """
 The reactor oven: a riveted copper boiler with a round mouth, a stone to bake on and a green core over it,
 three gauges on an enamel collar, and a ring of fuel rods round its flue. It keeps the web scene's place
-and the height of its mouth (src/scene/zones/ReactorOven.tsx, zones/kitchen.ts). The site turns the core
+and the height of its mouth (src/scene/zones/kitchen.ts). The site turns the core
 and the needles, lowers the rods, and writes the two texts it owns: the warning and the names of the rods.
 """
 import math

@@ -198,7 +198,7 @@ src/
                            Kitchen.tsx (oven, cook, television), Cook.tsx and cook.ts (his round, second by second),
                            light.ts (the baked light), live.ts (the same lamps for whatever is not baked), mirror.ts (what polished
                            things mirror), hang.ts (all moving parts as one mesh on numbered hooks), load.ts, Touch.tsx,
-                           screens.ts (terminal, oscilloscope, chart paper), flag.ts (`?corner=new`), baked.json (written by the bake)
+                           screens.ts (terminal, oscilloscope, chart paper), flag.ts (`?corner=old`), baked.json (written by the bake)
     front/                 the outside of the rebuilt diner: Front.tsx (roof, sign, pylon, yard), Kiosk.tsx and kiosk.ts (the menu
                            stand, for any number of pizzas), Car.tsx and car.ts, light.ts (paint, wear and light in one shader),
                            letters.ts (the sign's letters, cut from the font), writing.ts (all other lettering), bulbs.ts,
@@ -445,8 +445,7 @@ The operator console uploads both: it crops a poster to 1024×768 and a pizza to
 The diner was first put together in the browser, from boxes and cylinders, and lit by lamps that
 the graphics card works out again for every pixel of every frame. It has been rebuilt in Blender,
 inside and out: shapes that are modelled rather than stacked, in a few large meshes, with light
-that is worked out once and painted on. `/3d?corner=new` shows it. Without it the diner is as it
-was, and none of the new files are fetched.
+that is worked out once and painted on. `/3d?corner=old` still shows the first one.
 
 **Inside**, everything is painted onto two sets of pictures: `props` (the Data Lab and the jukebox)
 and `kitchen` (the counter, the oven, the cook, the television and the back wall). The room and both

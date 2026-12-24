@@ -135,7 +135,7 @@ The lab's computer opens the console too: sit down at it and type `operator`.
 
 Loaded content is never trusted: every value is fitted to the type of the default it replaces,
 links may only be `http(s)`, `mailto:` or site paths, pictures may only come from `/art/`, and a
-broken or missing `content.json` leaves the defaults in place. The kiosk seats at most seven
+broken or missing `content.json` leaves the defaults in place. The kiosk seats at most eight
 products.
 
 Build-time settings, both optional:
@@ -259,7 +259,7 @@ src/
   experience/Warm.tsx      hands the finished scene to the graphics card a little at a time, so that the page stays alive
   lib/wait.ts, along.ts    the wait for the 3D in per cent, and what moves along with it
   table/Table.tsx          the table at /: the résumé laid flat on a pan-and-zoom canvas
-  table/layout.ts          where everything lies, on a wide screen and on a phone, with one pizza or with seven
+  table/layout.ts          where everything lies, on a wide screen and on a phone, with one pizza or with eight
   table/useCanvas.ts       its camera: drag, wheel, pinch, glide to a frame. While the scale changes the browser stretches the
                            picture it has, and draws the letters sharp again once it stands
   table/desk.ts            what is under the pointer, what is picked, which boxes are open, what was pushed aside
@@ -475,8 +475,9 @@ and converted to WebP, except the product screenshots in `shots/`. No stock imag
 | `sand.webp`, `wood.webp` | desert sand and the dirt lot, the diner's back wall | Figma AI image generation |
 | `billboard.webp` | roadside billboard | Figma AI image generation |
 | `tourricon.webp`, `fit-fresh.webp`, `mobile-jarvis.webp`, `jpass.webp`, `lefiria.webp` | product posters: the menu stand's lightboxes, Menu panel, `/cv` for a product without a screenshot | Figma AI image generation |
+| `kyrgyzreos.webp`, `the-path.webp`, `pult.webp` | the posters of these three | Blender, by `scripts/world/poster.py`: a photograph of the product's little world, painted over |
 | `shots/*.webp` | `/cv` | screenshots of the products themselves, December 2026 (Mobile Jarvis and Fit-Fresh are filled with invented data) |
-| `pizza-*.webp` | painted tops of the pizzas: under the cloches as seen from the street, in the boxes on the table | Higgsfield |
+| `pizza-*.webp` | painted tops of the pizzas: under the cloches as seen from the street, in the boxes on the table | Higgsfield; `pizza-kyrgyzreos`, `pizza-the-path` and `pizza-pult` from their own models, by `scripts/pizza/picture.py` |
 | `../pizza/*` | the same pizzas as models, for the counter in first person | Blender, by `scripts/pizza` |
 | `../world/*` | the little worlds inside the pizzas: a model each, and its light by day and by night | Blender, by `scripts/world` |
 | `rain.webp`, `postcard.webp`, `wallpaper.webp` | Data Lab poster, framed postcard, diner wallpaper | Higgsfield |
@@ -532,7 +533,7 @@ works out the colour, the grime in the corners, the chipped edges and the dust o
 **What is not in the bake** is whatever moves and whatever `content.ts` or the operator console can
 change. The sign's letters are drawn in the page's own font, and their outline is given depth
 (`front/letters.ts`); all other lettering outside is on one sheet (`front/writing.ts`). The menu stand
-is a bay that repeats, for one to seven pizzas (`front/kiosk.ts`). Screens, chart paper and fuel rods follow the
+is a bay that repeats, for one to eight pizzas (`front/kiosk.ts`). Screens, chart paper and fuel rods follow the
 content, and the faces of the oven's gauges are drawn by themselves so that one can read them (`liftFaces` in
 `hall/load.ts`). All the moving parts of a set are one mesh hung on numbered hooks (`hall/hang.ts`), and lamps
 and lit parts are numbered too (`SLOT` in both `light.ts` files), so a component only turns hooks and
@@ -582,6 +583,10 @@ cd scripts/pizza
 ../hall/.venv/bin/python bake.py jpass && KTX=/path/to/ktx ../hall/.venv/bin/python pack.py jpass
 ```
 
+The table and the stand as seen from the street show a painted top instead. For a new pizza it can be made from the model:
+`bake.py look 1024 <name>` takes a picture from above and `picture.py <name>` paints it over, in the hand of the others
+(`scripts/brush.py`).
+
 The little worlds inside the pizzas are in `scripts/world`, a file for each product, named after its `id` with underscores.
 One unit there is the way from the middle of a pizza to its rim. A thing that moves is one of at most eight movers with a
 pivot of its own; what they do is not in the model but in `src/scene/front/acts.ts`, so it can be changed without a bake.
@@ -594,6 +599,14 @@ cd scripts/world
 ../hall/.venv/bin/python look.py jpass night                # only a look
 ../hall/.venv/bin/python bake.py draft jpass                # half a minute, rough light; without `draft` about five minutes
 KTX=/path/to/ktx GLTF="npx @gltf-transform/cli" ../hall/.venv/bin/python pack.py jpass
+```
+
+A world can sit for its product's poster too. `poster.py` says for each where the camera stands, what is moved or left out
+and what the sky looks like; the picture is then given ink lines and brush strokes:
+
+```bash
+../hall/.venv/bin/python poster.py pult 640 8 look          # half a minute, to .work/
+../hall/.venv/bin/python poster.py pult                     # public/art/pult.webp
 ```
 
 `all.sh` writes `public/hall/` and `public/front/`, and next to the code that reads them

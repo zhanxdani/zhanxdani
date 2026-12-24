@@ -15,12 +15,12 @@ export function useAlong<T extends HTMLElement>(look: (p: number, just: boolean)
   return ref;
 }
 
-/** The wait as a whole number, for whoever reads it out or writes it down. */
+/** The wait as a number, for whoever reads it out or writes it down: a whole one, and in the last per cent, which is the longest, with its tenths. */
 export function usePercent() {
   const plan = useWait((s) => s.plan), [now, setNow] = useState(0);
   useEffect(() => {
     if (!plan) return;
-    const look = () => setNow(Math.floor(percent(plan) + 1e-6));
+    const look = () => { const p = percent(plan) + 1e-6; setNow(p < 99 ? Math.floor(p) : Math.floor(p * 10) / 10); };
     look();
     const every = window.setInterval(look, 120);
     return () => window.clearInterval(every);

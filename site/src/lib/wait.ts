@@ -24,7 +24,7 @@ const slow: Path = [];
 for (let p = SLOW + 1, t = 2.3, d = 0.9; p <= 99; p++, d = Math.min(d * 1.16, 3)) slow.push([(t += d), p]);
 // a hundred is not for the clock to give: the last per cent gets ever longer
 const [last] = slow[slow.length - 1];
-const WAIT: Path = [...quick, ...slow, [last + 6, 99.5], [last + 24, 99.9]];
+const WAIT: Path = [...quick, ...slow, [last + 10, 99.5], [last + 24, 99.9]];
 
 /** The count now, or null as long as nobody is waiting for anything. */
 export const useWait = create<{ plan: Plan | null }>(() => ({ plan: null }));

@@ -12,7 +12,7 @@ const needle = (p: number) => `rotate(${(-120 + 2.4 * p).toFixed(3)}deg)`;
 function Gauge({ still }: { still: boolean }) {
   const hand = useAlong<HTMLSpanElement>(needle), shade = useAlong<HTMLSpanElement>(needle), now = usePercent();
   return (
-    <div className="gauge" role="progressbar" aria-label={sceneText.loading} aria-valuemin={0} aria-valuemax={100} aria-valuenow={now}>
+    <div className="gauge" role="progressbar" aria-label={sceneText.loading} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.floor(now)}>
       <Counter still={still} />
       <span className="needle shade"><span ref={shade} /></span>
       <span className="needle"><span ref={hand} /></span>

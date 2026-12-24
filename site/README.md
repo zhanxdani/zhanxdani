@@ -66,7 +66,8 @@ whose connection lost a part of it. The lever, the sign and the viewer wait for 
 they light up once everything in it has come.
 
 How long that takes nobody can know beforehand, so the count (`lib/wait.ts`) is a promise and not a
-measurement: quick to ninety, then a per cent every one to three seconds with the tenths turning in between,
+measurement: quick to ninety, then a per cent every one to three seconds with the tenths turning in between
+(the sign on the table writes them out from ninety-nine on, where a slow device waits longest),
 never a hundred by itself, and a run up to a hundred as soon as everything is there. The browser turns the drums
 and the needle on its own (Web Animations on `transform`), so they go on while the scene is being built.
 Building is cut into portions (`experience/Warm.tsx`): shaders first, then a few things at a time into a tiny

@@ -219,10 +219,12 @@ def houses(w, white):
         if i == LATE - 1:
             parts.append(box('caught up', (WIDE + 0.026, DEEP + 0.026, 0.012), good, 0.0))
             parts[-1].location.z = H - 0.006
-        to = (*ALATOO, up(BUILT + i))
+        # each is lit by itself, away from the others: where one stands on another no light comes in between
+        to = (0.02 + 0.32 * (i - 1), -0.42, 0.62)
         w.set(parts, to, 0, late=0.62 + 0.05 * i, move=f'floor{i}', foot=(*STACK, FLOOR))
         w.pivot(f'floor{i}', to)
         w.stand[f'floor{i}'] = ((*STACK, FLOOR + 0.012 + (H + 0.004) * (LATE - 1 - i)), 0)
+    w.mark('house', (*ALATOO, up(BUILT)))
     # its label hangs on the line, and has something else to say on its back
     flag = (ALATOO[0] - WIDE / 2 - 0.136, ALATOO[1] - DEEP / 2 + 0.004, up(BUILT + LATE) - 0.052)
     parts = card('ALA-TOO', '42 DAYS LATE', '#d92d20') + turned(card('ALA-TOO', 'ON SCHEDULE', '#0f7a45', 0.45), math.pi)
@@ -482,7 +484,7 @@ def cabin(w):
     k = paint('container', '#e8562c', 0.06, 20)
     rib, dark, glass = paint('container rib', '#c9431f', 0.05), paint('dark', '#2c3138', 0.05), paint('office light', '#bfe0ea', 0.0, glow=0.10, night=6.0)
     glass.node_tree.nodes['glow'].inputs[0].default_value = (*lin('#ffd08a')[:3], 1)
-    parts = [box('cabin', (0.200, 0.095, 0.092), k, 0.003, 1), box('roof', (0.208, 0.103, 0.007), dark, 0.002, 1)]
+    parts = [box('cabin', (0.200, 0.095, 0.092), k, 0.003, 1), box('roof', (0.208, 0.103, 0.007), paint('office roof', '#e6dcc6', 0.08), 0.002, 1)]
     parts[0].location.z, parts[1].location.z = 0.010, 0.102
     for x in (-0.085, 0.085):
         b = box('skid', (0.020, 0.090, 0.012), dark, 0)

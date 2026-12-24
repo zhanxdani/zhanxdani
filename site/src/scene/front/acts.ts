@@ -108,6 +108,7 @@ function tourricon(): Act {
     },
   };
 }
+
 /** Where the clouds hang over Tourricon's land. */
 const CLOUDS = [[-0.5, -0.24], [0.44, -0.16]];
 
@@ -347,13 +348,13 @@ function kyrgyzreos(): Act {
   return {
     next: 'Next floor',
     run(s) {
-      const { marks: { mast, trolley, stack }, route, still, time, since: t } = s, out = mast.x - trolley.x, dt = Math.min(s.dt, 0.05);
+      const { marks: { mast, trolley, stack, house }, route, still, time, since: t } = s, out = mast.x - trolley.x, dt = Math.min(s.dt, 0.05);
       if (s.grown < 0.9) { step = -1; flip = 0; from = arm = was = FRONT; fell = low = IDLE; for (const f of floors) f.where = ''; }
       if (step !== s.step) { step = s.step; from = arm; fell = low; }
       const go = (a: number, b: number) => smootherstep(t, a, b), i = step - 1, busy = i >= 0 && i < 3 && !still;
       let free = 1;
       if (busy) {
-        const pick = stack.y + (HIGH + 0.004) * (2 - i) + HANGS, place = s.home(`floor${i}`).at.y + HANGS;
+        const pick = stack.y + (HIGH + 0.004) * (2 - i) + HANGS, place = house.y + HIGH * i + HANGS;
         arm = t < OVER ? lerp(from, STACK, go(0, OVER)) : t < THERE ? lerp(STACK, 0, go(UP, THERE)) : lerp(0, FRONT, go(CLEAR, REST));
         low = t < OVER ? lerp(fell, IDLE, go(0, 0.6)) : t < HOLDS ? lerp(IDLE, pick, go(OVER, HOLDS)) : t < THERE ? lerp(pick, CARRY, go(HOLDS, UP)) : t < SET ? lerp(CARRY, place, go(THERE, SET)) : lerp(lerp(place, CARRY, go(SET, CLEAR)), IDLE, go(CLEAR + 0.6, REST));
         free = clamp((low - (t < UP ? pick : place)) / 0.12, 0, 1);
@@ -376,8 +377,8 @@ function kyrgyzreos(): Act {
 
       let waits = 0;
       floors.forEach((f, k) => {
-        const where = step < 1 || k > i || (k === i && busy && t < HOLDS) ? 'stack' : k === i && busy && t < SET ? 'hook' : 'house', house = s.home(`floor${k}`).at;
-        if (where === 'stack') { want.copy(stack).y += (HIGH + 0.004) * (2 - k); waits++; } else if (where === 'hook') want.copy(hook).y -= HANGS; else want.copy(house);
+        const where = step < 1 || k > i || (k === i && busy && t < HOLDS) ? 'stack' : k === i && busy && t < SET ? 'hook' : 'house';
+        if (where === 'stack') { want.copy(stack).y += (HIGH + 0.004) * (2 - k); waits++; } else if (where === 'hook') want.copy(hook).y -= HANGS; else want.copy(house).y += HIGH * k;
         // whoever does not wait for the crane sees the storey glide home
         if (f.where && f.where !== where) { if (where === 'stack') f.off.set(0, 0, 0); else f.off.copy(f.at).sub(want); }
         const again = f.where === 'house' && where === 'stack';
@@ -402,11 +403,14 @@ function kyrgyzreos(): Act {
       const n = clamp(share, 0, 1) * (route.length - 1), a = Math.min(route.length - 2, Math.floor(n));
       at.lerpVectors(route[a], route[a + 1], n - a);
       want.copy(route[Math.min(route.length - 1, a + 2)]).sub(route[Math.max(0, a - 1)]);
-      s.put('lorry', at, Math.atan2(want.x, want.z), 0, share === gate && !still ? 0.006 * Math.sin(time * 31) : 0);
-      s.shade(2, at.x, at.z, 0.085, 0.5);
+      // the crust is a tunnel: it goes in on one side, and does not come out behind it
+      const there = 1 - smootherstep(Math.hypot(at.x, at.z), 0.8, 0.9);
+      s.put('lorry', at, Math.atan2(want.x, want.z), 0, share === gate && !still ? 0.006 * Math.sin(time * 31) : 0, there);
+      s.shade(2, at.x, at.z, 0.085, 0.5 * there);
     },
   };
 }
+
 /** A snow leopard cub hops from stone to stone, one for every lesson, up to the next lantern, and a star comes out over it. Over them the sun goes along its wire, and after dark the moon. */
 function thePath(): Act {
   /** How many lessons there are up to each lantern. */
@@ -530,5 +534,6 @@ function pult(): Act {
     },
   };
 }
+
 /** Whose world does what. `house` is for products that have none of their own. */
 export const ACTS: Record<string, (() => Act) | undefined> = { tourricon, jpass, lefiria, kyrgyzreos, pult, 'the-path': thePath, 'fit-fresh': fitFresh, 'mobile-jarvis': mobileJarvis };

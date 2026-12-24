@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../state/store';
+import { play } from '../audio/sound';
 import { cvFile, person, real, sceneText } from '../content';
 import { SECRETS, SECRETS_FOR_GOLD, STAMPS, cardFull, count, goldEarned, setGold } from '../loyalty/card';
 
@@ -53,6 +54,7 @@ export function LoyaltyUi() {
     const down = (e: KeyboardEvent) => {
       const s = useStore.getState();
       if (e.code !== 'KeyL' || e.repeat || e.metaKey || e.ctrlKey || e.altKey || typing(e.target) || s.admin || s.phase !== 'scene' || s.game.status === 'playing') return;
+      play('tap');
       s.set({ cardOpen: !s.cardOpen });
     };
     window.addEventListener('keydown', down);

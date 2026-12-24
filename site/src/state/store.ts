@@ -72,8 +72,6 @@ type State = {
   pineapple: boolean;
   signBroken: boolean;
   toast: string | null;
-  /** Geiger activity 0..1, computed by the scene from the cursor. */
-  geiger: number;
   /** performance.now() of the last camera landing; the HUD shows a brief CRT glitch. */
   glitchAt: number;
   /** Post-processing knobs, exposed in the #debug panel. */
@@ -118,7 +116,6 @@ export const useStore = create<State>((set, get) => ({
   pineapple: false,
   signBroken: false,
   toast: null,
-  geiger: 0,
   glitchAt: 0,
   fx: { bloom: 0.8, bloomThreshold: 1.05, grain: true, aberration: true },
   set: (p) => set(p),

@@ -101,7 +101,7 @@ export function MarqueeSign() {
     const s = useStore.getState();
     if (s.signBroken) return;
     clicks.current += 1;
-    play('glitch', 1.4);
+    play('tap');
     if (clicks.current >= 5) {
       clicks.current = 0;
       s.set({ signBroken: true });

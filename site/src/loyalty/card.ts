@@ -1,6 +1,5 @@
 import { zones } from '../content';
 import { useStore } from '../state/store';
-import { play } from '../audio/sound';
 
 /**
  * The loyalty card: a stamp for every part of the site a visitor has tried, and a second row
@@ -65,7 +64,6 @@ export function stamp(id: string) {
   } else if (earnedGold) s.toast$(`${secret!.icon} ${secret!.label} · ${SECRETS_FOR_GOLD} secrets: the car is gold now`, 6000);
   else if (secret) s.toast$(`${secret.icon} Secret found: ${secret.label} · ${count(stamps, SECRETS)} of ${SECRETS.length}`, 4200);
   else s.toast$(`Stamp: ${STAMPS.find((x) => x.id === id)!.label} · ${count(stamps, STAMPS)} of ${STAMPS.length}`, 3200);
-  play('ding', secret ? 1.5 : 1.2);
 }
 
 /** The gold paint can be worn or not, once earned. */

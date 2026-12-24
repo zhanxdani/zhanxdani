@@ -13,7 +13,7 @@ import { floorY, walker } from '../scene/walk/walk';
 /** Far out behind the diner, in the lee of a cactus: nobody sees it from the lot. */
 const AT: [number, number] = [3.95, -27.5];
 
-/** A secret: the rubber duck every bug gets explained to, hiding out in the desert. Walk or drive up to it. */
+/** A secret: the rubber duck every bug gets explained to, hiding out in the desert. Walk or drive up to it; it answers when it is pressed. */
 export function HiddenDuck() {
   const root = useRef<THREE.Group>(null), wing = useRef<THREE.Group>(null);
   const hop = useRef(9);
@@ -28,7 +28,6 @@ export function HiddenDuck() {
     const close = out && Math.hypot(x - AT[0], z - AT[1]) < (s.driving ? 3.4 : 2.2);
     if (close && !was.current) {
       hop.current = 0;
-      play('quack');
       if (s.stamps.includes('duck')) s.toast$('Quack.', 1800);
       else { stamp('duck'); window.setTimeout(() => useStore.getState().toast$('The debug duck. It already knew what was wrong.', 3800), 700); }
     }
@@ -41,7 +40,7 @@ export function HiddenDuck() {
   });
 
   return (
-    <group ref={root} scale={0.5} userData={{ noCast: true }}>
+    <group ref={root} scale={0.5} userData={{ noCast: true }} onClick={(e) => { e.stopPropagation(); hop.current = 0; play('quack'); }}>
       <Cast lamps={false}><Duck coat={P.tomato} skin="#ffd23a" glow={false} arm={wing} /></Cast>
     </group>
   );

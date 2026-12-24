@@ -109,13 +109,12 @@ export function Front() {
     const s = useStore.getState();
     if (s.signBroken) return;
     taps.current += 1;
-    play('glitch', 1.4);
+    play('tap');
     if (taps.current < 5) return;
     taps.current = 0;
     s.set({ signBroken: true });
     window.setTimeout(() => {
       useStore.getState().set({ signBroken: false });
-      play('switch');
       useStore.getState().toast$(sceneText.bugFixed);
     }, 2600);
   };

@@ -1,7 +1,7 @@
 import { useEffect } from 'react';
 import { useStore } from '../state/store';
 import { sceneText, person } from '../content';
-import { play, sounds } from '../audio/sound';
+import { play } from '../audio/sound';
 
 const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
 
@@ -29,12 +29,9 @@ function overload() {
   const s = useStore.getState();
   if (s.overload) return;
   s.set({ overload: true });
-  if (s.soundOn) { sounds.siren.play(); sounds.melody.volume(0.05); }
+  play('switch', 0.7);
   window.setTimeout(() => {
     useStore.getState().set({ overload: false });
-    sounds.siren.stop();
-    sounds.melody.volume(0.22);
-    play('switch');
     useStore.getState().toast$(sceneText.stable, 4000);
   }, 6500);
 }

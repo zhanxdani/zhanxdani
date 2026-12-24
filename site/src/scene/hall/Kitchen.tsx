@@ -117,7 +117,7 @@ export function Kitchen({ hall }: { hall: HallParts }) {
       <Hoverable hid="chef" onActivate={() => { play('blip'); setZone('chef'); }} disabled={zone === 'chef'}>
         <Touch at={[Z.chef.x, 1, Z.chef.z]} size={[1, 2, 0.9]} />
       </Hoverable>
-      <Hoverable hid="about" onActivate={() => { play('tvOn'); setZone('about'); }} disabled={zone === 'about'}>
+      <Hoverable hid="about" onActivate={() => { play('chime', 0.8); setZone('about'); }} disabled={zone === 'about'}>
         <Touch at={[Z.about.x, 0.9, Z.about.z]} size={[1.15, 1.8, 0.75]} turn={0.15} />
       </Hoverable>
       <Cook part={hall.part} />

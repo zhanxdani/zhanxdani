@@ -59,7 +59,7 @@ export function Car({ front }: { front: FrontParts }) {
   return (
     <>
       <group ref={root} position={[HOME.x, 0, HOME.z]} rotation={[0, HOME.heading, 0]}>
-        <Hoverable hid="delivery" glow={0.14} onActivate={() => { play('whoosh', 1.4); setZone('delivery'); }} disabled={active || driving}>
+        <Hoverable hid="delivery" glow={0.14} onActivate={() => { play('switch', 0.9); setZone('delivery'); }} disabled={active || driving}>
           <primitive object={convertible.group} />
           <Touch at={[0, 0.6, 0]} size={[4.5, 0.75, 1.75]} />
           <Touch at={[0.2, 1.12, 0]} size={[1.5, 0.6, 1.5]} />

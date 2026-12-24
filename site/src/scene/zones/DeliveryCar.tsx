@@ -133,7 +133,7 @@ export function DeliveryCar() {
   return (
     <>
     <group ref={root} position={[HOME.x, 0, HOME.z]} rotation={[0, HOME.heading, 0]}>
-      <Hoverable hid="delivery" glow={0.14} onActivate={() => { play('whoosh', 1.4); setZone('delivery'); }} disabled={active || driving}>
+      <Hoverable hid="delivery" glow={0.14} onActivate={() => { play('switch', 0.9); setZone('delivery'); }} disabled={active || driving}>
         <mesh geometry={body}><meshPhysicalMaterial {...paint} /></mesh>
         {[1, -1].map((side) => (
           <group key={side}>

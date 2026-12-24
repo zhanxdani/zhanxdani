@@ -34,7 +34,6 @@ function useTyped(text: string, on: boolean, cps = 28) {
     const id = window.setInterval(() => {
       i += 1;
       setOut(text.slice(0, i));
-      if (i % 3 === 0) play('blip', 1.6 + Math.random() * 0.4);
       if (i >= text.length) window.clearInterval(id);
     }, 1000 / cps);
     return () => window.clearInterval(id);

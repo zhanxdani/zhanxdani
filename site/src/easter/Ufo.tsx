@@ -3,7 +3,6 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { P } from '../lib/palette';
 import { useStore } from '../state/store';
-import { loop, play } from '../audio/sound';
 import { PICKUP } from '../game/delivery';
 import { stamp } from '../loyalty/card';
 import { car } from '../scene/drive/drive';
@@ -24,7 +23,6 @@ export function summonUfo() {
   if (visit.t >= 0 || s.phase !== 'scene') return;
   visit.t = 0;
   stamp('ufo');
-  loop('ufo', true);
 }
 
 /** The hull in profile: a wide rim, a shallow belly, the collar the dome sits on. */
@@ -55,7 +53,7 @@ export function Ufo() {
     };
     window.addEventListener('zp-ufo', on);
     window.addEventListener('keydown', key);
-    return () => { window.removeEventListener('zp-ufo', on); window.removeEventListener('keydown', key); loop('ufo', false); };
+    return () => { window.removeEventListener('zp-ufo', on); window.removeEventListener('keydown', key); };
   }, []);
 
   useFrame(({ clock }, delta) => {
@@ -63,7 +61,7 @@ export function Ufo() {
     if (!g) return;
     if (visit.t < 0) { g.visible = false; return; }
     const t = (visit.t += Math.min(delta, 0.05));
-    if (t > END) { visit.t = -1; told.current = false; g.visible = false; loop('ufo', false); return; }
+    if (t > END) { visit.t = -1; told.current = false; g.visible = false; return; }
     g.visible = true;
 
     // over the car, wherever it is going, or over the pickup spot
@@ -105,7 +103,6 @@ export function Ufo() {
     }
     if (t > LIFT1 && !told.current) {
       told.current = true;
-      play('pop', 0.7);
       s.toast$('Order for Tourist Zorp: collected.', 3800);
     }
     // the rim lamps chase round

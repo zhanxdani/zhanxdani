@@ -69,7 +69,7 @@ export function TvAbout() {
 
   return (
     <group position={[Z.about.x, 0, Z.about.z]} rotation={[0, 0.15, 0]}>
-      <Hoverable hid="about" onActivate={() => { play('tvOn'); setZone('about'); }} disabled={active}>
+      <Hoverable hid="about" onActivate={() => { play('chime', 0.8); setZone('about'); }} disabled={active}>
         {/* stand */}
         {[-0.3, 0.3].map((x) => <mesh key={x} position={[x, 0.3, 0]} rotation={[0, 0, x > 0 ? -0.15 : 0.15]}><cylinderGeometry args={[0.025, 0.03, 0.62, 8]} /><meshStandardMaterial {...chrome} /></mesh>)}
         <mesh position={[0, 0.6, 0]}><boxGeometry args={[0.9, 0.04, 0.5]} /><meshStandardMaterial map={wood} roughness={0.6} /></mesh>

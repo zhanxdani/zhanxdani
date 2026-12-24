@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { useStore } from '../../state/store';
-import { engine, play } from '../../audio/sound';
+import { play } from '../../audio/sound';
 import { stamp } from '../../loyalty/card';
 import { Z } from '../layout';
 import { APRON, LOT_R, ROAD, roadDist } from '../terrain';
@@ -57,7 +57,6 @@ export function enterCar() {
   // the chase camera starts where the walking one was, and swings round behind the car
   walker.dragged = -10;
   play('switch', 0.8);
-  engine(true, 0);
 }
 
 /** Stops the car where it is and stands the courier next to the driver's door. */
@@ -67,7 +66,6 @@ export function leaveCar() {
   car.speed = 0;
   car.steer = 0;
   input.keys.clear();
-  engine(false);
   parkCar(car.x, car.z, car.heading, atHome());
   // out on the side the wheel is on; if something is in the way there, out on the other
   const fx = Math.cos(car.heading), fz = -Math.sin(car.heading);
@@ -150,7 +148,6 @@ export function drive(dt: number) {
     // what is left of the speed is the part that runs along the wall
     const into = Math.abs(px * fx + pz * fz) / hit;
     v *= Math.max(0, 1 - into * Math.min(1, hit * 14));
-    if (into > 0.6 && Math.abs(car.speed) > 3.5) play('pop', 0.5);
     fx = Math.cos(car.heading); fz = -Math.sin(car.heading);
   }
   car.heading = turn(0, car.heading);
@@ -168,15 +165,12 @@ export function drive(dt: number) {
 
   car.driven += Math.abs(v) * dt;
   if (car.driven > 30) stamp('drive');
-  engine(true, Math.min(1, Math.abs(v) / TOP.paved));
 
   // eighty-eight on the dial: the trails are laid where the car is now
   if (car.fire < 0 && v * MPH >= 87.2) {
     Object.assign(car, { fire: 0, fireX: car.x - fx * 1.2, fireZ: car.z - fz * 1.2, fireHeading: car.heading });
     stamp('88');
     useStore.getState().toast$('88 MPH. This pizza will arrive yesterday.', 4200);
-    play('whoosh', 1.6);
-    play('tvOn', 0.7);
   }
   if (car.fire >= 0) { car.fire += dt; if (car.fire > 14) car.fire = -1; }
   walker.dirty = true;

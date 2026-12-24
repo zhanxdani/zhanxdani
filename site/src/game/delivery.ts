@@ -35,7 +35,6 @@ export const run = {
   kind: -1,
   weeds: [] as Weed[],
   weedIn: 0,
-  beep: 0,
   atPickup: false,
 };
 
@@ -126,7 +125,7 @@ export function start() {
   if (s.phase !== 'scene') return;
   // deliveries are made on foot: the car stays where it is
   leaveCar();
-  Object.assign(run, { status: 'playing', clock: START_CLOCK, heat: 0, carrying: false, n: 0, weedIn: 4, beep: 0, atPickup: false });
+  Object.assign(run, { status: 'playing', clock: START_CLOCK, heat: 0, carrying: false, n: 0, weedIn: 4, atPickup: false });
   run.weeds.length = 0;
   run.order = makeOrder(0);
   walker.sprint = true;
@@ -158,7 +157,6 @@ function finish() {
   const newBest = g.score > saved.best;
   if (newBest) { saved.best = g.score; save(saved); }
   patch({ status: 'over', carrying: false, best: saved.best, newBest, fact: null });
-  play('tvOn');
 }
 
 let factTimer: number | undefined;
@@ -191,7 +189,6 @@ function deliver() {
     customer: run.order.name, kind: run.order.kind, hue: run.order.hue, gold: run.order.gold, found, known: saved.facts.length, ...(fact ? { fact } : {}),
   });
   flash(hot ? `+${points}${combo > 1 ? `  ×${combo}` : ''}  ·  +${Math.round(bonus)}s` : `Cold pizza  +${points}  ·  +${Math.round(bonus)}s`, o.gold && hot ? 'gold' : hot ? 'good' : 'bad');
-  play('ding', o.gold ? 1.35 : 1);
 }
 
 /** A tumbleweed sent rolling across the line the courier has to run. */
@@ -217,8 +214,6 @@ export function tick(dt: number) {
   const o = run.order!;
   run.clock -= dt;
   if (run.clock <= 0) { run.clock = 0; finish(); return; }
-  const sec = Math.ceil(run.clock);
-  if (sec <= 5 && sec !== run.beep) { run.beep = sec; play('blip', 1.25); }
 
   if (run.carrying) {
     run.heat = Math.max(0, run.heat - dt);
@@ -227,7 +222,6 @@ export function tick(dt: number) {
     run.carrying = true;
     run.heat = o.hot;
     patch({ carrying: true });
-    play('pop');
   }
 
   // tumbleweeds: more of them as the shift goes on; hop over, or lose warmth and footing
@@ -246,7 +240,6 @@ export function tick(dt: number) {
       walker.stun = 0.8;
       if (run.carrying) run.heat = Math.max(0, run.heat - o.hot * 0.25);
       flash(run.carrying ? 'Tumbleweed!  pizza cooling' : 'Tumbleweed!', 'bad');
-      play('glitch', 1.3);
     }
   }
 }

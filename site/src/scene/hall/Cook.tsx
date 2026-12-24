@@ -3,7 +3,6 @@ import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
 import { aiWorkflow } from '../../content';
-import { play } from '../../audio/sound';
 import { P } from '../../lib/palette';
 import { powerAt } from '../../lib/power';
 import { useStore } from '../../state/store';
@@ -40,7 +39,6 @@ function Speech({ line, onWord }: { line: string; onWord: (talking: boolean) => 
       n += 1;
       setSaid(n);
       onWord(n < line.length);
-      if (n % 3 === 0) play('blip', 1.6 + Math.random() * 0.4);
       if (n >= line.length) window.clearInterval(id);
     }, 1000 / 28);
     return () => { window.clearInterval(id); onWord(false); };

@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { useStore } from '../state/store';
+import { play } from '../audio/sound';
 import { PHASES, useDay } from '../scene/daylight';
 import './time.css';
 
@@ -23,6 +24,7 @@ export function TimeUi() {
     const down = (e: KeyboardEvent) => {
       const s = useStore.getState();
       if (e.code !== 'KeyT' || e.repeat || e.metaKey || e.ctrlKey || e.altKey || typing(e.target) || s.admin || s.phase !== 'scene') return;
+      play('tap');
       const d = useDay.getState();
       d.pick(PHASES[(PHASES.findIndex((p) => p.id === d.phase) + 1) % PHASES.length].id);
     };

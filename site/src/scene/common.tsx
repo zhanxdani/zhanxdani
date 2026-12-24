@@ -6,7 +6,6 @@ import { HOUSE_PIZZA } from '../content';
 import { P } from '../lib/palette';
 import { powerAt } from '../lib/power';
 import { useStore } from '../state/store';
-import { play } from '../audio/sound';
 import { day } from './daylight';
 import { poolTexture } from './fx';
 import { NEW_CORNER } from './hall/flag';
@@ -72,8 +71,7 @@ function asOne(this: THREE.Object3D, raycaster: THREE.Raycaster, hits: THREE.Int
 }
 
 /**
- * Wraps a clickable object: pointer cursor, warm lamp glow on hover,
- * a Geiger click, and a callback on click/tap.
+ * Wraps a clickable object: pointer cursor, warm lamp glow on hover, and a callback on click/tap.
  */
 export function Hoverable({ hid: id, onActivate, children, disabled, glow, ...rest }: HoverProps) {
   const group = useRef<THREE.Group>(null);
@@ -110,7 +108,7 @@ export function Hoverable({ hid: id, onActivate, children, disabled, glow, ...re
       onPointerOver={(e) => {
         if (disabled) return;
         e.stopPropagation();
-        if (!lit.current) { lit.current = true; apply(true); set({ hovered: id }); play('geiger', 1.1); document.body.style.cursor = 'pointer'; }
+        if (!lit.current) { lit.current = true; apply(true); set({ hovered: id }); document.body.style.cursor = 'pointer'; }
       }}
       onPointerOut={(e) => {
         e.stopPropagation();

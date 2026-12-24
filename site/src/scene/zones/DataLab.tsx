@@ -91,7 +91,7 @@ export function DataLab() {
 
   return (
     <group position={[Z.datalab.x, 0, Z.datalab.z]} rotation={[0, -Math.PI / 2, 0]}>
-      <Hoverable hid="datalab" onActivate={() => { play('tvOn', 1.3); setZone('datalab'); }} disabled={active}>
+      <Hoverable hid="datalab" onActivate={() => { play('chime'); setZone('datalab'); }} disabled={active}>
         {/* desk */}
         <mesh castShadow position={[0, 0.78, 0]}><boxGeometry args={[2.4, 0.08, 0.8]} /><meshStandardMaterial map={desk} roughness={0.55} /></mesh>
         {[-1.1, 1.1].map((x) => <mesh key={x} position={[x, 0.38, 0]}><boxGeometry args={[0.08, 0.76, 0.7]} /><meshStandardMaterial {...chrome} /></mesh>)}

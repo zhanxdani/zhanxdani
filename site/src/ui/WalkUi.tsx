@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { useStore } from '../state/store';
 import { zones } from '../content';
+import { play } from '../audio/sound';
 import { input } from '../scene/walk/walk';
 import { enterCar, honk, leaveCar } from '../scene/drive/drive';
 import { petCat } from '../easter/Cat';
@@ -64,7 +65,7 @@ export function WalkUi() {
       const s = useStore.getState();
       if (s.admin || s.phase !== 'scene' || e.metaKey || e.ctrlKey || e.altKey || typing(e.target)) return;
       if (s.cardOpen) return;
-      if (e.code === 'KeyG' && !e.repeat) { s.set({ walk: !s.walk }); return; }
+      if (e.code === 'KeyG' && !e.repeat) { play('tap'); s.set({ walk: !s.walk }); return; }
       if (!s.walk || s.zone) return;
       if (MOVE.has(e.code)) { input.keys.add(e.code); if (e.code.startsWith('Arrow')) e.preventDefault(); }
       else if (e.code === 'KeyF' && !e.repeat) { if (s.driving) leaveCar(); else if (s.nearCar) enterCar(); }
@@ -76,7 +77,7 @@ export function WalkUi() {
       else if (e.code === 'Space') { input.jump = true; e.preventDefault(); }
       else if (e.code === 'KeyE' && s.nearCat && !e.repeat) petCat();
       // a delivery shift keeps the zones shut: E is not for reading while the clock runs
-      else if ((e.code === 'KeyE' || e.code === 'Enter') && s.near && !e.repeat && s.game.status === 'idle' && !s.game.atPickup) s.setZone(s.near);
+      else if ((e.code === 'KeyE' || e.code === 'Enter') && s.near && !e.repeat && s.game.status === 'idle' && !s.game.atPickup) { play('tap'); s.setZone(s.near); }
     };
     const up = (e: KeyboardEvent) => input.keys.delete(e.code);
     const drop = () => input.keys.clear();

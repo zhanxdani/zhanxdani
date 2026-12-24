@@ -102,7 +102,7 @@ export function Hall() {
   return (
     <group>
       <primitive object={hall.scene} />
-      <Hoverable hid="datalab" onActivate={() => { play('tvOn', 1.3); setZone('datalab'); }} disabled={lab}>
+      <Hoverable hid="datalab" onActivate={() => { play('chime'); setZone('datalab'); }} disabled={lab}>
         <Touch at={[3.62, 0.8, -0.75]} size={[1, 1.6, 2.5]} />
         <Touch at={[2.93, 0.88, -2.33]} size={[0.74, 1.76, 0.5]} />
       </Hoverable>

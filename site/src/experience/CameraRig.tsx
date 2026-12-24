@@ -103,15 +103,13 @@ export function CameraRig() {
       raise();
       if (!following.current) walker.look.copy(c.target);
       following.current = true;
-      play('whoosh', 0.85);
       return;
     }
     // coming back from the follow camera: start the flight from where it was looking
     if (following.current) { c.target.copy(walker.look); following.current = false; }
     const p = zone ? CAMS[zone] : HOME;
-    play('whoosh', zone ? 1 : 0.85);
     flyTo(p, 1.5, () => {
-      if (zone) { useStore.getState().set({ glitchAt: performance.now() }); play('glitch', 0.9); }
+      if (zone) useStore.getState().set({ glitchAt: performance.now() });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zone, walk]);
@@ -121,6 +119,7 @@ export function CameraRig() {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       const s = useStore.getState();
+      if (s.cardOpen || s.zone || (!s.admin && (s.game.status !== 'idle' || s.driving || s.walk))) play('tap');
       if (s.cardOpen) s.set({ cardOpen: false });
       else if (s.zone) s.setZone(null);
       else if (s.admin) return;

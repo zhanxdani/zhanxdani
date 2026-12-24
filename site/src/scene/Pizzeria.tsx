@@ -1,9 +1,8 @@
-import { lazy, useEffect, useLayoutEffect, useRef } from 'react';
+import { lazy, useEffect, useLayoutEffect } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { useStore } from '../state/store';
-import { play } from '../audio/sound';
 import { powerAt } from '../lib/power';
 import { MAT } from './materials';
 import { Ground } from './Ground';
@@ -27,7 +26,7 @@ import { Mirage } from './ambient/Mirage';
 import { Daylight } from './Daylight';
 import { Grounding } from './Grounding';
 import { day } from './daylight';
-import { SUN_AZIMUTH, Z } from './layout';
+import { SUN_AZIMUTH } from './layout';
 import { ZonePanels } from '../ui/panels/ZonePanels';
 
 /**
@@ -38,16 +37,11 @@ const inside = NEW_CORNER ? import('./NewDiner').then((m) => ({ default: m.NewDi
 inside.catch(() => { /* said again to whoever draws it */ });
 const Inside = lazy(() => inside);
 
-const HOT = [new THREE.Vector3(Z.menu.x, 2.9, Z.menu.z), new THREE.Vector3(Z.reactor.x, 1.25, Z.reactor.z + 0.9)];
-const tmp = new THREE.Vector3();
 const ENV_DARK = 0.45;
 const ENV_LIT = 0.6;
 
-/** Assembles the diorama and runs the per-frame bookkeeping (power sequence, Geiger counter). */
+/** Assembles the diorama and lets the power come up. */
 export function Pizzeria() {
-  const camera = useThree((s) => s.camera);
-  const pointer = useThree((s) => s.pointer);
-  const acc = useRef(0);
   const scene = useThree((s) => s.scene);
   // a painted golden-hour panorama, used only for what the chrome, glass and enamel reflect
   const env = useTexture(MAT.env);
@@ -69,17 +63,6 @@ export function Pizzeria() {
     // the reflections come up with the lamps: before the breaker is thrown there is only the sky to mirror
     // and they go down with the sun: at night the chrome has a dark sky to mirror, and the lamps
     scene.environmentIntensity = (ENV_DARK + (ENV_LIT - ENV_DARK) * powerAt(s.powerT, 1.6, 0.8, s.reducedMotion)) * day.env;
-    // Geiger: faster clicks the closer the cursor is to the reactor core or the holo pizza
-    let rate = 0;
-    for (const h of HOT) {
-      tmp.copy(h).project(camera);
-      if (tmp.z > 1) continue;
-      const d = Math.hypot(tmp.x - pointer.x, (tmp.y - pointer.y) * 0.7);
-      rate = Math.max(rate, 1 - Math.min(1, d / 0.45));
-    }
-    if (rate !== s.geiger) useStore.setState({ geiger: rate });
-    acc.current += dt * (0.4 + rate * 14);
-    if (acc.current > 1 && s.phase === 'scene') { acc.current = Math.random() * 0.5; if (rate > 0.05 || Math.random() < 0.08) play('geiger', 0.9 + Math.random() * 0.4); }
   });
 
   return (

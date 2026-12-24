@@ -26,8 +26,8 @@ npm run preview    # serve dist/ on http://localhost:4173
 Regenerate the synthesized sounds or the PDF of the CV:
 
 ```bash
-node scripts/gen-sounds.mjs          # public/sounds/*.ogg (needs ffmpeg; keeps .wav without it)
-node scripts/gen-tunes.mjs           # only the jukebox's three records (gen-sounds runs it too)
+node scripts/gen-sounds.mjs          # what a press sounds like: public/sounds/*.ogg and .m4a (needs ffmpeg)
+node scripts/gen-tunes.mjs           # the jukebox's four records (one of them: gen-tunes.mjs tune-boogie)
 npm run cv                           # builds the site and prints /cv to public/cv.pdf (needs Chrome)
 ```
 
@@ -139,7 +139,8 @@ src/
   state/store.ts           zustand store: phase, zone, easter-egg flags, walk mode, driving, the loyalty card, the game's score sheet
   game/delivery.ts         Half-Life Delivery: the rules, the order generator, the record and found files (localStorage)
   loyalty/card.ts          the loyalty card: ten stamps, seven secrets, what earns each, saved in localStorage
-  audio/sound.ts           Howler: loops, one-shots, the engine note, mute (M), auto-mute on hidden tab
+  audio/                   sound.ts (what a press sounds like, mute, quiet on a hidden tab), jukebox.ts (the music: four records),
+                           player.ts (the loudspeaker: Web Audio, nothing switched hard)
   experience/
     Experience.tsx         <Canvas>, post-processing (bloom, vignette, grain, aberration)
     quality.ts             the quality ladder: pixel ratio and edge smoothing per rung, for phones and for desktops
@@ -147,7 +148,7 @@ src/
     CameraRig.tsx          OrbitControls limits + GSAP camera flights between zones; stands down in walk mode
   scene/
     layout.ts              zone positions and camera presets (tune framing here)
-    Pizzeria.tsx           assembles the diorama; power-on timer; Geiger counter; fetches one of the two diners below
+    Pizzeria.tsx           assembles the diorama; power-on timer; fetches one of the two diners below
     OldDiner.tsx           the diner put together from boxes and cylinders: Building, AtomSign, MarqueeSign, Billboard, Signpost, Props, zones/
     NewDiner.tsx           the diner modelled and lit in Blender: hall/ inside, front/ outside (see "The rebuilt hall")
     Building.tsx           Googie building: boomerang roof, counter, stools, pendant lamps, wallpaper
@@ -171,7 +172,7 @@ src/
     Ground.tsx             packed-dirt lot with tyre tracks, instanced cacti, "Next pizza: 300 miles" sign, street lamp, festoons
     Props.tsx              lot clutter: oil drums, tyres, crates, ranch fence, highway shield, sandwich board, roof solar panels
     CrtMaterial.ts         the reusable CRT shader (scanlines, curvature, glitch)
-    common.tsx             Lamp, Pendant, StringLights, LightPool, Hoverable (lamp glow + Geiger click), Pizza
+    common.tsx             Lamp, Pendant, StringLights, LightPool, Hoverable (lamp glow on hover, click), Pizza
     Label.tsx              3D text in the house fonts: only the first diner has any, and only it fetches troika for it
     cast.tsx               casts a figure of dozens of small parts in one piece: the guests, the courier, the cat, the flying scooter
     ktx.ts                 the loader of baked files (meshopt, KTX2); asks again for one that got lost on the way
@@ -241,7 +242,7 @@ camera presets, panels, the game, walking and driving) is the same for both.
 ## Stack
 
 Vite + React + TypeScript · React Three Fiber · @react-three/drei · @react-three/postprocessing ·
-GSAP (camera flights) · Howler.js (sound) · lil-gui (`#debug`) · zustand · react-router.
+GSAP (camera flights) · Web Audio (sound) · lil-gui (`#debug`) · zustand · react-router.
 
 ## Controls and easter eggs
 
@@ -271,15 +272,16 @@ GSAP (camera flights) · Howler.js (sound) · lil-gui (`#debug`) · zustand · r
   rubber duck far out behind the diner; honk three times in a row, or type `ufo`; reach 88 mph on
   the highway; plus the marquee letter, the Konami code and `pineapple` below. Five secrets unlock
   gold paint for the car. The card is kept in the browser's `localStorage`.
-- `M` toggles sound. Sound mutes itself when the tab is hidden.
+- `M` toggles sound: the record on the jukebox, and a short sound for whatever is pressed. Nothing else makes a noise.
+  Sound mutes itself when the tab is hidden.
 - `T` or the clock under "Skip to plain CV": golden hour, dusk, night, dawn. Picking an hour holds
   it; the ▶ button lets the day run again. On phones the clock is a round button that steps to the next hour.
   `?time=night` (or `dusk`, `dawn`, `golden`) opens the scene at that hour and keeps it there.
 - Click the jukebox by the back wall, or press `J`: the next of four records.
-- Konami code (↑↑↓↓←→←→BA): reactor overload, siren, pizza rain, then "Reactor stable. Pizza saved."
+- Konami code (↑↑↓↓←→←→BA): reactor overload, pizza rain, then "Reactor stable. Pizza saved."
 - Type `pineapple`: a pineapple pizza appears and the robot comments.
 - Click the flaky letter on the marquee five times: it burns out, gets fixed, "Bug fixed ✅".
-- The Geiger counter clicks faster near the reactor core and the holographic pizza. Click the hologram.
+- Click the holographic pizza: it falls apart and pulls itself together.
 - The "Classified" pizza unlocks after all other pizzas have been viewed.
 - `#debug` in the URL opens a lil-gui panel (post-processing, exposure, a time-of-day slider, and what a frame costs: draw calls, triangles, textures, pixel ratio).
 - `?force3d` skips the device check. `?hq` pins the resolution at its ceiling instead of letting it follow the frame rate.
@@ -514,18 +516,25 @@ there does not show in Blender. A single step can be done again by itself; `bake
 
 ## Sounds
 
-Every sound is synthesized by `scripts/gen-sounds.mjs` (reactor hum, neon buzz, Geiger clicks,
-switch, whoosh, TV power-on, siren, glitch, pops, the car's engine and horn, a saucer, a meow, a quack,
-and a 16-second 50s-style diner loop).
-No third-party samples are used, so there is nothing to license. Fonts are VT323, Monoton,
-Righteous and IBM Plex Mono, all under the SIL Open Font License (`public/fonts/OFL.txt`).
+There are two kinds: the record on the jukebox, and one short sound for whatever is pressed. The diner makes
+no noise by itself: no hum, no ticking, no engine.
 
-The jukebox's other three records come from `scripts/gen-tunes.mjs`, which `gen-sounds.mjs` runs
-and which can be run alone: a boogie shuffle, a slow dance and a twist, 22 to 27 seconds each,
-written as notes in the script and played by synthesized instruments (a plucked string, an
-electric piano, a bass, a crooning lead, brushes, a kick). They are our own tunes, not arrangements of existing
-songs. `audio/jukebox.ts` lists the four records and cross-fades between them; a record is
-downloaded the first time it is put on.
+Everything is synthesized, no third-party samples are used, so there is nothing to license.
+`scripts/gen-tunes.mjs` plays the four records, 23 to 43 seconds each: a lullaby for vibraphone, a boogie shuffle, a slow
+dance and a twist. They are our own tunes, written as notes in the script, not arrangements of existing songs.
+`scripts/gen-sounds.mjs` makes the presses: a tap, a switch, a bubble, a bell, a chime, the robot, a horn, a meow, a quack.
+Both use `scripts/synth.mjs`, which is there to keep crackles out:
+
+- every note swells in and dies away, and nothing in the band hisses (no brushes, no cymbals);
+- a tune is laid on a loop, so whatever rings past its end carries on at its start. The file goes on for 0.2 seconds
+  into its own beginning, and `audio/player.ts` jumps back inside that stretch;
+- a sound with a jump in it is not written at all.
+
+In the browser `audio/player.ts` fades whatever it turns up or down, muting included, and asks for a longer buffer than
+usual, so that a busy moment of the 3D scene does not tear a hole in the music. Browsers that cannot play Ogg Vorbis
+(Safari before 18.4) get the `.m4a` files. `audio/jukebox.ts` lists the records; each is downloaded when it is first put on.
+
+Fonts are VT323, Monoton, Righteous and IBM Plex Mono, all under the SIL Open Font License (`public/fonts/OFL.txt`).
 
 ## Deploy
 

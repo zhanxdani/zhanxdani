@@ -4,7 +4,8 @@ import { swap } from '../shader';
 /**
  * Clear glass: what it mirrors is laid over what is seen through it, and at a flat angle there is more of
  * it. three.js's own transparency would thin out the reflections together with the glass. `smoke`, a
- * number for every copy of an instanced mesh, makes one of them all but opaque.
+ * number for every copy of an instanced mesh, makes one of them all but opaque. Out here all there is to
+ * mirror is red sand, and glass that takes on its whole colour looks like pink plastic: it keeps a third.
  */
 export function clearGlass(o: { color: THREE.ColorRepresentation; veil: number; smoky?: boolean }) {
   const m = new THREE.MeshStandardMaterial({
@@ -22,7 +23,8 @@ export function clearGlass(o: { color: THREE.ColorRepresentation; veil: number; 
       float flat_ = pow( 1.0 - saturate( abs( dot( normal, normalize( vViewPosition ) ) ) ), 5.0 );
       float veil = mix( ${o.veil.toFixed(3)}, 1.0, ${o.smoky ? '0.72 * vSmoke' : '0.0'} );
       veil += ( 1.0 - veil ) * flat_ * 0.55;
-      gl_FragColor = vec4( totalDiffuse * veil + min( totalSpecular, vec3( 4.0 ) ), veil );`);
+      vec3 seen = totalDiffuse * veil + min( totalSpecular, vec3( 4.0 ) );
+      gl_FragColor = vec4( mix( vec3( dot( seen, vec3( 0.2126, 0.7152, 0.0722 ) ) ), seen, 0.35 ), veil );`);
   };
   m.customProgramCacheKey = () => `clear ${o.veil} ${!!o.smoky}`;
   return m;

@@ -77,7 +77,9 @@ export const SIGN_SCALE = Math.min(1, N / 4);
 export function makeKiosk(loose: (name: string) => Loose, place: (name: string) => Place, still: THREE.Material, baked: Baked, pictures: ReturnType<typeof kioskPictures>) {
   const move = (x: number, y = 0, z = 0) => new THREE.Matrix4().makeTranslation(x, y, z);
   const bay = loose('kiosk_bay'), left = loose('kiosk_left'), right = loose('kiosk_right'), sign = loose('kiosk_sign'), dish = place('dish'), poster = place('poster');
-  const pieces: Piece[] = products.map((_, i) => ({ shape: bay.shape, at: move(bayX(i), 0, Z).multiply(bay.lies) }));
+  // (each is a fifth of a millimetre wider than its place: packing has rounded the edges, and through the gaps one would see the dark inside as a row of dots)
+  const wider = new THREE.Vector3(1 + 0.0004 / BAY, 1, 1);
+  const pieces: Piece[] = products.map((_, i) => ({ shape: bay.shape, at: move(bayX(i), 0, Z).scale(wider).multiply(bay.lies) }));
   pieces.push({ shape: left.shape, at: move(X - (N * BAY) / 2, 0, Z).multiply(left.lies) }, { shape: right.shape, at: move(X + (N * BAY) / 2, 0, Z).multiply(right.lies) });
   const board = new THREE.Vector3().setFromMatrixPosition(place('menu').at);
   pieces.push({ shape: sign.shape, at: new THREE.Matrix4().makeTranslation(board).scale(new THREE.Vector3().setScalar(SIGN_SCALE)).multiply(new THREE.Matrix4().makeTranslation(board.clone().negate())).multiply(sign.stands).multiply(sign.lies) });

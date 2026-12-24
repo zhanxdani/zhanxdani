@@ -85,6 +85,8 @@ export function CameraRig() {
     if (first.current) { first.current = false; return; }
     const c = controls.current;
     if (!c) return;
+    // whoever wants something before the camera has come all the way in has arrived: this flight takes the place of that one
+    if (useStore.getState().phase === 'entering') useStore.getState().set({ phase: 'scene' });
     if (seat || tour) {
       tween.current?.kill();
       c.enabled = false;

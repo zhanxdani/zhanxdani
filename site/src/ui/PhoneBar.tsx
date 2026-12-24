@@ -16,7 +16,8 @@ import { SoundButton } from './SoundButton';
  * room to lay all of that out; a phone does not, and the diner is what the screen is for.
  */
 export function PhoneBar() {
-  const scene = useStore((s) => s.phase === 'scene' && !s.admin && !s.tour);
+  const scene = useStore((s) => s.phase === 'scene' && !s.admin);
+  const tour = useStore((s) => s.tour);
   const zone = useStore((s) => s.zone);
   const walk = useStore((s) => s.walk);
   const seat = useStore((s) => s.seat);
@@ -30,8 +31,8 @@ export function PhoneBar() {
   // a stamp earned since the menu was last opened puts a dot on its button
   const [seen, setSeen] = useState(stamps.length);
 
-  // an open zone or a running shift leaves only what cannot wait: the sound, and the clock
-  const free = !zone && game === 'idle', shown = scene && open && free;
+  // an open zone or a running shift leaves only what cannot wait: the sound, and the clock; the tour has its own hours
+  const free = !zone && !tour && game === 'idle', shown = scene && open && free;
   useEffect(() => {
     if (!shown) return;
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.stopPropagation(); setOpen(false); } };
@@ -39,7 +40,8 @@ export function PhoneBar() {
     return () => window.removeEventListener('keydown', onKey, { capture: true });
   }, [shown]);
 
-  if (!scene) return null;
+  // (the reckoning after a shift has the whole screen to itself)
+  if (!scene || game === 'over') return null;
   const now = PHASES.find((p) => p.id === phase)!, next = PHASES[(PHASES.indexOf(now) + 1) % PHASES.length];
   const toggleMenu = () => { setOpen(!shown); setSeen(stamps.length); };
 
@@ -56,7 +58,7 @@ export function PhoneBar() {
           </div>
         ))}
       <div className="pb-icons">
-        {game !== 'playing' && <button className="round" onClick={() => pick(next.id)} aria-label={`Time of day: ${now.label}. Switch to ${next.label}`}><Icon name={now.id} /></button>}
+        {game !== 'playing' && !tour && <button className="round" onClick={() => pick(next.id)} aria-label={`Time of day: ${now.label}. Switch to ${next.label}`}><Icon name={now.id} /></button>}
         <SoundButton />
         {free && <button className={`round pb-more ${shown ? 'on' : ''} ${!shown && stamps.length > seen ? 'fresh' : ''}`} onClick={toggleMenu} aria-expanded={shown} aria-label="More"><Icon name={shown ? 'close' : 'more'} /></button>}
       </div>
@@ -64,7 +66,7 @@ export function PhoneBar() {
         <div className="pb-drop">
           <div className="doings">
             <Doings done={() => setOpen(false)} />
-            <a className="doing" href="/table"><Icon name="sheet" />Quick view<small>résumé</small></a>
+            <a className="doing" href="/table" onClick={() => setOpen(false)}><Icon name="sheet" />Quick view<small>résumé</small></a>
           </div>
           <div className="pb-links">
             <a href="/cv">Plain CV</a>

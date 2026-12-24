@@ -96,21 +96,27 @@ export function GameUi() {
 
       {g.status === 'over' && (
         <Dialog label="Shift over" className="game-over">
-          <h2>Shift over</h2>
-          {g.newBest && g.score > 0 && <p className="game-record"><Icon name="star" />New record</p>}
-          <p className="game-score">{g.score}</p>
-          <p className="game-rank">{rank(g.score)}</p>
-          <dl>
-            <div><dt>Deliveries</dt><dd>{g.deliveries}</dd></div>
-            <div><dt>Best streak</dt><dd>×{Math.max(1, g.bestCombo)}</dd></div>
-            <div><dt>Record</dt><dd>{g.best}</dd></div>
-          </dl>
-          {g.found.length > 0 && (
-            <ul className="game-files">
-              {g.found.map((f) => <li key={f.id}><b>{f.title}</b> {f.text}</li>)}
-            </ul>
-          )}
-          <p className="game-known">Golden files found: {g.known} of {FACTS.length}{g.found.length === 0 ? '. Every third customer carries one.' : ''}</p>
+          <div className="game-told">
+            <div>
+              <h2>Shift over</h2>
+              {g.newBest && g.score > 0 && <p className="game-record"><Icon name="star" />New record</p>}
+              <p className="game-score">{g.score}</p>
+              <p className="game-rank">{rank(g.score)}</p>
+            </div>
+            <div>
+              <dl>
+                <div><dt>Deliveries</dt><dd>{g.deliveries}</dd></div>
+                <div><dt>Best streak</dt><dd>×{Math.max(1, g.bestCombo)}</dd></div>
+                <div><dt>Record</dt><dd>{g.best}</dd></div>
+              </dl>
+              {g.found.length > 0 && (
+                <ul className="game-files">
+                  {g.found.map((f) => <li key={f.id}><b>{f.title}</b> {f.text}</li>)}
+                </ul>
+              )}
+              <p className="game-known">Golden files found: {g.known} of {FACTS.length}{g.found.length === 0 ? '. Every third customer carries one.' : ''}</p>
+            </div>
+          </div>
           <div className="game-actions">
             <button className="btn-go" onClick={start}>Play again{!TOUCH && <kbd>Enter</kbd>}</button>
             <button className="pill" onClick={quit}>Back to the diner</button>

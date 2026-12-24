@@ -60,7 +60,7 @@ export function WalkUi() {
   const near = useStore((s) => s.near);
   const admin = useStore((s) => s.admin);
   const stick = useScreen((s) => s.phone) || TOUCH;
-  const idle = useStore((s) => s.game.status === 'idle');
+  const idle = useStore((s) => s.game.status === 'idle'), over = useStore((s) => s.game.status === 'over');
   const driving = useStore((s) => s.driving);
   const nearCar = useStore((s) => s.nearCar);
   const nearCat = useStore((s) => s.nearCat);
@@ -121,7 +121,7 @@ export function WalkUi() {
       )}
       <DriveUi />
       {walk && !zone && driving && stick && <Stick />}
-      {roaming && stick && (
+      {roaming && stick && !over && (
         <>
           <Stick />
           <button className="walk-jump" onPointerDown={() => { input.jump = true; }} aria-label="Jump"><Icon name="jump" /></button>

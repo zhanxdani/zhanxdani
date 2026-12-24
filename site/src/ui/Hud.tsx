@@ -89,8 +89,10 @@ export function Hud() {
   // an open panel, and how much of the window's right side it takes
   const open = !!zone && !seat, { beside, left } = dock(screen), aside = open && beside ? screen.w - left : 0;
   // in first person and on the tour the picture belongs to the eyes
-  const quiet = seat || tour, places = !quiet && !driving && !playing && !(phone && (open || walk));
-  const is = { show: scene || phase === 'entering', phone, wide: !phone, upright, reading: open, walking: walk, driving, playing, seated: seat, touring: tour };
+  const quiet = seat || tour;
+  // the ways to the zones go when there is something else to do, and from under the window that tells how a shift went
+  const places = !quiet && !driving && !playing && game !== 'over' && !(phone && (open || walk));
+  const is = { show: scene || phase === 'entering', phone, wide: !phone, upright, reading: open, walking: walk, driving, playing, over: game === 'over', seated: seat, touring: tour };
 
   return (
     <div className={`hud ${Object.entries(is).filter(([, on]) => on).map(([name]) => name).join(' ')}`} style={{ '--aside': `${aside}px` } as CSSProperties} onClick={letGo}>

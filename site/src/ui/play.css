@@ -49,8 +49,10 @@
 .game-fact small { display: flex; align-items: center; gap: 8px; font-size: 18px; color: #ffd34d; }
 .game-fact b { font: 400 23px/1.15 'Righteous', sans-serif; color: var(--cream); }
 .game-fact span { font-size: 20px; line-height: 1.15; color: #e6d2b0; }
-.game-over { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); width: min(430px, calc(100vw - 20px)); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); overflow: auto; padding: 18px 22px 20px; border: 2px solid var(--lamp); border-radius: 18px; background: rgba(26,16,11,0.96); text-align: center; box-shadow: 0 0 0 5px rgba(20,12,8,0.6), 0 24px 60px rgba(0,0,0,0.6); animation: game-in 0.35s ease; }
+.game-over { position: fixed; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; flex-direction: column; width: min(430px, calc(100vw - 20px)); max-height: calc(100vh - 24px); max-height: calc(100dvh - 24px); padding: 18px 22px 20px; border: 2px solid var(--lamp); border-radius: 18px; background: rgba(26,16,11,0.96); text-align: center; box-shadow: 0 0 0 5px rgba(20,12,8,0.6), 0 24px 60px rgba(0,0,0,0.6); animation: game-in 0.35s ease; }
 @keyframes game-in { from { opacity: 0; transform: translate(-50%, -46%) scale(0.96); } }
+/* (the reckoning gives way if it must; the two ways on from it stay in sight) */
+.game-told { flex: 0 1 auto; min-height: 0; overflow: auto; }
 .game-over h2 { margin: 0; font: 400 32px/1.1 'Righteous', sans-serif; color: var(--lamp-hot); }
 .game-over p { margin: 0; }
 .game-over .game-record { display: flex; align-items: center; justify-content: center; gap: 9px; margin-top: 5px; font-size: 23px; color: #ffd34d; }
@@ -64,14 +66,26 @@
 .game-files li { padding: 6px 10px; border-left: 3px solid #ffd34d; border-radius: 0 6px 6px 0; background: rgba(255,211,77,0.07); font-size: 19px; line-height: 1.15; color: #e6d2b0; }
 .game-files b { font-weight: 400; color: #ffd34d; }
 .game-known { font-size: 19px; color: var(--dim); }
-.game-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin-top: 16px; }
+.game-actions { flex: none; display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 12px; margin-top: 16px; }
 .btn-go { display: inline-flex; align-items: center; gap: 10px; min-height: 46px; padding: 0 22px; border: 0; border-radius: 99px; background: var(--tomato); color: #fff6dc; font-size: 25px; cursor: pointer; box-shadow: 0 4px 0 #8f2a22; }
 .btn-go:hover { filter: brightness(1.1); }
 .btn-go:active { transform: translateY(2px); box-shadow: 0 2px 0 #8f2a22; }
 .btn-go kbd { padding: 1px 7px; border: 1px solid rgba(244,231,197,0.6); border-radius: 5px; font: inherit; font-size: 17px; }
 .game-over .pill { padding-inline: 20px; }
-/* a shift's bar needs the middle of the top */
-@media (max-width: 1140px) { .hud.playing .card { display: none; } }
+@media (max-height: 520px) {
+  .game-over { padding: 12px 18px 14px; }
+  .game-over h2 { font-size: 28px; }
+  .game-over .game-score { margin-top: 2px; font-size: 56px; }
+  .game-over dl { margin: 8px 0; }
+  .game-actions { gap: 8px 12px; margin-top: 10px; }
+}
+/* a phone on its side, or a low window: the score at the left, what it is made of at the right */
+@media (max-height: 620px) and (min-width: 560px) {
+  .game-over { width: min(640px, calc(100vw - 20px)); }
+  .game-told { display: grid; grid-template-columns: 2fr 3fr; align-items: center; column-gap: 20px; }
+}
+/* a shift's bar needs the middle of the top, and the window at its end most of what is under it */
+@media (max-width: 1140px) { .hud:is(.playing, .over) .card { display: none; } }
 @media (max-width: 900px) { .hud.playing .ways { display: none; } }
 
 @media (prefers-reduced-motion: reduce) { .game-clock.low, .game-over, .game-fact, .walk-open { animation: none; } }

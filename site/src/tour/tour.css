@@ -171,8 +171,10 @@
 .tour.small:not(.tall) :is(.slip-stand, .slip-world) { --foot: 1.1em; }
 .tour.small:not(.tall) .slip-small { display: none; }
 
-/* (a phone on its side has no sound button beside the road) */
-.hud.phone .tour.small .tour-road { width: calc(100% - var(--l) - var(--r)); max-width: 720px; }
+/* on a phone the sound is beside the road, or under it where the road is at the top */
+.hud.phone.touring .pb-icons { z-index: 2; top: calc(var(--t) + 66px); }
+.hud.phone.touring:not(.upright) .pb-icons { top: auto; bottom: 12px; }
+.hud.phone .tour.small:not(.tall) .tour-road { width: calc(100% - var(--l) - var(--r) - 104px); max-width: 720px; }
 @media (pointer: coarse) { .tour-play, .tour-leave { width: 44px; height: 44px; } }
 
 .tour.tall { --top: 1.5em; --side: 1.6em; --foot: 0.8em; font-size: clamp(12.5px, min(3.75vw, 1.85vh), 17px); }

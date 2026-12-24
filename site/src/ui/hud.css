@@ -86,9 +86,11 @@
 /* a window that has the keyboard from the start needs no ring round it: it is the only thing one can use */
 .hud [role='dialog']:focus { outline: none; }
 
-/* what somebody in the scene says */
-.bubble { position: relative; width: max-content; max-width: 12em; padding: 0.55em 0.75em; border-radius: 16px; background: #f4e7c5; color: #2a1a0c; font: 400 clamp(15px, 3.4vh, 22px)/1.2 'VT323', monospace; box-shadow: 0 6px 16px rgba(0,0,0,0.4); }
-.bubble::after { content: ''; position: absolute; left: 35%; bottom: -12px; margin-left: -8px; border: 8px solid transparent; border-top-color: #f4e7c5; border-bottom: 0; }
+/* what somebody in the scene says: it stands on its tail, which is `--tail` of the way along */
+.bubble { --tail: 35%; position: absolute; transform: translate(calc(-1 * var(--tail)), calc(-100% - 12px)); width: max-content; max-width: 12em; padding: 0.55em 0.75em; border-radius: 16px; background: #f4e7c5; color: #2a1a0c; font: 400 clamp(16px, 4vh, 27px)/1.2 'VT323', monospace; box-shadow: 0 6px 16px rgba(0,0,0,0.4); }
+.bubble::after { content: ''; position: absolute; left: var(--tail); bottom: -12px; margin-left: -8px; border: 8px solid transparent; border-top-color: #f4e7c5; border-bottom: 0; }
+/* (upright, the hour and the sound are at the upper right) */
+@media (orientation: portrait) { .bubble { --tail: 80%; max-width: min(calc(100vw - 132px), 15em); font-size: clamp(15px, 4.6vw, 22px); } }
 
 /* text that types itself out: the cursor takes no room, and what is still to come is there unseen */
 .cursor { animation: blink 1s steps(2) infinite; }

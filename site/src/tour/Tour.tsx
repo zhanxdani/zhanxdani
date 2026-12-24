@@ -90,8 +90,10 @@ function Ride() {
       look.toggle('tall', tall);
       look.toggle('small', tall || h < 520);
       const strip = road.current!.getBoundingClientRect();
+      // (upright, the sound button hangs under the road; a phone has none)
+      const under = Math.max(strip.bottom, document.querySelector('.hud .corner')?.getBoundingClientRect().bottom ?? 0);
       // a text from the console may be longer than there is room for: then it is set in smaller letters
-      const tooLong = (c: HTMLElement) => (tall ? c.offsetTop < strip.bottom + 8 : c.offsetHeight > strip.top - 16);
+      const tooLong = (c: HTMLElement) => (tall ? c.offsetTop < under + 8 : c.offsetHeight > strip.top - 16);
       for (const c of cards) c.style.removeProperty('--fit');
       for (const c of cards.filter(tooLong)) for (let fit = 0.95; fit > 0.5 && tooLong(c); fit -= 0.05) c.style.setProperty('--fit', fit.toFixed(2));
       cards.forEach((c, i) => {

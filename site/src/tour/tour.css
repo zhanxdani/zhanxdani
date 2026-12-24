@@ -179,6 +179,8 @@
 .tour.tall .tour-card { --turn: 0deg; top: auto; bottom: max(10px, env(safe-area-inset-bottom)); left: 10px; right: 10px; translate: none; width: auto; max-width: 36em; margin: 0 auto; }
 .tour.tall .tour-card .tour-way { padding: 0.75em 0.2em; }
 .tour.tall .tour-road { top: max(8px, env(safe-area-inset-top)); bottom: auto; width: calc(100% - 16px); padding: 6px 8px; }
+/* (a tablet that is turned upright on the way keeps its sound button, but the papers lie at the foot now) */
+.hud.touring:has(.tour.tall) .corner { top: calc(max(8px, env(safe-area-inset-top)) + 66px); bottom: auto; }
 
 .hud.phone .tour-invite { left: 10px; right: 10px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 62px); width: auto; max-width: 420px; padding: 16px 18px 22px; rotate: -0.8deg; }
 

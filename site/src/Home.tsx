@@ -2,11 +2,16 @@ import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, use
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { canRun3D } from './lib/capability';
 import { usePark } from './experience/park';
+import { begin } from './lib/wait';
+import { Loader } from './ui/Loader';
 import Table from './table/Table';
 
-const loadDiner = () => import('./Diner');
+type DinerApi = typeof import('./Diner');
+/** The diner's own code, once it is here. */
+let api: DinerApi | null = null;
+const loadDiner = () => import('./Diner').then((m) => (api = m));
 const Diner = lazy(loadDiner);
-type DinerApi = Awaited<ReturnType<typeof loadDiner>>;
+const pull = () => api?.enter();
 
 export type DinerState = 'none' | 'loading' | 'ready';
 
@@ -29,7 +34,6 @@ export function Home() {
   const [lost, setLost] = useState(false);
   const able = useMemo(() => canRun3D(), []), can = able && !lost;
   const diner = can && pathname === '/3d';
-  const api = useRef<DinerApi | null>(null);
 
   // each view is mounted from the first time it is wanted
   const [laid, setLaid] = useState(!diner);
@@ -48,12 +52,14 @@ export function Home() {
     let off = () => {};
     let dead = false;
     const conn = (navigator as Navigator & { connection?: { saveData?: boolean } }).connection;
-    const go = () => loadDiner().then((m) => {
-      if (dead) return;
-      api.current = m;
-      setBuilt(true);
-      off = m.whenReady(() => setWarm(true));
-    }, () => setLost(true));
+    const go = () => {
+      begin();
+      loadDiner().then((m) => {
+        if (dead) return;
+        setBuilt(true);
+        off = m.whenReady(() => setWarm(true));
+      }, () => setLost(true));
+    };
     // a visitor saving data gets the diner only by asking for it
     if (diner || !conn?.saveData) {
       const idle = window.requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 1));
@@ -68,19 +74,19 @@ export function Home() {
   useEffect(() => { usePark.setState({ parked: !diner }); }, [diner]);
 
   const toDiner = useCallback(() => {
-    api.current?.enter();
+    api?.enter();
     navigate({ pathname: '/3d', search });
   }, [navigate, search]);
 
   const toTable = useCallback(() => {
-    api.current?.leave();
+    api?.leave();
     navigate({ pathname: '/', search });
   }, [navigate, search]);
 
   // the browser's own back and forward buttons change the view too
   const was = useRef(diner);
   useEffect(() => {
-    if (was.current && !diner) api.current?.leave();
+    if (was.current && !diner) api?.leave();
     was.current = diner;
   }, [diner]);
 
@@ -97,8 +103,9 @@ export function Home() {
       {built && can && (
         <div className={`diner-layer${diner ? '' : ' parked'}`} inert={!diner} aria-hidden={!diner} onClick={onDinerClick}>
           <Fuse onBlow={() => setLost(true)}>
-            <Suspense fallback={diner ? <div className="boot">Warming up…</div> : null}><Diner /></Suspense>
+            <Suspense fallback={null}><Diner /></Suspense>
           </Fuse>
+          <Loader onPull={pull} />
         </div>
       )}
       {laid && (

@@ -106,9 +106,9 @@
 @keyframes fact-in { from { opacity: 0; transform: translateY(6px); } }
 
 /* the author's cursor, pointing at where to start */
-.tb-cursor { z-index: 6; pointer-events: none; animation: nudge 1.8s ease-in-out infinite; }
+.tb-cursor { z-index: 6; pointer-events: none; animation: tb-nudge 1.8s ease-in-out infinite; }
 .tb-cursor span { display: block; margin: -2px 0 0 16px; padding: 3px 10px; border-radius: 4px 12px 12px 12px; background: #d9453a; color: #fff; font-size: 13px; font-weight: 600; white-space: nowrap; }
-@keyframes nudge { 50% { transform: translate(-7px, -7px); } }
+@keyframes tb-nudge { 50% { transform: translate(-7px, -7px); } }
 
 /* ---------- menu card ---------- */
 .menu-card { width: 440px; height: 520px; padding: 30px 34px; background: #2a1a12; color: #f4e7c5; border-radius: 10px; box-shadow: 0 12px 26px rgba(40,15,5,0.45), inset 0 0 0 6px #2a1a12, inset 0 0 0 8px #c9973f; }

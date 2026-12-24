@@ -1,87 +1,103 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../state/store';
 import { sceneText, person } from '../content';
-import { startAudio } from '../audio/sound';
+import { begin, finish, useWait } from '../lib/wait';
+import { useAlong, usePercent } from '../lib/along';
+import { Counter } from './Counter';
+import './loader.css';
 
-/** Warm-up gauge, then the big hazard-striped lever. Pulling it also unlocks audio. */
-export function Loader() {
-  const phase = useStore((s) => s.phase);
-  const warm = useStore((s) => s.warmup);
-  const set = useStore((s) => s.set);
-  const reduced = useStore((s) => s.reducedMotion);
-  const [drag, setDrag] = useState(0);
-  const startY = useRef<number | null>(null);
-  const [gone, setGone] = useState(false);
+/** The gauge goes round from the lower left to the lower right. */
+const needle = (p: number) => `rotate(${(-120 + 2.4 * p).toFixed(3)}deg)`;
 
-  // a timed warm-up, then the wait for the scene and the fonts; ready at 100%
+function Gauge({ still }: { still: boolean }) {
+  const hand = useAlong<HTMLSpanElement>(needle), shade = useAlong<HTMLSpanElement>(needle), now = usePercent();
+  return (
+    <div className="gauge" role="progressbar" aria-label={sceneText.loading} aria-valuemin={0} aria-valuemax={100} aria-valuenow={now}>
+      <Counter still={still} />
+      <span className="needle shade"><span ref={shade} /></span>
+      <span className="needle"><span ref={hand} /></span>
+      <span className="gauge-glass" />
+    </div>
+  );
+}
+
+/** Whether the count has gone as far as it can by itself: the line is slow, or something hangs. */
+function useLate() {
+  const plan = useWait((s) => s.plan), [late, setLate] = useState(false);
   useEffect(() => {
-    const t0 = performance.now();
-    const dur = reduced ? 900 : 2600;
-    let raf = 0;
-    const tick = () => {
-      const u = Math.min(1, (performance.now() - t0) / dur), { built } = useStore.getState();
-      // the needle stops short of the red until the scene is there
-      set({ warmup: built ? u : Math.min(u, 0.92) });
-      if (u < 1 || !built) raf = requestAnimationFrame(tick);
-      else document.fonts.ready.then(() => set({ phase: 'ready' }));
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [set, reduced]);
+    if (!plan) return;
+    const [seconds, there] = plan.path[plan.path.length - 1];
+    const t = window.setTimeout(() => setLate(there < 100), plan.at + seconds * 1000 - performance.now());
+    return () => { window.clearTimeout(t); setLate(false); };
+  }, [plan]);
+  return late;
+}
+
+/**
+ * The breaker the diner is started with: a gauge that says how far it has warmed up, and the lever. It is there before
+ * anything of the diner is, so that the count runs from the first moment. Pulling the lever also unlocks the sound. The
+ * panel and the grip are pictures (scripts/table/breaker.py); what moves on them is laid over.
+ */
+export function Loader({ onPull }: { onPull: () => void }) {
+  const phase = useStore((s) => s.phase);
+  const still = useStore((s) => s.reducedMotion);
+  /** How far the lever has been drawn, from 0 to 1. */
+  const [drawn, setDrawn] = useState(0);
+  const from = useRef<number | null>(null), way = useRef<HTMLDivElement>(null), moved = useRef(false);
+  const [pulled, setPulled] = useState(false), [gone, setGone] = useState(false), late = useLate();
+
+  // the count runs until the scene and the fonts are there; then up to a hundred, and the lever is free
+  useEffect(() => {
+    begin();
+    const { built, set } = useStore.getState();
+    const go = () => { void document.fonts.ready.then(finish).then(() => { if (useStore.getState().phase === 'loading') set({ phase: 'ready' }); }); };
+    if (built) { go(); return; }
+    const off = useStore.subscribe((s) => { if (s.built) { off(); go(); } });
+    return off;
+  }, []);
 
   const pull = () => {
     if (phase !== 'ready') return;
-    startAudio();
-    set({ phase: 'entering' });
+    setPulled(true);
+    onPull();
     window.setTimeout(() => setGone(true), 900);
   };
 
-  const onDown = (e: React.PointerEvent) => { startY.current = e.clientY; (e.target as HTMLElement).setPointerCapture(e.pointerId); };
-  const onMove = (e: React.PointerEvent) => { if (startY.current !== null) setDrag(Math.max(0, Math.min(1, (e.clientY - startY.current) / 90))); };
-  const onUp = () => { if (drag > 0.6) pull(); startY.current = null; setDrag(0); };
+  const onDown = (e: React.PointerEvent) => { from.current = e.clientY; moved.current = false; (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId); };
+  const onMove = (e: React.PointerEvent) => {
+    if (from.current === null || !way.current) return;
+    const d = e.clientY - from.current;
+    if (Math.abs(d) > 5) moved.current = true;
+    setDrawn(Math.max(0, Math.min(1, d / way.current.clientHeight)));
+  };
+  const onUp = () => { if (from.current !== null && drawn > 0.6) pull(); from.current = null; setDrawn(0); };
+  // a lever that was let go half way springs back: that is not a press
+  const onClick = () => { if (!moved.current) pull(); moved.current = false; };
 
   // the scene can also be entered from the table, without this lever
-  if (gone || phase === 'scene') return null;
-  const pct = Math.round(warm * 100);
-  const angle = -90 + warm * 180; // needle from green zone to red
+  if (gone || phase === 'scene' || (phase === 'entering' && !pulled)) return null;
+  const ready = phase === 'ready';
   return (
-    <div className={`loader ${phase === 'entering' ? 'out' : ''}`}>
-      <div className="loader-inner">
-        <img className="loader-badge" src="/art/emblem.webp" alt="" width={72} height={72} />
-        <div className="gauge" aria-hidden>
-          <svg viewBox="0 0 200 136">
-            <defs><linearGradient id="arc" x1="0" x2="1"><stop offset="0" stopColor="#ffe0a8" /><stop offset="0.55" stopColor="#ffb14a" /><stop offset="1" stopColor="#d9453a" /></linearGradient></defs>
-            <path d="M20 110 A80 80 0 0 1 180 110" stroke="url(#arc)" strokeWidth="12" fill="none" strokeLinecap="round" />
-            {Array.from({ length: 13 }).map((_, i) => {
-              const a = (-180 + i * 15) * Math.PI / 180;
-              return <line key={i} x1={100 + Math.cos(a) * 62} y1={110 + Math.sin(a) * 62} x2={100 + Math.cos(a) * 70} y2={110 + Math.sin(a) * 70} stroke="#f4e7c5" strokeWidth={i % 3 ? 1 : 2.5} />;
-            })}
-            <g transform={`rotate(${angle} 100 110)`}><line x1="100" y1="110" x2="100" y2="40" stroke="#f4e7c5" strokeWidth="3" strokeLinecap="round" /></g>
-            <circle cx="100" cy="110" r="7" fill="#b8893f" />
-            <g className="atom" style={{ transformOrigin: '100px 110px', animationDuration: `${Math.max(0.3, 2.4 - warm * 2)}s` }}>
-              <ellipse cx="100" cy="110" rx="22" ry="8" fill="none" stroke="#e3b23c" strokeWidth="1.5" />
-              <ellipse cx="100" cy="110" rx="22" ry="8" fill="none" stroke="#e3b23c" strokeWidth="1.5" transform="rotate(60 100 110)" />
-              <ellipse cx="100" cy="110" rx="22" ry="8" fill="none" stroke="#e3b23c" strokeWidth="1.5" transform="rotate(-60 100 110)" />
-            </g>
-          </svg>
-        </div>
-        <p className="loader-text">{sceneText.loading} <b>{pct}%</b></p>
-        <div className={`lever ${phase === 'ready' ? 'ready' : ''}`} style={{ ['--pull' as string]: drag }}>
-          <div className="lever-slot" />
+    <div className={`loader${pulled ? ' out' : ''}`}>
+      <div className={`breaker${ready ? ' ready' : ''}${pulled ? ' pulled' : ''}${drawn > 0 ? ' drawn' : ''}`} style={{ ['--pull' as string]: pulled ? 1 : drawn }}>
+        <img className="breaker-panel" src="/art/breaker-panel.webp" alt="" fetchPriority="high" draggable={false} />
+        <img className="breaker-badge" src="/art/emblem.webp" alt="" width={72} height={72} draggable={false} />
+        <Gauge still={still} />
+        <div className="breaker-way" aria-hidden>{[0, 1, 2, 3, 4, 5].map((i) => <span key={i} style={{ ['--row' as string]: i % 3, ['--side' as string]: i < 3 ? -1 : 1 }}><i /></span>)}</div>
+        <div className="lever" ref={way}>
           <button
-            className="lever-handle"
-            onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp}
-            onClick={pull}
-            onKeyDown={(e) => (e.key === 'Enter' || e.key === ' ') && pull()}
-            disabled={phase !== 'ready'}
-            aria-label="Pull the lever to start"
+            type="button" className="lever-handle" disabled={!ready} aria-label="Pull the lever down to start"
+            onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onClick={onClick}
           >
-            <span className="lever-grip" />
+            <img src="/art/breaker-handle.webp" alt="" draggable={false} />
           </button>
-          <div className="lever-label">{phase === 'ready' ? sceneText.lever : 'STAND BY'}</div>
         </div>
-        <p className="loader-sub">{person.name} · {person.title}<br /><a href="/table">Quick view →</a> · <a href="/cv">Plain CV →</a></p>
+        <p className="breaker-sign" role="status">{ready || pulled ? sceneText.lever : sceneText.loading}</p>
       </div>
+      <p className="loader-sub">
+        {late ? 'This takes longer than it should. The same résumé lies on the table.' : `${person.name}, ${person.title}`}
+        <span><a href="/table">{late ? 'Go to the table' : 'Quick view'}</a><a href="/cv">Plain CV</a></span>
+      </p>
     </div>
   );
 }

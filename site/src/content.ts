@@ -380,7 +380,7 @@ export const sceneText = pick('sceneText', {
   fuelBoard: "TODAY'S FUEL",
   classified: 'CLASSIFIED',
   loading: 'Warming up the reactor…',
-  lever: 'PULL TO START',
+  lever: 'PULL DOWN TO START',
   stable: 'Reactor stable. Pizza saved.',
   bugFixed: 'Bug fixed ✅',
 });

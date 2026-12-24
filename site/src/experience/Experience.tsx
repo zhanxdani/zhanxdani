@@ -1,4 +1,4 @@
-import { usePark } from './park';
+import { useSeen } from './park';
 import { Suspense, useEffect, useMemo, useState } from 'react';
 import { Canvas, events } from '@react-three/fiber';
 import { EffectComposer, Bloom, Vignette, Noise, ChromaticAberration, ToneMapping, SMAA } from '@react-three/postprocessing';
@@ -12,6 +12,7 @@ import { LENS } from '../scene/seat/head';
 import { DebugPanel } from '../easter/DebugPanel';
 import { GFX, useProto } from '../ui/proto';
 import { Pace } from './Pace';
+import { Warm } from './Warm';
 import { ladder, span } from './quality';
 
 /**
@@ -55,7 +56,7 @@ export function Experience() {
   const mobile = useStore((s) => s.mobile);
   // Quality follows the frame rate, one rung at a time: see ./quality and ./Pace. A preset on
   // trial (`?proto`) brings a ladder of its own, or holds one rung.
-  const parked = usePark((s) => s.parked);
+  const seen = useSeen();
   const gfx = useProto((s) => s.gfx);
   const preset = GFX[gfx];
   const { rungs, start } = useMemo(() => {
@@ -67,18 +68,23 @@ export function Experience() {
   const [at, setAt] = useState({ gfx, rung: -1 });
   const rung = at.gfx === gfx && at.rung >= 0 ? Math.min(at.rung, rungs.length - 1) : adapt ? start : rungs.length - 1;
   const { dpr, msaa } = rungs[rung];
+  const [warm, setWarm] = useState(false);
   useEffect(() => { useProto.setState({ dpr }); }, [dpr]);
   return (
     <Canvas
       events={pointer}
-      frameloop={parked ? 'demand' : 'always'}
+      frameloop={!warm ? 'never' : seen ? 'always' : 'demand'}
       shadows="percentage"
       dpr={dpr}
       camera={{ fov: mobile ? LENS.phone : LENS.desktop, near: LENS.near, far: 120, position: [-14, 14, 42] }}
       // every frame goes through the effect composer, which smooths the edges itself: the canvas need not
       gl={{ antialias: false, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.78 }}
       style={{ position: 'fixed', inset: 0 }}
-      onCreated={({ gl }) => gl.setClearColor(P.haze)}
+      onCreated={({ gl }) => {
+        gl.setClearColor(P.haze);
+        // asking after faults in a shader makes the page wait until it is built
+        gl.debug.checkShaderErrors = import.meta.env.DEV;
+      }}
     >
       {adapt && <Pace key={gfx} top={rungs.length - 1} start={start} onRung={(r) => setAt({ gfx, rung: r })} />}
       <Suspense fallback={null}>
@@ -86,6 +92,7 @@ export function Experience() {
         <CameraRig />
         <Effects msaa={msaa} />
         <DebugPanel />
+        <Warm samples={msaa} onWarm={() => setWarm(true)} />
       </Suspense>
     </Canvas>
   );

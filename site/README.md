@@ -56,6 +56,14 @@ asked. A device that cannot run the scene gets the table without the button, and
 whose connection lost a part of it. The lever, and the lamp on the button, wait for the scene itself:
 they light up once everything in it has come.
 
+How long that takes nobody can know beforehand, so the count (`lib/wait.ts`) is a promise and not a
+measurement: quick to ninety, then a per cent every one to three seconds with the tenths turning in between,
+never a hundred by itself, and a run up to a hundred as soon as everything is there. The browser turns the drums
+and the needle on its own (Web Animations on `transform`), so they go on while the scene is being built.
+Building is cut into portions (`experience/Warm.tsx`): shaders first, then a few things at a time into a tiny
+picture nobody sees, waiting for the graphics card after each. Without that the page froze for about seven seconds
+at the end, with it for less than two (measured without a graphics card).
+
 Addresses from before still work: `/table` goes to `/`, and `/` with a scene parameter
 (`?force3d`, `?hq`, `?proto`, `?gfx=`, `?time=`) goes to `/3d` with it.
 
@@ -209,7 +217,8 @@ src/
     ambient/Mirage.tsx     heat shimmer over the asphalt (a shader on one plane)
     ambient/NightLife.tsx  moths round the lamps and fireflies at the rim of the lot
   ui/
-    Loader.tsx             reactor warm-up gauge + "PULL TO START" lever (unlocks audio)
+    Loader.tsx             the breaker panel: a gauge, a counter with tenths and a lever that is pulled down (unlocks audio)
+    Counter.tsx, loader.css  the counter's drums, and the panel's look
     Hud.tsx                name card, nav, back, mute, toast, landing glitch, phone sheet
     PhoneBar.tsx           a phone's top bar: name chip, clock, sound, and a menu for walking, the game, the card and the CV
     proto.ts, ProtoSwitch.tsx  render presets on trial, behind `?proto` (see Performance)
@@ -224,6 +233,8 @@ src/
   Home.tsx                 the front door: the table in front, the diner warmed up behind it
   Diner.tsx                what Home loads lazily: the 3D route, plus entering and leaving it
   experience/park.ts       whether the scene is parked (kept ready, drawing only on demand)
+  experience/Warm.tsx      hands the finished scene to the graphics card a little at a time, so that the page stays alive
+  lib/wait.ts, along.ts    the wait for the 3D in per cent, and what moves along with it
   table/Table.tsx          the table at /: the résumé laid flat on a pan-and-zoom canvas
   table/useCanvas.ts       its camera: drag, wheel, pinch, glide to a frame
   easter/                  Konami overload, "pineapple", console greeting, #debug lil-gui, the cat, the saucer, the hidden duck

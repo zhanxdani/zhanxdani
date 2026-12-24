@@ -5,9 +5,12 @@ import { walker } from '../scene/walk/walk';
 import { pressing } from '../lib/typing';
 import { notOurs } from '../experience/park';
 import { TOUCH } from '../lib/capability';
+import { Dialog } from './Dialog';
+import { Icon } from './Icon';
+import './play.css';
 
 /**
- * The delivery game's HUD: the way in, the shift clock and score, the arrow to the next stop,
+ * The delivery game's HUD: the shift clock and score, the arrow to the next stop,
  * the card a golden customer hands over, and the summary at the end. The numbers that change
  * every frame are written straight into the page; the rest comes from the store.
  */
@@ -16,7 +19,6 @@ export function GameUi() {
   const zone = useStore((s) => s.zone);
   const walk = useStore((s) => s.walk);
   const admin = useStore((s) => s.admin);
-  const mobile = useStore((s) => s.mobile);
   const g = useStore((s) => s.game);
   const clock = useRef<HTMLSpanElement>(null), arrow = useRef<SVGSVGElement>(null), dist = useRef<HTMLSpanElement>(null), heat = useRef<HTMLDivElement>(null);
   const playing = g.status === 'playing';
@@ -62,25 +64,23 @@ export function GameUi() {
   if (phase !== 'scene' || admin) return null;
   return (
     <>
-      {g.status === 'idle' && !zone && !mobile && (
-        <button className="pill game-start" onClick={start} title="Half-Life Delivery: a courier game in the desert">🍕 Play delivery</button>
-      )}
       {g.status === 'idle' && walk && !zone && g.atPickup && (
         <button className="walk-open" onClick={start}>{!TOUCH && <kbd>E</kbd>} Start a delivery shift</button>
       )}
 
       {playing && !zone && (
-        <div className="game-bar" role="status" aria-label="Delivery shift">
-          <div className="game-row">
+        <div className="game-bar" role="group" aria-label="Delivery shift">
+          <div className="game-cells">
             <div className="game-cell"><small>Shift</small><span ref={clock} className="game-clock">35.0</span></div>
             <div className="game-cell"><small>Score</small><span>{g.score}</span></div>
             <div className="game-cell"><small>Streak</small><span className={g.combo > 1 ? 'hot' : ''}>×{Math.max(1, g.combo)}</span></div>
-            <button className="game-quit" onClick={quit} title="Quit the shift (Esc)" aria-label="Quit the shift">✕</button>
           </div>
+          <button className="round game-quit" onClick={quit} title="Quit the shift (Esc)" aria-label="Quit the shift"><Icon name="close" /></button>
           <div className="game-heat" aria-hidden><div ref={heat} /></div>
           <div className={`game-goal ${g.carrying && g.gold ? 'gold' : ''}`}>
             <svg ref={arrow} className="game-arrow" viewBox="0 0 20 20" aria-hidden><path d="M10 1 17.5 18.5 10 14 2.5 18.5Z" /></svg>
-            <span className="game-who">{g.carrying ? `${g.gold ? '★ Golden order: ' : 'Deliver to '}${g.customer}` : 'Pick up a pizza at the diner'}</span>
+            {g.carrying && g.gold && <Icon name="star" />}
+            <span className="game-who" role="status">{g.carrying ? `${g.gold ? 'Golden order: ' : 'Deliver to '}${g.customer}` : 'Pick up a pizza at the diner'}</span>
             <span ref={dist} className="game-dist" />
           </div>
         </div>
@@ -88,16 +88,16 @@ export function GameUi() {
       {playing && !zone && g.flash && <div key={g.flash.at} className={`game-flash ${g.flash.tone}`}>{g.flash.text}</div>}
       {playing && !zone && g.fact && (
         <div className="game-fact" role="status">
-          <small>★ Golden order · file {g.known} of {FACTS.length}</small>
+          <small><Icon name="star" />Golden order, file {g.known} of {FACTS.length}</small>
           <b>{g.fact.title}</b>
           <span>{g.fact.text}</span>
         </div>
       )}
 
       {g.status === 'over' && (
-        <div className="game-over" role="dialog" aria-label="Shift over">
+        <Dialog label="Shift over" className="game-over">
           <h2>Shift over</h2>
-          {g.newBest && g.score > 0 && <p className="game-record">★ New record ★</p>}
+          {g.newBest && g.score > 0 && <p className="game-record"><Icon name="star" />New record</p>}
           <p className="game-score">{g.score}</p>
           <p className="game-rank">{rank(g.score)}</p>
           <dl>
@@ -112,10 +112,10 @@ export function GameUi() {
           )}
           <p className="game-known">Golden files found: {g.known} of {FACTS.length}{g.found.length === 0 ? '. Every third customer carries one.' : ''}</p>
           <div className="game-actions">
-            <button className="btn-go" onClick={start} autoFocus>Play again{!TOUCH && <kbd>Enter</kbd>}</button>
+            <button className="btn-go" onClick={start}>Play again{!TOUCH && <kbd>Enter</kbd>}</button>
             <button className="pill" onClick={quit}>Back to the diner</button>
           </div>
-        </div>
+        </Dialog>
       )}
     </>
   );

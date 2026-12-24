@@ -22,28 +22,24 @@ const remember = () => { try { localStorage.setItem(KEY, '1'); } catch { /* see 
 /** `?tour` sets off by itself, once. */
 let wanted = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('tour');
 
-/** The one-minute tour as it lies over the picture; the camera's side of it is in tour.ts. Newcomers are invited to it, later it waits behind a button. */
+/** The one-minute tour as it lies over the picture; the camera's side of it is in tour.ts. Newcomers are invited to it. */
 export function Tour() {
   const scene = useStore((s) => s.phase === 'scene');
   const on = useStore((s) => s.tour);
   const free = useStore((s) => !s.zone && !s.walk && !s.driving && !s.admin && !s.cardOpen && s.game.status === 'idle');
-  const mobile = useStore((s) => s.mobile);
-  const stop = useStore((s) => s.stop);
   const [invited, setInvited] = useState(asked);
   if (on && !invited) setInvited(true);
   useEffect(() => { if (on) remember(); }, [on]);
   useEffect(() => { if (scene && wanted) { wanted = false; begin(0); } }, [scene]);
 
   if (on) return <Ride />;
-  if (!scene || !free) return null;
-  const go = () => begin();
-  // (a phone has it in its menu: ui/PhoneBar.tsx)
-  if (invited) return mobile ? null : <button className="pill tour-start" onClick={go}>{stop ? tourText.resume : tourText.begin}</button>;
+  // (from then on it is one of the things to do: ui/Doings.tsx)
+  if (!scene || !free || invited) return null;
   return (
     <aside className="tour-invite">
       <h2>{tourText.invite}</h2>
       <p>{tourText.inviteText}</p>
-      <button className="tour-go" onClick={go}><Car />{tourText.begin}</button>
+      <button className="tour-go" onClick={() => begin()}><Car />{tourText.begin}</button>
       <button className="tour-no" aria-label="Not now" onClick={() => { remember(); setInvited(true); }}><Cross /></button>
     </aside>
   );
@@ -92,10 +88,8 @@ function Ride() {
       look.toggle('tall', tall);
       look.toggle('small', tall || h < 520);
       const strip = road.current!.getBoundingClientRect();
-      // (upright, the sound button hangs under the road; a phone has none)
-      const under = Math.max(strip.bottom, document.querySelector('.hud .corner')?.getBoundingClientRect().bottom ?? 0);
       // a text from the console may be longer than there is room for: then it is set in smaller letters
-      const tooLong = (c: HTMLElement) => (tall ? c.offsetTop < under + 8 : c.offsetHeight > strip.top - 16);
+      const tooLong = (c: HTMLElement) => (tall ? c.offsetTop < strip.bottom + 8 : c.offsetHeight > strip.top - 16);
       for (const c of cards) c.style.removeProperty('--fit');
       for (const c of cards.filter(tooLong)) for (let fit = 0.95; fit > 0.5 && tooLong(c); fit -= 0.05) c.style.setProperty('--fit', fit.toFixed(2));
       cards.forEach((c, i) => {
@@ -154,7 +148,7 @@ function Ride() {
       s.end();
       tour.go = tour.draw = () => {};
       // the keyboard goes on from the button that leads back here
-      if (whole.contains(document.activeElement)) requestAnimationFrame(() => document.querySelector<HTMLElement>('.tour-start')?.focus({ preventScroll: true }));
+      if (whole.contains(document.activeElement)) requestAnimationFrame(() => document.querySelector<HTMLElement>('.tour-start, .pb-more')?.focus({ preventScroll: true }));
     };
   }, [calm]);
 

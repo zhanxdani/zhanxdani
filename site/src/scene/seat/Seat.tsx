@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { notOurs } from '../../experience/park';
+import { useScreen } from '../../state/screen';
 import { useStore } from '../../state/store';
 import { DRAG, Hoverable } from '../common';
 import { Touch } from '../hall/Touch';
@@ -145,7 +146,6 @@ const spot = new THREE.Vector3();
  */
 export function Seat() {
   const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
-  const mobile = useStore((s) => s.mobile);
   const place = useStore((s) => (s.seat && s.zone ? PLACES[s.zone] : undefined));
   const focus = useStore((s) => s.focus);
   const thing = place?.things.find((t) => t.id === focus);
@@ -168,7 +168,7 @@ export function Seat() {
     l.on += ((under ? 1 : 0) - l.on) * Math.min(1, dt * 11);
     setTouch(l.box, l.on);
 
-    if (!place) return letGo(dt, camera, mobile ? LENS.phone : LENS.desktop);
+    if (!place) return letGo(dt, camera, useScreen.getState().upright ? LENS.tall : LENS.wide);
     move(dt, camera, size, thing);
     // the name of what is under the pointer hangs over its dot
     const { tag } = head, named = tag && place.things.find((t) => s.hovered === `thing-${t.id}`);

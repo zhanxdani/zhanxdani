@@ -25,7 +25,6 @@ import { Daylight } from './Daylight';
 import { Grounding } from './Grounding';
 import { day } from './daylight';
 import { SUN_AZIMUTH } from './layout';
-import { ZonePanels } from '../ui/panels/ZonePanels';
 
 /** The building brings its own models and loaders. They are fetched at once, not when the scene gets to them. */
 const building = import('./Building').then((m) => ({ default: m.Building }));
@@ -91,7 +90,6 @@ export function Pizzeria() {
       <Mirage />
       <DustDevil />
       <Grounding />
-      <ZonePanels />
     </group>
   );
 }

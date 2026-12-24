@@ -1,37 +1,31 @@
 import type { ZoneId } from '../content';
+import type { View } from './view';
 
 export type CamPreset = {
-  pos: [number, number, number];
-  target: [number, number, number];
-  /** OrbitControls limits once the camera has landed. */
+  /** Where it is seen from in a wide window, where the panel stands beside it, and in an upright one, where the panel lies under it. */
+  wide: View;
+  tall: View;
+  /** How near one may come and how far one may go from there. */
   minDist: number;
   maxDist: number;
   minPolar: number;
   maxPolar: number;
   minAzimuth: number;
   maxAzimuth: number;
-  /** Where the CRT info panel sits in world space. */
-  panel: [number, number, number];
-  panelRot?: [number, number, number];
-  /**
-   * How an upright phone looks at it: there the panel is a sheet over the lower part of the screen, so the
-   * thing itself is aimed at and the whole picture then moved up by this share of its height.
-   */
-  phone?: { pos: [number, number, number]; target: [number, number, number]; lift: number };
 };
 
 const d2r = (d: number) => (d * Math.PI) / 180;
 
+/** The whole diner, from the pylon to the end of the stand. */
 export const HOME: CamPreset = {
-  pos: [0, 6.2, 18.5],
-  target: [0, 2.3, 0],
+  wide: { eye: [0, 6.2, 18.5], look: [0, 2.3, 0], need: [1.1, 0.64], least: 1 },
+  tall: { eye: [0.9, 6.7, 20.9], look: [0.9, 2.3, 0], need: [0.66, 0.5] },
   minDist: 8,
   maxDist: 26,
   minPolar: d2r(35),
   maxPolar: d2r(88),
   minAzimuth: -d2r(80),
   maxAzimuth: d2r(80),
-  panel: [0, 0, 0],
 };
 
 /**
@@ -56,54 +50,40 @@ export const Z = {
 };
 
 /**
- * Where each zone is looked at from: all the pizzas of the stand in sight next to the panel, the oven's window between
- * the two guests at the counter, the pylon out of the way of the TV. The panels hang low enough for their heads to clear
- * the buttons along the top of a window 720 pixels high.
+ * Where each zone is looked at from: all the pizzas of the stand side by side, the oven's window between the two guests at
+ * the counter, the cook with room over his head for what he says, the car from in front of its hood, where the pizza box is.
  */
 export const CAMS: Record<ZoneId, CamPreset> = {
   menu: {
-    pos: [5.6, 2.6, 8.8],
-    target: [6.6, 1.1, 3.2],
+    wide: { eye: [5.2, 2.4, 8.2], look: [5.4, 1.42, 3.5], need: [1.12, 0.8] },
+    tall: { eye: [5.4, 2.7, 10.6], look: [5.4, 1.45, 3.5], need: [0.5, 0.4] },
     minDist: 2.5, maxDist: 7, minPolar: d2r(45), maxPolar: d2r(85), minAzimuth: -d2r(45), maxAzimuth: d2r(45),
-    panel: [7.95, 1.5, 4.8], panelRot: [0, -0.4, 0],
-    phone: { pos: [5.4, 2.7, 10.6], target: [5.4, 1.62, 3.5], lift: 0.3 },
   },
   reactor: {
-    pos: [-1.39, 2.4, 3.9],
-    target: [-2.15, 1.5, -1.8],
-    minDist: 2.5, maxDist: 7, minPolar: d2r(50), maxPolar: d2r(85), minAzimuth: -d2r(35), maxAzimuth: d2r(35),
-    panel: [-0.4, 1.74, -0.6], panelRot: [0, -0.15, 0],
+    wide: { eye: [-1.39, 2.4, 3.9], look: [-2.35, 1.5, -1.8], need: [0.9, 0.8] },
     // from between the two guests
-    phone: { pos: [-1.85, 1.95, 2.4], target: [-2.35, 1.45, -1.4], lift: 0.3 },
+    tall: { eye: [-1.85, 1.95, 2.4], look: [-2.35, 1.45, -1.4], need: [0.5, 0.4] },
+    minDist: 2.5, maxDist: 7, minPolar: d2r(50), maxPolar: d2r(85), minAzimuth: -d2r(35), maxAzimuth: d2r(35),
   },
   chef: {
-    pos: [1.2, 2.3, 4.8],
-    target: [0.6, 1.3, -0.9],
+    wide: { eye: [1.2, 2.3, 4.8], look: [0.4, 1.75, -0.9], need: [0.9, 0.8] },
+    tall: { eye: [1.1, 2.15, 3.9], look: [0.42, 1.95, -0.9], need: [0.55, 0.36] },
     minDist: 2.5, maxDist: 7, minPolar: d2r(50), maxPolar: d2r(85), minAzimuth: -d2r(35), maxAzimuth: d2r(35),
-    panel: [2.25, 1.7, 0.1], panelRot: [0, -0.3, 0],
-    // far enough off for what he says to fit in over his head
-    phone: { pos: [1.5, 2.75, 6.5], target: [0.5, 2.0, -0.9], lift: 0.3 },
   },
   datalab: {
-    pos: [-0.8, 2.3, 2.4],
-    target: [3.3, 1.3, -1.0],
+    wide: { eye: [-0.8, 2.3, 2.4], look: [3.3, 1.2, -1.0], need: [0.9, 0.8] },
+    tall: { eye: [0.4, 2.0, 1.5], look: [3.3, 1.2, -1.2], need: [0.5, 0.4] },
     minDist: 2, maxDist: 6, minPolar: d2r(50), maxPolar: d2r(88), minAzimuth: -d2r(60), maxAzimuth: d2r(20),
-    panel: [2.1, 1.42, -2.1], panelRot: [0, -0.6, 0],
-    phone: { pos: [0.4, 2.0, 1.5], target: [3.3, 1.2, -1.2], lift: 0.3 },
   },
   about: {
-    pos: [-2.55, 1.85, 4.6],
-    target: [-2.55, 1.15, 1.7],
+    wide: { eye: [-2.4, 1.75, 4.7], look: [-3.1, 1.15, 1.7], need: [0.9, 0.8] },
+    tall: { eye: [-2.3, 1.7, 4.7], look: [-3.12, 1.1, 1.7], need: [0.5, 0.4] },
     minDist: 2, maxDist: 6, minPolar: d2r(50), maxPolar: d2r(88), minAzimuth: -d2r(40), maxAzimuth: d2r(40),
-    panel: [-1.35, 1.05, 0.6], panelRot: [0, -0.25, 0],
-    phone: { pos: [-2.3, 1.7, 4.7], target: [-3.12, 1.1, 1.7], lift: 0.28 },
   },
   delivery: {
-    // the car stands nose-out at an angle: the camera faces its hood, where the pizza box is
-    pos: [-3.3, 2.3, 11.25],
-    target: [-6.3, 0.95, 7.5],
+    // the car stands nose-out at an angle
+    wide: { eye: [-3.3, 2.3, 11.25], look: [-6.7, 0.95, 7.3], need: [1, 0.8] },
+    tall: { eye: [-3.3, 2.3, 11.25], look: [-6.45, 1.05, 7.3], need: [0.5, 0.4] },
     minDist: 2.5, maxDist: 8, minPolar: d2r(45), maxPolar: d2r(85), minAzimuth: -d2r(5), maxAzimuth: d2r(85),
-    panel: [-4.5, 1.46, 6.4], panelRot: [0, 0.4, 0],
-    phone: { pos: [-3.3, 2.3, 11.25], target: [-6.45, 1.05, 7.3], lift: 0.29 },
   },
 };

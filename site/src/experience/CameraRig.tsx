@@ -6,13 +6,16 @@ import gsap from 'gsap';
 gsap.ticker.lagSmoothing(0);
 import * as THREE from 'three';
 import { useStore } from '../state/store';
-import { CAMS, HOME, INTRO_POS, type CamPreset } from '../scene/layout';
+import type { ZoneId } from '../content';
+import { HOME, INTRO_POS } from '../scene/layout';
 import { play } from '../audio/sound';
 import { walker } from '../scene/walk/walk';
 import { quit } from '../game/delivery';
 import { leaveCar } from '../scene/drive/drive';
 import { ahead, stepBack } from '../scene/seat/head';
-import { readShift, setShift } from '../scene/shift';
+import { readShift, setShift, type Shift } from '../scene/shift';
+import { useScreen } from '../state/screen';
+import { aim } from './aim';
 import { usePark } from './park';
 
 /**
@@ -23,57 +26,42 @@ import { usePark } from './park';
  */
 export function CameraRig() {
   const controls = useRef<OrbitControlsImpl>(null);
-  const camera = useThree((s) => s.camera);
-  const size = useThree((s) => s.size);
-  const mobile = useStore((s) => s.mobile);
+  const camera = useThree((s) => s.camera) as THREE.PerspectiveCamera;
+  const get = useThree((s) => s.get);
   const reduced = useStore((s) => s.reducedMotion);
   const tween = useRef<gsap.core.Timeline | null>(null);
+  /** When the flight that is on lands, and what happens then. */
+  const flight = useRef<{ lands: number; onDone?: () => void }>({ lands: 0 });
+  /** How far the picture is moved out of the way of what lies over it. */
+  const shift = useRef<Shift>({ x: 0, y: 0 });
+  /** Whether the visitor has turned the view by hand since the camera landed. */
+  const turned = useRef(false);
+  const move = () => setShift(camera, get().size, shift.current);
 
-  const applyLimits = (p: CamPreset) => {
-    const c = controls.current;
-    if (!c) return;
-    c.minDistance = p.minDist * (mobile ? 1.1 : 1);
-    c.maxDistance = p.maxDist * (mobile ? 1.6 : 1);
-    c.minPolarAngle = p.minPolar;
-    c.maxPolarAngle = p.maxPolar;
-    c.minAzimuthAngle = p.minAzimuth;
-    c.maxAzimuthAngle = p.maxAzimuth;
-  };
-
-  /** The picture moved up over a phone's sheet; whoever had the camera before may have left it moved aside too. */
-  const shift = useRef({ x: 0, y: 0 });
-  const move = () => setShift(camera as THREE.PerspectiveCamera, size, shift.current);
-
-  /** Portrait phones see the same framing from further back. */
-  const fit = (p: CamPreset): [number, number, number] => {
-    if (!mobile) return p.pos;
-    if (p.phone) return p.phone.pos;
-    const t = new THREE.Vector3(...p.target), v = new THREE.Vector3(...p.pos).sub(t).multiplyScalar(p === HOME ? 1.13 : 1.25).add(t);
-    return [v.x, v.y, v.z];
-  };
-  /** On a phone the info sheet covers the lower half, so aim lower to lift the object into the top half. */
-  const fitTarget = (p: CamPreset): [number, number, number] => (mobile && p.phone ? p.phone.target : mobile && p !== HOME ? [p.target[0], p.target[1] - 1.1, p.target[2]] : p.target);
-
-  const flyTo = (p: CamPreset, dur: number, onDone?: () => void) => {
+  const flyTo = (zone: ZoneId | null, dur: number, onDone?: () => void) => {
     const c = controls.current;
     if (!c) return;
     tween.current?.kill();
-    c.enabled = false;
+    c.enabled = turned.current = false;
     // free the limits while in flight so the tween is never clamped
     c.minDistance = 0; c.maxDistance = Infinity; c.minPolarAngle = 0; c.maxPolarAngle = Math.PI; c.minAzimuthAngle = -Infinity; c.maxAzimuthAngle = Infinity;
-    const pos = fit(p);
-    const d = reduced ? Math.min(dur, 0.7) : dur;
-    const ease = reduced ? 'none' : 'power2.inOut';
-    const tl = gsap.timeline({
-      onUpdate: () => c.update(),
-      onComplete: () => { c.enabled = true; applyLimits(p); onDone?.(); },
-    });
-    tl.to(camera.position, { x: pos[0], y: pos[1], z: pos[2], duration: d, ease }, 0);
-    const tg = fitTarget(p);
-    tl.to(c.target, { x: tg[0], y: tg[1], z: tg[2], duration: d, ease }, 0);
-    const up = mobile && p.phone ? p.phone.lift : 0;
-    if (up !== shift.current.y || shift.current.x) tl.to(shift.current, { x: 0, y: up, duration: d, ease, onUpdate: move }, 0);
-    tween.current = tl;
+    const { preset, eye, look, far, shift: aside } = aim(zone);
+    const duration = reduced ? Math.min(dur, 0.7) : dur, ease = reduced ? 'none' : 'power2.inOut';
+    flight.current = { lands: performance.now() + duration * 1000, onDone };
+    tween.current = gsap.timeline({
+      onUpdate: () => { move(); c.update(); },
+      onComplete: () => {
+        c.enabled = true;
+        c.minDistance = Math.min(preset.minDist, far); c.maxDistance = Math.max(preset.maxDist, far * 1.1);
+        c.minPolarAngle = preset.minPolar; c.maxPolarAngle = preset.maxPolar; c.minAzimuthAngle = preset.minAzimuth; c.maxAzimuthAngle = preset.maxAzimuth;
+        const { onDone } = flight.current;
+        flight.current.onDone = undefined;
+        onDone?.();
+      },
+    })
+      .to(camera.position, { x: eye.x, y: eye.y, z: eye.z, duration, ease }, 0)
+      .to(c.target, { x: look.x, y: look.y, z: look.z, duration, ease }, 0)
+      .to(shift.current, { x: aside.x, y: aside.y, duration, ease }, 0);
   };
 
   // intro flight
@@ -82,7 +70,7 @@ export function CameraRig() {
     if (phase !== 'entering') return;
     camera.position.set(...INTRO_POS);
     controls.current?.target.set(0, 2, 0);
-    flyTo(HOME, 3.4, () => useStore.getState().set({ phase: 'scene' }));
+    flyTo(null, 3.4, () => useStore.getState().set({ phase: 'scene' }));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase]);
 
@@ -123,12 +111,28 @@ export function CameraRig() {
     }
     // coming back from the follow camera: start the flight from where it was looking
     if (following.current) { c.target.copy(walker.look); following.current = false; }
-    const p = zone ? CAMS[zone] : HOME;
-    flyTo(p, 1.5, () => {
+    flyTo(zone, 1.5, () => {
       if (zone) useStore.getState().set({ glitchAt: performance.now() });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [zone, walk, seat, tour]);
+
+  // The window has got another shape: what there is to see finds its place in it again. Whoever has turned the view by hand
+  // keeps it as it is, only moved out of the way; but not on a phone that was turned, where that would show the wrong thing.
+  const { w, h, upright } = useScreen();
+  const last = useRef({ w, h, upright });
+  useEffect(() => {
+    const before = last.current, c = controls.current, s = useStore.getState();
+    last.current = { w, h, upright };
+    if (!c || (before.w === w && before.h === h) || s.seat || s.tour || (s.walk && !s.zone) || (s.phase !== 'entering' && s.phase !== 'scene')) return;
+    if (turned.current && before.upright === upright) {
+      gsap.to(shift.current, { ...aim(s.zone).shift, duration: 0.4, onUpdate: move });
+      return;
+    }
+    const { lands, onDone } = flight.current;
+    flyTo(s.zone, Math.max(0.6, (lands - performance.now()) / 1000), onDone);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [w, h, upright]);
 
   // Escape = back: the loyalty card first, then from a thing to the room and up from the chair, out of a zone, a delivery shift, the car, and walk mode
   useEffect(() => {
@@ -157,6 +161,7 @@ export function CameraRig() {
       dampingFactor={0.08}
       rotateSpeed={0.6}
       zoomSpeed={0.7}
+      onStart={() => { turned.current = true; }}
       target={[0, 1.6, 0]}
       minDistance={HOME.minDist}
       maxDistance={HOME.maxDist}

@@ -1,0 +1,88 @@
+/* The screen that tells about an open zone. Where it lies is up to ../dock.ts. */
+.sheet { --from: 0 36px; position: fixed; display: flex; align-items: flex-start; animation: sheet-in 0.32s cubic-bezier(0.2, 0.9, 0.3, 1); }
+.sheet.beside { --from: 36px 0; }
+.foot > .sheet { pointer-events: none; }
+@keyframes sheet-in { from { opacity: 0; translate: var(--from); } }
+
+.crt { --ph: var(--amber); --tube: #150d06; position: relative; display: flex; flex-direction: column; width: 100%; max-height: 100%; overflow: hidden; border: 3px solid #4a3423; border-radius: 18px; background: radial-gradient(ellipse at 50% 30%, #23150a 0%, var(--tube) 75%); box-shadow: 0 0 0 6px #24170f, 0 0 0 7px #6b4c2c, 0 18px 40px rgba(0,0,0,0.55), inset 0 0 50px rgba(0,0,0,0.85); color: var(--ph); font-size: 20px; line-height: 1.24; text-shadow: 0 0 4px color-mix(in srgb, var(--ph) 45%, transparent); pointer-events: auto; }
+/* the one cold screen in the building: the reactor's own instrument panel */
+.crt-green { --ph: var(--green); --tube: #061009; border-color: #2b3236; background: var(--tube); box-shadow: 0 0 0 6px #171b1f, 0 0 0 7px #3a4248, 0 18px 40px rgba(0,0,0,0.6), inset 0 0 50px rgba(0,0,0,0.9); }
+/* (a phone's panel is as high as there is room for: then the way back stays where it is, whatever there is to read) */
+.hud.phone .crt { height: 100%; font-size: 19px; }
+.crt-head { flex: none; display: flex; align-items: center; gap: 11px; padding: 7px 8px 7px 17px; border-bottom: 1px dashed color-mix(in srgb, var(--ph) 40%, transparent); font-size: 22px; }
+.crt-dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ph); box-shadow: 0 0 8px var(--ph); animation: blink 2s steps(2) infinite; }
+.crt-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.crt-back { z-index: 1; display: flex; align-items: center; gap: 5px; height: 36px; padding: 0 15px 0 8px; border: 1px solid color-mix(in srgb, var(--ph) 70%, transparent); border-radius: 10px; background: none; color: var(--ph); font-size: 20px; cursor: pointer; }
+.crt-back .ic { width: 20px; height: 20px; }
+.crt-back:hover { background: var(--ph); color: var(--tube); text-shadow: none; }
+.crt-body { flex: 0 1 auto; min-height: 0; overflow: hidden auto; overscroll-behavior: contain; padding: 13px 18px 18px; scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ph) 50%, transparent) transparent; }
+.crt-body h2 { margin: 0 0 7px; font-size: 26px; font-weight: 400; line-height: 1.1; text-wrap: balance; }
+.crt-body p { margin: 8px 0; text-wrap: pretty; }
+.crt-body b { color: var(--cream); font-weight: 400; }
+.crt-body a { color: var(--cream); }
+.crt .dim { color: var(--dim); }
+.crt-scan { pointer-events: none; position: absolute; inset: 0; background: repeating-linear-gradient(0deg, rgba(0,0,0,0.2) 0 2px, rgba(0,0,0,0) 2px 4px); mix-blend-mode: multiply; }
+.crt-scan::after { content: ''; position: absolute; inset: 0; background: linear-gradient(rgba(255,255,255,0) 0%, rgba(255,255,255,0.03) 50%, rgba(255,255,255,0) 100%); animation: roll 6s linear infinite; }
+@keyframes roll { from { transform: translateY(-100%); } to { transform: translateY(100%); } }
+
+.tags span { display: inline-block; margin: 2px 5px 2px 0; padding: 0 8px 1px; border: 1px solid color-mix(in srgb, var(--ph) 70%, transparent); border-radius: 5px; font-size: 18px; }
+.row { display: flex; gap: 9px; flex-wrap: wrap; }
+.btn { display: inline-flex; align-items: center; min-height: 38px; padding: 0 16px; border: 1px solid var(--ph); border-radius: 9px; background: var(--ph); color: var(--tube); font: inherit; font-size: 20px; line-height: 1.1; text-decoration: none; text-shadow: none; cursor: pointer; }
+.crt-body a.btn { color: var(--tube); }
+.btn.ghost, .crt-body a.btn.ghost { background: none; color: var(--ph); }
+.btn:hover { filter: brightness(1.15); }
+
+/* menu: a wall of small backlit posters, one per product */
+.menu-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; margin: 8px 0; padding: 0; list-style: none; }
+.pcard { position: relative; display: block; width: 100%; padding: 0; overflow: hidden; border: 1px solid color-mix(in srgb, var(--ph) 45%, transparent); border-radius: 9px; background: #0d0804; color: var(--ph); font-family: inherit; text-align: left; cursor: pointer; transition: border-color 0.15s, box-shadow 0.15s, transform 0.15s; }
+.pcard img { display: block; width: 100%; height: auto; aspect-ratio: 3 / 2; object-fit: cover; }
+.pcard-cap { display: block; padding: 6px 9px 8px; }
+.pcard-name { display: block; font: 400 17px/1.15 'Righteous', sans-serif; color: var(--cream); text-shadow: none; }
+.pcard-kind { display: block; margin-top: 2px; font-size: 17px; line-height: 1.1; }
+.pcard-seen { position: absolute; top: 7px; right: 7px; padding: 0 8px 1px; border-radius: 4px; background: var(--ph); color: var(--tube); font-size: 17px; line-height: 1.2; text-shadow: none; }
+button.pcard:hover, .pcard:focus-visible { border-color: var(--lamp-hot); box-shadow: 0 0 16px rgba(255,177,74,0.4); transform: translateY(-1px); }
+.menu-grid li.wide { grid-column: 1 / -1; }
+.wide .pcard img { aspect-ratio: 16 / 6; }
+.pcard.locked { display: flex; align-items: center; gap: 13px; padding: 9px 12px; border-color: color-mix(in srgb, var(--hazard) 50%, transparent); color: var(--hazard); cursor: default; }
+.pcard-stripes { flex: none; width: 54px; height: 34px; border-radius: 4px; background: repeating-linear-gradient(135deg, var(--hazard) 0 8px, #151515 8px 16px); }
+.pcard.locked .pcard-name { color: var(--hazard); }
+.pdetail-art { display: block; width: 100%; height: auto; margin: 0 0 11px; border: 1px solid color-mix(in srgb, var(--ph) 45%, transparent); border-radius: 9px; aspect-ratio: 16 / 9; object-fit: cover; }
+
+.rods, .steps { margin: 6px 0; padding: 0; list-style: none; }
+.rods li, .steps li { display: flex; align-items: baseline; gap: 11px; margin: 6px 0; opacity: 0; animation: drop 0.4s ease forwards; }
+.rods li b { flex: none; width: 136px; }
+.steps { counter-reset: s; }
+.steps li::before { counter-increment: s; content: counter(s); flex: none; display: inline-grid; place-items: center; width: 23px; height: 23px; border: 1px solid var(--ph); border-radius: 50%; font-size: 17px; }
+@keyframes drop { from { transform: translateY(-10px); opacity: 0; } to { transform: none; opacity: 1; } }
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 9px; margin: 10px 0; }
+.stat { padding: 7px 10px 8px; border: 1px solid color-mix(in srgb, var(--ph) 40%, transparent); border-radius: 9px; }
+.stat b { display: block; font-size: 32px; line-height: 1; }
+.stat span { display: block; margin-top: 4px; font-size: 17px; line-height: 1.08; }
+
+/* a way that has been gone: one stop under the other, along a line */
+.path { margin: 9px 0 12px; padding: 0; list-style: none; }
+.path li { position: relative; padding-left: 25px; }
+.path li::before { content: ''; position: absolute; left: 3px; top: 0.36em; width: 7px; height: 7px; border: 2px solid var(--ph); border-radius: 50%; }
+.path li:last-child::before { background: var(--ph); }
+.path li:not(:last-child)::after { content: ''; position: absolute; left: 7.5px; top: calc(0.36em + 12px); bottom: calc(-0.36em + 1px); width: 2px; background: color-mix(in srgb, var(--ph) 45%, transparent); }
+
+.links { display: flex; flex-wrap: wrap; gap: 0 22px; margin: 6px 0 0; padding: 0; list-style: none; }
+.links a { display: block; padding: 8px 0; }
+details { border-top: 1px dashed color-mix(in srgb, var(--ph) 40%, transparent); }
+details + details { border-bottom: 1px dashed color-mix(in srgb, var(--ph) 40%, transparent); }
+summary { padding: 8px 0; color: var(--cream); cursor: pointer; }
+summary:hover { color: var(--lamp-hot); }
+
+/* an idle shell prompt at the foot of the Data Lab terminal: the way into the operator console */
+.op-prompt { display: block; margin-top: 6px; padding: 10px 0; border: 0; background: none; color: var(--ph); font: inherit; font-size: 18px; text-shadow: none; opacity: 0.5; cursor: text; }
+.op-prompt:hover, .op-prompt:focus-visible { opacity: 0.95; }
+
+@media (pointer: coarse) {
+  .crt-back, .btn { height: auto; min-height: 44px; }
+  .links a, summary { padding-block: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sheet, .crt-dot, .crt-scan::after { animation: none; }
+  .rods li, .steps li { animation-duration: 0.01s; animation-delay: 0s !important; }
+  .pcard { transition: none; }
+}

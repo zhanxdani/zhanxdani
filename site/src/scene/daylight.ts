@@ -13,11 +13,11 @@ import { SUN } from './layout';
 export type DayPhase = 'golden' | 'dusk' | 'night' | 'dawn';
 
 /** The four views the HUD offers, and where on the cycle each one sits. */
-export const PHASES: { id: DayPhase; label: string; icon: string; at: number }[] = [
-  { id: 'golden', label: 'Golden hour', icon: '🌇', at: 0.03 },
-  { id: 'dusk', label: 'Dusk', icon: '🌆', at: 0.27 },
-  { id: 'night', label: 'Night', icon: '🌙', at: 0.5 },
-  { id: 'dawn', label: 'Dawn', icon: '🌅', at: 0.755 },
+export const PHASES: { id: DayPhase; label: string; at: number }[] = [
+  { id: 'golden', label: 'Golden hour', at: 0.03 },
+  { id: 'dusk', label: 'Dusk', at: 0.27 },
+  { id: 'night', label: 'Night', at: 0.5 },
+  { id: 'dawn', label: 'Dawn', at: 0.755 },
 ];
 const at = (p: DayPhase) => PHASES.find((x) => x.id === p)!.at;
 

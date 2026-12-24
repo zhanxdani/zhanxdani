@@ -387,7 +387,7 @@ export const sceneText = pick('sceneText', {
   loading: 'Warming up the reactor…',
   lever: 'PULL DOWN TO START',
   stable: 'Reactor stable. Pizza saved.',
-  bugFixed: 'Bug fixed ✅',
+  bugFixed: 'Bug fixed.',
 });
 
 /** What is said on the table at /, and the walk over it that a visitor can follow. */

@@ -217,6 +217,7 @@ src/
                            mouth), glass.ts, load.ts, baked.json (written by the bake)
                            worlds.ts (the little world inside each pizza, and how it comes up), acts.ts (what moves in each, step by
                            step), worlds.json (written by their bake)
+    layout.ts, view.ts     where the diner and each zone are seen from, and how far back that has to be for a window of any shape
     shift.ts               moves the middle of the picture aside, where a card needs the room
     seat/                  first person: head.ts (where the eyes are, and how they get to a thing), Seat.tsx (turning the head by hand,
                            what can be pressed), places.ts (where one can take a seat or step up), desk.ts (the things on the lab's
@@ -236,16 +237,19 @@ src/
   ui/
     Loader.tsx             the breaker panel: a gauge, a counter with tenths and a lever that is pulled down (unlocks audio)
     Counter.tsx, loader.css  the counter's drums, and the panel's look
-    Hud.tsx                name card, nav, back, mute, toast, landing glitch, phone sheet
-    PhoneBar.tsx           a phone's top bar: name chip, clock, sound, and a menu for walking, the game, the card and the CV
+    Hud.tsx, hud.css       what lies over the picture: name card, ways to the plain résumé, hint, zones, and the plate at the lower right
+    Doings.tsx             all there is to do besides looking: tour, walk, game, card. On the plate, and in a phone's menu
+    PhoneBar.tsx, phone.css  a phone's top bar: name chip, clock, sound, menu; and all that is laid out differently on a phone
+    dock.ts                where the panel of a zone lies, and what is left of the picture beside it: the camera asks here too
+    Icon.tsx               the signs on the buttons, drawn; Dialog.tsx a window that keeps the keyboard inside
     proto.ts, ProtoSwitch.tsx  render presets on trial, behind `?proto` (see Performance)
-    WalkUi.tsx             walk mode's keys, toggle, "open" and "drive" prompts and the thumb stick for touch screens
+    WalkUi.tsx, play.css   walk mode's keys, "open" and "drive" prompts and the thumb stick for touch screens
     SeatUi.tsx             first person's card, the names of things, and the keyboard's way to all of them
     DriveUi.tsx            the speedometer, "Get out" and the horn button
     LoyaltyUi.tsx          the punch card: stamps, the secret menu with hints, the coupon, the gold-paint switch
     GameUi.tsx             the game's HUD: shift clock, score, streak, warmth bar, arrow to the next stop, golden file card, summary
     TimeUi.tsx             the clock: four hours to pick from and a switch that lets the day run (phones have it in their bar)
-    panels/                CRT info panels per zone (drei <Html> in the scene on desktop)
+    panels/                the panel of an open zone: ZoneSheet.tsx, its frame Crt.tsx, and what it says, ZoneContent.tsx
   cv/CvPage.tsx            the plain CV route
   Home.tsx                 the front door: the table in front, the diner warmed up behind it
   Diner.tsx                what Home loads lazily: the 3D route, plus entering and leaving it
@@ -285,7 +289,7 @@ GSAP (camera flights) · Web Audio (sound) · lil-gui (`#debug`) · zustand · r
 - **The one-minute tour**: "Take the tour", or simply scroll on once you have landed. The visitor scrolls and the camera walks
   through the diner in nine stops, from the sign to the car, with a paper about the résumé at each; the sun goes down on the way.
   One turn of the wheel, one flick of the finger or one press of an arrow key leads one stop on. The red car on the road at the
-  foot of the screen shows how far it is, and can be driven by hand; the ▶ button lets the tour go by itself, in sixty seconds.
+  foot of the screen shows how far it is, and can be driven by hand; the button beside it lets the tour go by itself, in sixty seconds.
   The camera moves like one on a trolley: it gets going, keeps to its speed and comes to rest, faster on a long way than on a
   short one, but never so fast that it makes one dizzy (`HASTE`, `SPIN`, `RAMP`, `BRAKE` in `tour.ts`).
   A paper whose text in `content.ts` is too long for the screen is set in smaller letters.
@@ -318,7 +322,7 @@ GSAP (camera flights) · Web Audio (sound) · lil-gui (`#debug`) · zustand · r
   out. The car is quick on the asphalt and slower on sand, and it stops at the diner, cacti, buttes
   and telephone poles. Leave it anywhere: opening the Delivery zone or leaving walk mode has the
   valet park it back at the diner. On touch screens the thumb stick steers and a horn button appears.
-- `L` or the "Card" pill: the **loyalty card**. Ten stamps: one per zone opened, one each for a walk,
+- `L` or "Loyalty card": the **loyalty card**. Ten stamps: one per zone opened, one each for a walk,
   a drive, a first delivery and a golden order. A full card turns into a coupon for one free
   conversation, with the contact links. Under it is the secret menu: seven hidden things, each with
   a hint. They are: pet the cat by the diner (it then follows you, and rides in the car); find the
@@ -327,13 +331,13 @@ GSAP (camera flights) · Web Audio (sound) · lil-gui (`#debug`) · zustand · r
   gold paint for the car. The card is kept in the browser's `localStorage`.
 - `M` toggles sound: the record on the jukebox, and a short sound for whatever is pressed. Nothing else makes a noise.
   Sound mutes itself when the tab is hidden.
-- `T` or the clock under "Skip to plain CV": golden hour, dusk, night, dawn. Picking an hour holds
-  it; the ▶ button lets the day run again. On phones the clock is a round button that steps to the next hour.
+- `T` or the clock at the lower right: golden hour, dusk, night, dawn. Picking an hour holds
+  it; the button beside them lets the day run again. On phones the clock is a round button that steps to the next hour.
   `?time=night` (or `dusk`, `dawn`, `golden`) opens the scene at that hour and keeps it there.
 - Click the jukebox by the back wall, or press `J`: the next of four records.
 - Konami code (↑↑↓↓←→←→BA): reactor overload, pizza rain, then "Reactor stable. Pizza saved."
 - Type `pineapple`: a pineapple pizza appears and the robot comments.
-- Click the flaky letter on the marquee five times: it burns out, gets fixed, "Bug fixed ✅".
+- Click the flaky letter on the marquee five times: it burns out, gets fixed, "Bug fixed.".
 - Click the holographic pizza: it falls apart and pulls itself together.
 - The "Classified" pizza unlocks after all other pizzas have been viewed.
 - `#debug` in the URL opens a lil-gui panel (post-processing, exposure, a time-of-day slider, and what a frame costs: draw calls, triangles, textures, pixel ratio).
@@ -349,10 +353,13 @@ GSAP (camera flights) · Web Audio (sound) · lil-gui (`#debug`) · zustand · r
   camera cuts from stop to stop. All of its text is in the page from the start.
 - In first person `Tab` goes from thing to thing: the head turns to each, and `Enter` presses it. The computer's screen is in the page as text too.
 - Lamp flicker, the marquee chase, the critical lamp and the overload flash all stay at or below 3 Hz.
-- Phones (a narrow or upright screen): the camera pulls back far enough to hold the whole sign, zone info opens as a bottom sheet, touch orbit works.
+- Phones (a window that is narrow, upright, or as low as a phone on its side): the camera pulls back far enough to hold the whole sign, touch orbit works.
+  The panel of a zone lies across the lower half, or stands at the right when the phone is turned on its side.
   The name card and the buttons fold into a bar: a small name chip, round buttons for the hour and the sound, and
-  a `⋯` menu with "Walk around", "Play delivery", the loyalty card and the links to the CV. The zones are one row
+  a menu with the tour, "Walk around", "Play delivery", the loyalty card and the links to the CV. The zones are one row
   of short names along the bottom. While walking, the chip becomes a red "Stop walking" button.
+- Whatever a finger has to meet is at least 44 px high. Text that types itself out is there from the start for a screen reader,
+  and takes its room from the start, so that no button runs away.
 
 ## Performance notes
 
@@ -522,8 +529,11 @@ and lit parts are numbered too (`SLOT` in both `light.ts` files), so a component
 sets strengths. Guests, the courier and the cat are not baked; they get the light of the same lamps
 from `hall/live.ts`.
 
-**On a phone** the panel covers the lower part of the screen, so every zone has a camera
-of its own there (`phone` in `scene/layout.ts`): closer, and with the picture moved up over the sheet.
+**Where things are seen from** depends on the window. The panel of a zone stands beside the picture, or lies at its foot
+where the window is upright (`ui/dock.ts`). Every zone has a view for each (`wide` and `tall` in `scene/layout.ts`), which says
+how much of the picture must be free for all that matters to be in it; the camera moves it into the free part and steps back
+if that is small (`scene/view.ts`). All of it follows the window as it is now (`state/screen.ts`): a phone can be turned at any time.
+Only how much is drawn is decided once, when the page opens (`store.mobile`).
 
 **What it costs**, against the first diner, in December 2026:
 

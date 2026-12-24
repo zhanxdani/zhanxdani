@@ -3,8 +3,8 @@ import { products } from '../content';
 import { saving } from '../lib/capability';
 import { day, useDay } from '../scene/daylight';
 import { counter, flagship, holding, story } from '../scene/seat/counter';
-import { LENS } from '../scene/seat/head';
 import { readShift, setShift, type Shift } from '../scene/shift';
+import { fit, type Room } from '../scene/view';
 import { useStore } from '../state/store';
 import { STOPS } from './stops';
 
@@ -15,7 +15,7 @@ import { STOPS } from './stops';
  * 2.5 is halfway between the third stop and the fourth. Like the courier and the head it lives outside React, since it
  * changes on every frame.
  */
-const { clamp, degToRad: rad, lerp, smootherstep } = THREE.MathUtils, LAST = STOPS.length - 1;
+const { clamp, lerp, smootherstep } = THREE.MathUtils, LAST = STOPS.length - 1;
 
 /** Seconds from the first card to the last when it goes by itself. */
 export const MINUTE = 60;
@@ -25,9 +25,6 @@ export const MINUTE = 60;
  * which makes people dizzy. `RAMP` seconds go by until it is at full speed, and about `BRAKE` until it stands.
  */
 const HASTE = 0.42, SPIN = 2, RAMP = 0.5, BRAKE = 0.45;
-
-/** The part of the picture that a card and the road leave free: its edges, as shares of the width and the height. */
-export type Room = { left: number; right: number; top: number; bottom: number };
 
 export const tour = {
   stops: STOPS,
@@ -69,20 +66,14 @@ const effort = (metres: number, turn: number) => Math.max(HASTE * Math.sqrt(metr
 let ways: THREE.Curve<THREE.Vector3>[] = [], legs = STOPS.slice(1).map(() => 1), shape = '';
 
 /** Works out where each stop is seen from in this window. */
-function lay(aspect: number, tall: boolean, fov: number) {
-  // a window that was turned since the page was loaded keeps the lens it had: with one that sees wider than was reckoned with it has to come nearer
-  const lens = Math.tan(rad(tall ? LENS.phone : LENS.desktop) / 2) / Math.tan(rad(fov) / 2);
+function lay(aspect: number, tall: boolean) {
   STOPS.forEach((s, i) => {
-    const { eye, look, need } = tall ? s.tall : s.wide, { left, right, top, bottom } = tour.room[i], p = poses[i];
-    const back = lens * clamp(Math.max(need[0] / ((right - left) * aspect), need[1] / (bottom - top)), 0.9, 1.6);
-    dir.set(...look);
-    p.eye.set(...eye).sub(dir).multiplyScalar(back);
-    p.far = p.eye.length();
-    p.yaw = Math.atan2(p.eye.x, p.eye.z);
-    p.pitch = -Math.asin(p.eye.y / p.far);
-    p.eye.add(dir);
-    p.shift.x = 0.5 - (left + right) / 2;
-    p.shift.y = 0.5 - (top + bottom) / 2;
+    const view = tall ? s.tall : s.wide, p = poses[i];
+    fit(view, tour.room[i], aspect, p.eye, p.shift);
+    p.far = p.eye.distanceTo(dir.set(...view.look));
+    dir.subVectors(p.eye, dir);
+    p.yaw = Math.atan2(dir.x, dir.z);
+    p.pitch = -Math.asin(dir.y / p.far);
   });
   ways = STOPS.slice(1).map((s, i) => new THREE.CatmullRomCurve3([poses[i].eye, ...((tall ? s.tall : s.wide).via ?? []).map((v) => new THREE.Vector3(...v)), poses[i + 1].eye], false, 'centripetal'));
   legs = ways.map((way, i) => effort(way.getLength(), poses[i].yaw - shorter(poses[i].yaw, poses[i + 1].yaw)));
@@ -194,7 +185,7 @@ function serve(dt: number, calm: boolean) {
 /** Moves the tour on by a frame, and the camera with it. */
 export function tick(dt: number, camera: THREE.PerspectiveCamera, size: { width: number; height: number }) {
   const s = useStore.getState(), calm = s.reducedMotion, now = `${size.width} ${size.height}`;
-  if (tour.fresh || now !== shape) { lay(size.width / size.height, upright(size.width, size.height), camera.fov); tour.fresh = false; shape = now; }
+  if (tour.fresh || now !== shape) { lay(size.width / size.height, upright(size.width, size.height)); tour.fresh = false; shape = now; }
   if (!taken) {
     // it begins wherever the camera is
     camera.getWorldDirection(dir);

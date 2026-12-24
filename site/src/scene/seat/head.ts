@@ -60,8 +60,8 @@ export type Place = {
 
 const { clamp, degToRad: rad, radToDeg: deg, lerp, smootherstep } = THREE.MathUtils;
 
-/** What everything that is not first person is seen through. */
-export const LENS = { desktop: 45, phone: 58, near: 0.3 };
+/** What everything that is not first person is seen through: in a wide window, and in an upright one. */
+export const LENS = { wide: 45, tall: 58, near: 0.3 };
 /** First person comes much closer to things. */
 const NEAR = 0.08;
 /** How far up and down the head goes. All the way round it turns freely. */
@@ -75,7 +75,7 @@ const pose = () => ({
   yaw: 0,
   pitch: 0,
   /** Degrees from the bottom of the picture to its top. */
-  fov: LENS.desktop,
+  fov: LENS.wide,
   /** How far the picture is moved up, out of the way of the card at its foot: a share of its height. And how far to the side, as whoever had the camera before may have left it. */
   lift: 0,
   slide: 0,

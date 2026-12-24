@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { useScreen } from '../state/screen';
 import { useStore } from '../state/store';
 import { zones, type ZoneId } from '../content';
 import { play } from '../audio/sound';
@@ -7,6 +8,7 @@ import { enterCar, honk, leaveCar } from '../scene/drive/drive';
 import { petCat } from '../easter/Cat';
 import { PLACES } from '../scene/seat/places';
 import { DriveUi } from './DriveUi';
+import { Icon } from './Icon';
 import { pressing } from '../lib/typing';
 import { notOurs } from '../experience/park';
 import { TOUCH } from '../lib/capability';
@@ -48,8 +50,8 @@ function Stick() {
 }
 
 /**
- * Walk mode's controls: the keys, the toggle in the corner, the "open" prompt when the courier
- * is standing at a zone, and a thumb stick on touch screens. The moving itself is in scene/walk.
+ * Walk mode's controls: the keys, the "open" prompt when the courier is standing at a zone, and a
+ * thumb stick on touch screens. The moving itself is in scene/walk, the way in and out in ./Doings.
  */
 export function WalkUi() {
   const phase = useStore((s) => s.phase);
@@ -57,7 +59,7 @@ export function WalkUi() {
   const walk = useStore((s) => s.walk);
   const near = useStore((s) => s.near);
   const admin = useStore((s) => s.admin);
-  const mobile = useStore((s) => s.mobile);
+  const stick = useScreen((s) => s.phone) || TOUCH;
   const idle = useStore((s) => s.game.status === 'idle');
   const driving = useStore((s) => s.driving);
   const nearCar = useStore((s) => s.nearCar);
@@ -102,12 +104,6 @@ export function WalkUi() {
   const offer = near && (PLACES[near]?.invite ?? `Open ${zones.find((z) => z.id === near)!.label}`);
   return (
     <>
-      {/* on a phone the way in is in the bar's menu, and the way out is the bar's red button */}
-      {!mobile && (
-        <button className={`pill walk-toggle ${walk ? 'on' : ''}`} onClick={() => useStore.getState().set({ walk: !walk })} aria-pressed={walk} title="Walk around (G)">
-          {walk ? '✕ Stop walking' : '🚶 Walk around'}
-        </button>
-      )}
       {zoneOffer && (
         <button className="walk-open" onClick={() => enter(near)}>
           {!TOUCH && <kbd>E</kbd>} {offer}
@@ -124,11 +120,11 @@ export function WalkUi() {
         </button>
       )}
       <DriveUi />
-      {walk && !zone && driving && (TOUCH || mobile) && <Stick />}
-      {roaming && (TOUCH || mobile) && (
+      {walk && !zone && driving && stick && <Stick />}
+      {roaming && stick && (
         <>
           <Stick />
-          <button className="walk-jump" onPointerDown={() => { input.jump = true; }} aria-label="Jump">⤒</button>
+          <button className="walk-jump" onPointerDown={() => { input.jump = true; }} aria-label="Jump"><Icon name="jump" /></button>
         </>
       )}
     </>

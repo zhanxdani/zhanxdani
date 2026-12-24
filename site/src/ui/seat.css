@@ -1,9 +1,6 @@
 /* First person: scene/seat and SeatUi.tsx. */
 
-/* the picture belongs to the eyes: only the way back, the sound and the hint stay */
-.hud.seated .card, .hud.seated .nav, .hud.seated .time, .hud.seated .walk-toggle, .hud.seated .game-start, .hud.seated .card-toggle { display: none; }
-
-.seat-card { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(600px, calc(100vw - 32px)); max-height: 48vh; overflow: auto; padding: 14px 20px 16px; background: rgba(26,16,11,0.9); border: 1px solid rgba(184,137,63,0.6); border-radius: 14px; box-shadow: 0 14px 40px rgba(0,0,0,0.5); backdrop-filter: blur(6px); animation: seat-in 0.35s ease-out; }
+.seat-card { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); width: min(600px, calc(100vw - 32px)); max-height: 48vh; overflow: auto; padding: 14px 20px 16px; background: rgba(26,16,11,0.92); border: 1px solid rgba(184,137,63,0.6); border-radius: 14px; box-shadow: 0 14px 40px rgba(0,0,0,0.5); animation: seat-in 0.35s ease-out; }
 .seat-card h2 { margin: 0; font: 400 23px/1.2 'Righteous', sans-serif; color: var(--cream); }
 .seat-card h2 small { margin-left: 12px; font: 400 19px/1.2 'VT323', monospace; color: var(--dim); }
 .seat-card p { margin: 6px 0 0; font-size: 21px; line-height: 1.22; color: #ecdcb8; text-wrap: pretty; }
@@ -11,7 +8,7 @@
 .seat-card .tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 9px; }
 .seat-card .tags span { padding: 2px 10px; border: 1px solid rgba(184,137,63,0.6); border-radius: 999px; font-size: 18px; color: var(--lamp-hot); }
 .seat-card .foot { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; margin-top: 11px; }
-.seat-card .btn { background: var(--lamp); border-color: var(--lamp); color: var(--espresso); font-size: 20px; letter-spacing: 0; }
+.seat-card .btn { background: var(--lamp); border-color: var(--lamp); color: var(--espresso); }
 @keyframes seat-in { from { opacity: 0; } }
 
 /* the name of what is under the pointer, over its dot */
@@ -25,15 +22,13 @@
 /* the computer's screen as text, and the field its keyboard types into: for a screen reader */
 .seat-screen { position: fixed; left: 50%; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
-/* what the keys do, on whatever wood or tin it happens to lie */
-.hud.seated .hint { padding: 8px 13px 9px; border-radius: 10px; background: rgba(26,16,11,0.62); line-height: 1.25; text-shadow: none; }
 /* leaning in, the card stands beside the way back, not on it */
 .hud.seated:has(.seat-card) .hint { display: none; }
 @media (max-width: 1150px) {
   .hud.seated .hint { display: none; }
   .seat-card { left: 16px; transform: none; width: min(600px, calc(100vw - 300px)); }
 }
-.hud.phone .seat-card { left: 8px; transform: none; bottom: max(10px, env(safe-area-inset-bottom)); width: calc(100vw - 16px); padding: 12px 16px 14px; }
+.hud.phone .seat-card { left: var(--l); transform: none; bottom: var(--b); width: calc(100vw - var(--l) - var(--r)); padding: 12px 16px 14px; }
 .hud.phone .seat-card p { font-size: 19px; }
 .hud.phone .seat-card h2 small { display: block; margin: 0; }
 /* where there is little room what a thing is made with is a line of words, so that the way to it stays in sight */

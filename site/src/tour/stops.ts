@@ -1,5 +1,6 @@
 import type { ZoneId } from '../content';
 import { bayX, flagship } from '../scene/seat/counter';
+import type { View as Seen } from '../scene/view';
 
 /**
  * The stops of the one-minute tour, in the order of a résumé: who, what came of it, the products, one of them from
@@ -8,11 +9,8 @@ import { bayX, flagship } from '../scene/seat/counter';
  */
 type Vec = [number, number, number];
 
-/**
- * Where a stop is seen from. `need` is how much of the picture has to be free of the card and of the road for all that
- * matters to be seen from there, across and up, as shares of the picture's height: with less room than that the eyes step back.
- */
-export type View = { eye: Vec; look: Vec; need: [across: number, up: number]; /** What the way here leads through. */ via?: Vec[] };
+/** Where a stop is seen from, and what the way there leads through. */
+export type View = Seen & { via?: Vec[] };
 
 export type StopId = 'sign' | 'front' | 'stand' | 'world' | 'oven' | 'cook' | 'lab' | 'tv' | 'contact';
 export type Stop = {

@@ -10,7 +10,9 @@ import { CameraRig } from './CameraRig';
 import { Guide } from '../tour/Guide';
 import { P } from '../lib/palette';
 import { counter } from '../scene/seat/counter';
+import { INTRO_POS } from '../scene/layout';
 import { LENS } from '../scene/seat/head';
+import { useScreen } from '../state/screen';
 import { DebugPanel } from '../easter/DebugPanel';
 import { GFX, useProto } from '../ui/proto';
 import { Pace } from './Pace';
@@ -54,6 +56,9 @@ function Effects({ msaa }: { msaa: number }) {
   );
 }
 
+/** What the scene begins with: another lens later on is for scene/seat/head.ts to change, and where the camera stands for CameraRig. */
+const EYES = { fov: useScreen.getState().upright ? LENS.tall : LENS.wide, near: LENS.near, far: 120, position: INTRO_POS };
+
 /** `?hq` pins the picture at its best: for screenshots, and for anyone who would rather have pixels than frames. */
 const pinned = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('hq');
 
@@ -96,7 +101,7 @@ export function Experience() {
       frameloop={!warm ? 'never' : seen ? 'always' : 'demand'}
       shadows="percentage"
       dpr={dpr}
-      camera={{ fov: mobile ? LENS.phone : LENS.desktop, near: LENS.near, far: 120, position: [-14, 14, 42] }}
+      camera={EYES}
       // every frame goes through the effect composer, which smooths the edges itself: the canvas need not
       gl={{ antialias: false, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.78 }}
       style={{ position: 'fixed', inset: 0 }}

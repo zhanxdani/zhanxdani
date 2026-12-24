@@ -1,24 +1,12 @@
 import { useEffect } from 'react';
-import { useStore } from '../state/store';
 import { play } from '../audio/sound';
-import { PHASES, useDay } from '../scene/daylight';
-import './time.css';
 import { notOurs } from '../experience/park';
+import { PHASES, useDay } from '../scene/daylight';
+import { useStore } from '../state/store';
+import { Icon } from './Icon';
 
-/**
- * The clock in the corner: four hours of the day to jump to, and a switch that lets the day run
- * on by itself. `T` steps to the next hour. On a phone the bar at the top has one button that does the same.
- */
-export function TimeUi() {
-  const scene = useStore((s) => s.phase === 'scene');
-  const admin = useStore((s) => s.admin);
-  const mobile = useStore((s) => s.mobile);
-  const reduced = useStore((s) => s.reducedMotion);
-  const phase = useDay((s) => s.phase);
-  const auto = useDay((s) => s.auto);
-  const pick = useDay((s) => s.pick);
-  const setAuto = useDay((s) => s.setAuto);
-
+/** `T` steps on to the next hour, on a phone with a keyboard as well. */
+export function useTimeKey() {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const s = useStore.getState();
@@ -30,20 +18,19 @@ export function TimeUi() {
     window.addEventListener('keydown', down);
     return () => window.removeEventListener('keydown', down);
   }, []);
+}
 
-  // a phone has the clock in its bar (PhoneBar): the key still works with a keyboard attached
-  if (!scene || admin || mobile) return null;
+/** Four hours of the day to jump to, and a switch that lets the day run on by itself. A phone has one button for it in its bar: PhoneBar. */
+export function Hours() {
+  const reduced = useStore((s) => s.reducedMotion);
+  const { phase, auto, pick, setAuto } = useDay();
   return (
     <div className="time" role="group" aria-label="Time of day">
       {PHASES.map((p) => (
-        <button key={p.id} className={p.id === phase ? 'on' : ''} onClick={() => pick(p.id)} aria-pressed={p.id === phase} title={`${p.label} (T for the next)`}>
-          <span aria-hidden>{p.icon}</span><span className="time-name">{p.label}</span>
-        </button>
+        <button key={p.id} className={`round ${p.id === phase ? 'on' : ''}`} onClick={() => pick(p.id)} aria-pressed={p.id === phase} aria-label={p.label} title={`${p.label} (T for the next)`}><Icon name={p.id} /></button>
       ))}
       {!reduced && (
-        <button className={`time-auto ${auto ? 'on' : ''}`} onClick={() => setAuto(!auto)} aria-pressed={auto} title={auto ? 'The day runs by itself: click to hold this hour' : 'Let the day run by itself'}>
-          <span aria-hidden>{auto ? '⏸' : '▶'}</span><span className="time-name">{auto ? 'Hold the hour' : 'Let it run'}</span>
-        </button>
+        <button className="round time-auto" onClick={() => setAuto(!auto)} aria-pressed={auto} aria-label="Let the day run by itself" title={auto ? 'Hold this hour' : 'Let the day run by itself'}><Icon name={auto ? 'hold' : 'run'} /></button>
       )}
     </div>
   );

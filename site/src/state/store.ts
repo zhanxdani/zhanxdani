@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import type { ZoneId } from '../content';
+import type { Sign } from '../ui/Icon';
 
 export type Phase = 'loading' | 'ready' | 'entering' | 'scene';
 
@@ -79,7 +80,7 @@ type State = {
   overload: boolean;
   pineapple: boolean;
   signBroken: boolean;
-  toast: string | null;
+  toast: { text: string; sign?: Sign } | null;
   /** performance.now() of the last camera landing; the HUD shows a brief CRT glitch. */
   glitchAt: number;
   /** Post-processing knobs, exposed in the #debug panel. */
@@ -91,7 +92,7 @@ type State = {
   /** In first person: leans in to a thing, or back with nothing. */
   lean: (id: string | null) => void;
   viewPizza: (id: string | null) => void;
-  toast$: (msg: string, ms?: number) => void;
+  toast$: (text: string, ms?: number, sign?: Sign) => void;
 };
 
 const reduced =
@@ -143,9 +144,9 @@ export const useStore = create<State>((set, get) => ({
     const viewed = get().viewedPizzas;
     set({ selectedPizza: id, viewedPizzas: id && !viewed.includes(id) ? [...viewed, id] : viewed });
   },
-  toast$: (msg, ms = 3200) => {
+  toast$: (text, ms = 3200, sign) => {
     window.clearTimeout(toastTimer);
-    set({ toast: msg });
+    set({ toast: { text, sign } });
     toastTimer = window.setTimeout(() => set({ toast: null }), ms);
   },
 }));

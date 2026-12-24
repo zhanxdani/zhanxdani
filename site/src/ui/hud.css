@@ -1,0 +1,103 @@
+/* Everything that lies over the picture of the diner (Hud.tsx), as it is in a wide window. What a phone has instead is in
+   phone.css. `--aside` is how much of the window's right side the panel of an open zone takes. */
+.hud {
+  /* dark enough to be read on as it is: a blurred background would have to be blurred again for every frame */
+  --plate: rgba(26,16,11,0.84); --rim: rgba(184,137,63,0.5); --touch: rgba(255,177,74,0.16);
+  position: fixed; inset: 0; z-index: 10; pointer-events: none; opacity: 0; transition: opacity 1.2s ease 1s;
+}
+.hud.show { opacity: 1; }
+.hud > * { pointer-events: auto; }
+.ic { flex: none; width: 1.25em; height: 1.25em; vertical-align: -0.28em; }
+
+/* ---------- the ways to the plain résumé ---------- */
+/* (the plain CV is first in the page for whoever comes by keyboard, and last in the row) */
+.ways { position: fixed; top: 14px; right: 14px; z-index: 60; display: flex; flex-direction: row-reverse; gap: 10px; }
+.skip { display: flex; align-items: center; height: 34px; padding: 0 16px; border-radius: 99px; background: var(--cream); color: var(--ink); font: 400 15px/1 'Righteous', sans-serif; text-decoration: none; white-space: nowrap; box-shadow: 0 2px 0 #9b8a66, 0 6px 14px rgba(0,0,0,0.4); }
+.skip:hover { background: #fff; }
+.skip.quick { background: var(--tomato); color: #fff6dc; box-shadow: 0 2px 0 #8a2a22, 0 6px 14px rgba(0,0,0,0.4); }
+.skip.quick:hover { background: #e55a4e; }
+
+/* ---------- whose diner this is ---------- */
+.card { position: fixed; top: 14px; left: 14px; display: flex; align-items: center; gap: 13px; padding: 10px 18px 11px 12px; border: 1px solid var(--rim); border-radius: 14px; background: var(--plate); white-space: nowrap; }
+.card-badge { width: 44px; height: 44px; border-radius: 50%; box-shadow: 0 0 14px rgba(255,177,74,0.35); }
+.card-name { font: 400 22px/1.15 'Righteous', sans-serif; color: var(--cream); }
+.card-name small { margin-left: 11px; font: 400 18px/1 'VT323', monospace; color: var(--dim); }
+.card-title { margin-top: 2px; font-size: 20px; line-height: 1.15; color: var(--lamp); }
+.card-meta { display: flex; gap: 14px; margin-top: 2px; font-size: 18px; line-height: 1.2; color: var(--dim); }
+.hud.reading .card { padding-block: 5px; }
+
+/* ---------- along the foot ---------- */
+.foot { position: fixed; left: 14px; right: 14px; bottom: 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(min-content, 1fr); align-items: end; gap: 14px; }
+.hud > .foot { pointer-events: none; }
+.foot > * { grid-row: 1; pointer-events: auto; }
+.foot > .hint { grid-column: 1; justify-self: start; max-width: 272px; margin: 0; padding: 8px 14px 9px; border-radius: 12px; background: rgba(26,16,11,0.68); color: #e4d2b2; font-size: 17px; line-height: 1.2; text-wrap: pretty; pointer-events: none; }
+.hud.reading .hint, .hud:has(.tour-invite) .hint { display: none; }
+@media (max-width: 1100px) { .foot > .hint { display: none; } }
+
+.nav { grid-column: 2; display: flex; gap: 4px; padding: 5px; border: 1px solid var(--rim); border-radius: 99px; background: var(--plate); }
+.nav button { height: 38px; padding: 0 14px; border: 0; border-radius: 99px; background: none; color: var(--cream); font-size: 20px; letter-spacing: 0.3px; white-space: nowrap; cursor: pointer; }
+.nav button:hover { background: var(--touch); color: var(--lamp-hot); }
+.nav button.on { background: var(--tomato); color: #fff6dc; }
+
+.corner { grid-column: 3; justify-self: end; display: flex; align-items: flex-end; gap: 8px; }
+.plate { padding: 5px; border: 1px solid var(--rim); border-radius: 24px; background: var(--plate); animation: plate-in 0.4s ease-out; }
+.plate:has(.doings) { border-radius: 16px 16px 24px 24px; }
+.plate-line { display: flex; align-items: center; justify-content: space-between; }
+.doings + .plate-line { margin-top: 5px; padding-top: 5px; border-top: 1px dashed rgba(184,137,63,0.45); }
+@keyframes plate-in { from { opacity: 0; } }
+
+.doing { display: flex; align-items: center; gap: 12px; width: 100%; height: 37px; padding: 0 12px 0 9px; border: 0; border-radius: 11px; background: none; color: var(--cream); font: inherit; font-size: 20px; text-align: left; text-decoration: none; white-space: nowrap; cursor: pointer; }
+.doing .ic { width: 25px; height: 25px; }
+.doing small { margin-left: auto; padding-left: 12px; font-size: 18px; color: var(--lamp); }
+.doing:hover { background: var(--touch); color: var(--lamp-hot); }
+.doing.on { background: var(--tomato); color: #fff6dc; }
+.card-toggle.full small { color: #ffd34d; }
+.card-toggle.fresh { animation: card-hop 0.7s ease-out 2; background: var(--touch); }
+@keyframes card-hop { 30% { transform: translateY(-5px) rotate(-2deg); } 60% { transform: translateY(0) rotate(1.5deg); } }
+
+.round { position: relative; flex: none; display: grid; place-items: center; width: 36px; height: 36px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--cream); cursor: pointer; }
+.round .ic { width: 23px; height: 23px; }
+.round:hover { background: var(--touch); }
+.time { display: flex; gap: 2px; margin-right: 6px; padding-right: 6px; border-right: 1px solid rgba(184,137,63,0.45); }
+.time .round:not(.on, .time-auto) .ic { opacity: 0.5; filter: saturate(0.35); }
+.time .round:hover .ic { opacity: 1 !important; filter: none !important; }
+.time .round.on { background: rgba(255,177,74,0.2); box-shadow: inset 0 0 0 1.5px var(--lamp); }
+.time-auto .ic { width: 17px; height: 17px; }
+
+.pill { display: flex; align-items: center; gap: 9px; height: 46px; padding: 0 20px 0 14px; border: 1px solid var(--rim); border-radius: 99px; background: var(--plate); color: var(--cream); font-size: 20px; white-space: nowrap; cursor: pointer; }
+.pill:hover { border-color: var(--lamp-hot); color: var(--lamp-hot); }
+
+/* a finger is wider than a pointer */
+@media (pointer: coarse) {
+  .ways { top: 8px; }
+  .skip, .nav button, .doing { height: 44px; }
+  .round { width: 44px; height: 44px; }
+  .card-meta a { position: relative; }
+  .card-meta a::before { content: ''; position: absolute; inset: -11px -7px; }
+}
+
+/* ---------- what happens now and then ---------- */
+.toast { position: fixed; top: 76px; left: calc((100vw - var(--aside)) / 2); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - var(--aside) - 28px); padding: 9px 20px 10px; border: 2px solid var(--lamp); border-radius: 10px; background: #1f1209; color: var(--lamp-hot); font-size: 23px; line-height: 1.12; pointer-events: none; box-shadow: 0 0 26px rgba(255,177,74,0.4); animation: toast-in 0.3s ease; }
+.toast .ic { width: 28px; height: 28px; color: var(--cream); }
+@keyframes toast-in { from { transform: translate(-50%, -12px); opacity: 0; } }
+.glitch { position: fixed; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,0) 0 3px, rgba(255,194,103,0.09) 3px 4px); animation: glitch 0.32s steps(4) 1; mix-blend-mode: screen; }
+@keyframes glitch { 0% { transform: translateX(-6px); opacity: 1; } 50% { transform: translateX(5px) skewX(2deg); } 100% { transform: none; opacity: 0; } }
+
+/* a window that has the keyboard from the start needs no ring round it: it is the only thing one can use */
+.hud [role='dialog']:focus { outline: none; }
+
+/* what somebody in the scene says */
+.bubble { position: relative; width: max-content; max-width: 12em; padding: 0.55em 0.75em; border-radius: 16px; background: #f4e7c5; color: #2a1a0c; font: 400 clamp(15px, 3.4vh, 22px)/1.2 'VT323', monospace; box-shadow: 0 6px 16px rgba(0,0,0,0.4); }
+.bubble::after { content: ''; position: absolute; left: 35%; bottom: -12px; margin-left: -8px; border: 8px solid transparent; border-top-color: #f4e7c5; border-bottom: 0; }
+
+/* text that types itself out: the cursor takes no room, and what is still to come is there unseen */
+.cursor { animation: blink 1s steps(2) infinite; }
+.bubble .cursor, .crt p .cursor, .crt h2 .cursor { position: absolute; }
+.untyped { opacity: 0; }
+@keyframes blink { 50% { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hud { transition: none; }
+  .glitch { display: none; }
+  .cursor, .plate, .card-toggle.fresh { animation: none; }
+}

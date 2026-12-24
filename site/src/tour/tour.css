@@ -1,10 +1,8 @@
 /* The one-minute tour (Tour.tsx): a page as long as the way through the diner, with a stage that stays where it is. */
 
 /* ---------- what the rest of the screen does meanwhile ---------- */
-.hud.touring .card, .hud.touring .nav, .hud.touring .time, .hud.touring .walk-toggle, .hud.touring .game-start, .hud.touring .card-toggle, .hud.touring .hint, .hud.touring .pb { display: none; }
 .hud.touring .skip:not(:focus-visible) { clip-path: inset(50%); width: 1px; height: 1px; padding: 0; overflow: hidden; white-space: nowrap; }
-.hud.touring .corner { z-index: 2; }
-.hud:has(.tour-invite) .hint { display: none; }
+.hud.touring .foot { z-index: 2; }
 
 .tour, .tour-invite {
   --paper: #fbf1d8; --red: #b5302a; --teal: #1c5f5c; --brown: #3a1f12;
@@ -141,17 +139,15 @@
 }
 
 /* ---------- the way in ---------- */
-.pill.tour-start { position: fixed; right: 14px; bottom: 154px; border-color: var(--lamp); color: var(--lamp-hot); }
-.hud:has(.tour-start) .card-toggle { bottom: 200px; }
 .tour-invite { position: fixed; left: 20px; bottom: 20px; width: 296px; padding: 20px 22px 26px; isolation: isolate; rotate: -1.6deg; transform-origin: 0 100%; filter: drop-shadow(2px 3px 2px rgba(12,6,2,0.34)) drop-shadow(7px 12px 14px rgba(12,6,2,0.42)); animation: tour-invite 0.6s cubic-bezier(0.2, 0.9, 0.3, 1) 1.6s backwards; }
 .tour-invite::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgba(58,31,18,0.18), transparent 24px), var(--paper); -webkit-mask: var(--torn); mask: var(--torn); }
-.tour-invite h2 { margin: 0 26px 8px 0; font: 400 24px/1.12 'Righteous', sans-serif; color: var(--red); text-wrap: balance; }
+.tour-invite h2 { margin: 0 30px 8px 0; font: 400 24px/1.12 'Righteous', sans-serif; color: var(--red); text-wrap: balance; }
 .tour-invite p { margin: 0 0 14px; font-size: 14.5px; line-height: 1.4; }
 .tour-go { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; height: 46px; padding: 0 16px; border: 0; border-radius: 99px; background: var(--red); color: #fff6dc; font: 400 18px/1 'Righteous', sans-serif; cursor: pointer; }
 .tour-go .car { flex: none; width: 50px; }
 .tour-go:hover { background: #cb3b33; }
 .tour-go:hover .car-wheel { animation: car-wheel 0.5s linear infinite; }
-.tour-no { position: absolute; right: 10px; top: 12px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--brown); cursor: pointer; }
+.tour-no { position: absolute; right: 5px; top: 6px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--brown); cursor: pointer; }
 .tour-no svg { width: 13px; height: 13px; }
 .tour-no:hover { background: rgba(58,31,18,0.12); }
 .tour-invite :focus-visible { outline-color: var(--teal); }
@@ -175,14 +171,21 @@
 .tour.small:not(.tall) :is(.slip-stand, .slip-world) { --foot: 1.1em; }
 .tour.small:not(.tall) .slip-small { display: none; }
 
+/* (a phone on its side has no sound button beside the road) */
+.hud.phone .tour.small .tour-road { width: calc(100% - var(--l) - var(--r)); max-width: 720px; }
+@media (pointer: coarse) { .tour-play, .tour-leave { width: 44px; height: 44px; } }
+
 .tour.tall { --top: 1.5em; --side: 1.6em; --foot: 0.8em; font-size: clamp(12.5px, min(3.75vw, 1.85vh), 17px); }
 .tour.tall .tour-card { --turn: 0deg; top: auto; bottom: max(10px, env(safe-area-inset-bottom)); left: 10px; right: 10px; translate: none; width: auto; max-width: 36em; margin: 0 auto; }
 .tour.tall .tour-card .tour-way { padding: 0.75em 0.2em; }
 .tour.tall .tour-road { top: max(8px, env(safe-area-inset-top)); bottom: auto; width: calc(100% - 16px); padding: 6px 8px; }
-/* (a tablet that is turned upright on the way keeps its sound button, but the papers lie at the foot now) */
-.hud.touring:has(.tour.tall) .corner { top: calc(max(8px, env(safe-area-inset-top)) + 66px); bottom: auto; }
 
-.hud.phone .tour-invite { left: 10px; right: 10px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 62px); width: auto; max-width: 420px; padding: 16px 18px 22px; rotate: -0.8deg; }
+.hud.phone .tour-invite { left: calc(var(--l) + 2px); right: calc(var(--r) + 2px); bottom: calc(var(--b) + 64px); width: auto; max-width: 420px; padding: 16px 18px 22px; rotate: -0.8deg; }
+/* (on its side a phone is too low for all of it) */
+.hud.phone:not(.upright) .tour-invite { right: auto; width: 288px; padding: 11px 15px 17px; }
+.hud.phone:not(.upright) .tour-invite h2 { margin: 3px 34px 9px 0; font-size: 17px; line-height: 1.15; }
+.hud.phone:not(.upright) .tour-invite p { display: none; }
+.hud.phone:not(.upright) .tour-no { top: 0; right: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .tour-card { transform: rotate(var(--turn)); }

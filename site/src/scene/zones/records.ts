@@ -9,7 +9,7 @@ export function changeRecord() {
   play('switch', 1.5);
   const title = nextRecord();
   const s = useStore.getState();
-  s.toast$(`♪ Now playing: ${title}${s.soundOn ? '' : ' (sound is off: M)'}`, 2600);
+  s.toast$(`Now playing: ${title}${s.soundOn ? '' : ' (the sound is off)'}`, 2600, 'note');
 }
 
 /** J changes the record from anywhere in the scene, unless the visitor is typing. */

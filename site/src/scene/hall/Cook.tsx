@@ -29,7 +29,7 @@ const LIES = BOARD.y + 0.022;
 /**
  * What he says, in a bubble over his head, one letter after another. `onWord` hears whether he is still at it.
  * What is still to come is there unseen, so the bubble has its size from the start; it stands on its tail and
- * leans away from the panel beside him. On the tour he only moves his mouth: there a card says it.
+ * leans away from the name at the upper left. On the tour he only moves his mouth: there a card says it.
  */
 function Speech({ line, onWord, mute }: { line: string; onWord: (talking: boolean) => void; mute: boolean }) {
   const [said, setSaid] = useState(0);
@@ -45,8 +45,8 @@ function Speech({ line, onWord, mute }: { line: string; onWord: (talking: boolea
   }, [line, onWord]);
   if (mute) return null;
   return (
-    <Html position={[0.24, 2.6, 0.3]} distanceFactor={5} zIndexRange={[5, 0]} style={{ pointerEvents: 'none', transform: 'translate(calc(-100% + 88px), calc(-100% - 12px))' }}>
-      <div className="bubble">{line.slice(0, said)}<span className="cursor">▌</span><span className="unsaid">{line.slice(said)}</span></div>
+    <Html position={[0.24, 2.6, 0.3]} distanceFactor={5} zIndexRange={[5, 0]} style={{ pointerEvents: 'none', transform: 'translate(-35%, calc(-100% - 12px))' }}>
+      <div className="bubble">{line.slice(0, said)}<span className="cursor" aria-hidden>▌</span><span className="untyped">{line.slice(said)}</span></div>
     </Html>
   );
 }

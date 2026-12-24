@@ -1,7 +1,9 @@
 import { useEffect, useRef } from 'react';
+import { useScreen } from '../state/screen';
 import { useStore } from '../state/store';
 import { MPH, car, honk, leaveCar } from '../scene/drive/drive';
 import { TOUCH } from '../lib/capability';
+import { Icon } from './Icon';
 
 /** The dial sweeps 240 degrees for 0 to 100 on the clock. */
 const angle = (mph: number) => -120 + Math.min(100, Math.max(0, mph)) * 2.4;
@@ -10,7 +12,7 @@ const TICKS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
 /** While somebody is at the wheel: the speedometer, the way out, and on touch screens the horn. */
 export function DriveUi() {
   const on = useStore((s) => s.driving && s.walk && s.phase === 'scene' && !s.zone && !s.admin);
-  const mobile = useStore((s) => s.mobile);
+  const phone = useScreen((s) => s.phone);
   const needle = useRef<SVGGElement>(null), num = useRef<SVGTextElement>(null);
 
   useEffect(() => {
@@ -46,7 +48,7 @@ export function DriveUi() {
         </svg>
       </div>
       <button className="walk-open drive-out" onClick={leaveCar}>{!TOUCH && <kbd>F</kbd>} Get out</button>
-      {(TOUCH || mobile) && <button className="walk-jump" onPointerDown={honk} aria-label="Horn">📯</button>}
+      {(TOUCH || phone) && <button className="walk-jump" onPointerDown={honk} aria-label="Horn"><Icon name="horn" /></button>}
     </>
   );
 }

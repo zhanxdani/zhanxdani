@@ -64,7 +64,7 @@ export const FACTS: Fact[] = [
   ...stats.map((s) => ({ id: `stat-${s.id}`, title: figure(s.value, s.suffix), text: s.label })),
   ...about.stories.map((s, i) => ({ id: `story-${i}`, title: s.title, text: s.text })),
   { id: 'pitch', title: person.title, text: person.pitch },
-  { id: 'path', title: 'The road here', text: person.path.join(' → ') },
+  { id: 'path', title: 'The road here', text: person.path.join(', then ') },
   ...products.filter((p) => !p.secret).map((p) => ({ id: `product-${p.id}`, title: p.name, text: p.blurb })),
 ].filter((f) => real(f.title) && real(f.text));
 
@@ -188,7 +188,7 @@ function deliver() {
     score: g.score + points, combo, bestCombo: Math.max(g.bestCombo, combo), deliveries: run.n, carrying: false,
     customer: run.order.name, kind: run.order.kind, hue: run.order.hue, gold: run.order.gold, found, known: saved.facts.length, ...(fact ? { fact } : {}),
   });
-  flash(hot ? `+${points}${combo > 1 ? `  ×${combo}` : ''}  ·  +${Math.round(bonus)}s` : `Cold pizza  +${points}  ·  +${Math.round(bonus)}s`, o.gold && hot ? 'gold' : hot ? 'good' : 'bad');
+  flash(`${hot ? '' : 'Cold pizza '}+${points}${hot && combo > 1 ? ` ×${combo}` : ''}, ${Math.round(bonus)} s more`, o.gold && hot ? 'gold' : hot ? 'good' : 'bad');
 }
 
 /** A tumbleweed sent rolling across the line the courier has to run. */

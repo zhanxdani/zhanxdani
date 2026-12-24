@@ -63,7 +63,7 @@ export function makeTelevision() {
     ...person.path.map((p, i) => `  ${i === person.path.length - 1 ? '└' : '├'}─ ${p}`),
     '',
     `  ${person.location}`,
-    `  ${person.languages.join(' · ')}`,
+    `  ${person.languages.join(', ')}`,
   ];
   return {
     mat,

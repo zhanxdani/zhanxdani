@@ -50,8 +50,8 @@ function loaders(gl: THREE.WebGLRenderer, dir: string, packed: KTX2Loader) {
     light,
     /** The same without colour. */
     grey: async (name: string) => { const t = await light(name); t.format = THREE.RedFormat; t.colorSpace = THREE.NoColorSpace; return t; },
-    /** A compressed picture for the model's own layout. */
-    ktx: async (name: string) => { const t = await again(() => packed.loadAsync(`${dir}${name}.ktx2`)); t.anisotropy = sharp; return t; },
+    /** A compressed picture for the model's own layout. A soft one has nothing in it that a finer filter would bring out, and the filter is dear. */
+    ktx: async (name: string, soft = false) => { const t = await again(() => packed.loadAsync(`${dir}${name}.ktx2`)); t.anisotropy = soft ? 1 : sharp; return t; },
     /** A panorama, for what polished things mirror. */
     round: async (name: string) => {
       const t = await again(() => plain.loadAsync(`${dir}${name}.webp`));

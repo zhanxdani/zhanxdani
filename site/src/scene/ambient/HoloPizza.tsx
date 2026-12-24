@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { P } from '../../lib/palette';
 import { useStore } from '../../state/store';
 import { play } from '../../audio/sound';
+import { BEAM } from '../fx';
 import { NEW_CORNER } from '../hall/flag';
 import { Z } from '../layout';
 
@@ -77,7 +78,11 @@ export function HoloPizza() {
     return { home: new Float32Array(at), vel: new Float32Array(at.length), pos: new Float32Array(at), colors: new Float32Array(color) };
   }, []);
   const round = useMemo(() => (NEW_CORNER ? spark(0.034 * AT.size) : undefined), []);
-  useEffect(() => () => round?.dispose(), [round]);
+  const beam = useMemo(() => new THREE.ShaderMaterial({
+    vertexShader: BEAM.vertex, fragmentShader: BEAM.fragment, uniforms: { uColor: { value: new THREE.Color(P.lamp) }, uPower: { value: 0 } },
+    transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, side: THREE.DoubleSide,
+  }), []);
+  useEffect(() => () => { round?.dispose(); beam.dispose(); }, [round, beam]);
 
   useFrame(({ clock, gl }, dt) => {
     const t = clock.elapsedTime;
@@ -98,6 +103,7 @@ export function HoloPizza() {
     burst.current = Math.max(0, burst.current - dt);
     p.geometry.attributes.position.needsUpdate = true;
     const on = useStore.getState().powerT > 3 ? 1 : 0;
+    beam.uniforms.uPower.value = on * 0.45;
     if (round) { round.uniforms.uOn.value = on; round.uniforms.uTall.value = gl.domElement.height; } else (p.material as THREE.PointsMaterial).opacity = 0.9 * on;
   });
 
@@ -129,8 +135,8 @@ export function HoloPizza() {
           {!round && <pointsMaterial size={0.045} vertexColors transparent opacity={0} sizeAttenuation depthWrite={false} blending={THREE.AdditiveBlending} toneMapped={false} />}
         </points>
       </group>
-      {/* the projector's beam, wide at the top */}
-      <mesh position={[0, (AT.y - 0.08 * AT.size + AT.beam) / 2, 0]} rotation={[Math.PI, 0, 0]}><coneGeometry args={[0.7 * AT.size, AT.y - 0.08 * AT.size - AT.beam, 20, 1, true]} /><meshBasicMaterial color={P.lamp} transparent opacity={0.06} side={THREE.DoubleSide} depthWrite={false} /></mesh>
+      {/* the projector's beam, wide at the top and gone before it gets there */}
+      <mesh position={[0, (AT.y + AT.beam) / 2, 0]} rotation={[Math.PI, 0, 0]} material={beam}><coneGeometry args={[0.62 * AT.size, AT.y - AT.beam, 32, 1, true]} /></mesh>
     </group>
   );
 }

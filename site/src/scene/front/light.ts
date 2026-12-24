@@ -62,12 +62,14 @@ export function repaint(name: string, color: THREE.Color, rough: number, metal: 
   paints.needsUpdate = true;
 }
 
-/** How many cells of noise the picture is wide, and how many of them there are to a metre: broad clouds, and the scuffs of years. */
-const CELLS = 16, CLOUD = 7 / CELLS, SCUFF = 38 / CELLS;
+/** How many cells of noise the picture is wide, and how often it is laid along a metre: broad clouds, the scuffs of years, and what the rain ran down in. */
+const CELLS = 16, WIDE = 256, CLOUD = 7 / CELLS, SCUFF = 38 / CELLS, FALL = 0.62;
+/** Which of its smaller copies has one dot to a metre, if it is laid that often. */
+const lod = (often: number) => number(Math.log2(often * WIDE));
 
 /** Clouds that close up at the edges of the picture: five octaves of gradient noise. */
 function clouds() {
-  const N = 256, out = new Uint8Array(N * N);
+  const N = WIDE, out = new Uint8Array(N * N);
   let a = 77;
   const rand = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; };
   const sum = new Float32Array(N * N);
@@ -93,7 +95,6 @@ function clouds() {
   t.magFilter = THREE.LinearFilter;
   t.minFilter = THREE.LinearMipmapLinearFilter;
   t.generateMipmaps = true;
-  t.anisotropy = 4;
   t.needsUpdate = true;
   return t;
 }
@@ -241,8 +242,10 @@ const PAINT = /* glsl */ `{
   vec2 at = vOwn.xy, au = du.xy, av = dv.xy;
   if ( side.y >= side.x && side.y >= side.z ) { at = vOwn.xz; au = du.xz; av = dv.xz; }
   else if ( side.x >= side.z ) { at = vOwn.zy; au = du.zy; av = dv.zy; }
-  float cloud = textureGrad( tNoise, at * ${number(CLOUD)}, au * ${number(CLOUD)}, av * ${number(CLOUD)} ).r;
-  float scuff = textureGrad( tNoise, at * ${number(SCUFF)} + 0.37, au * ${number(SCUFF)}, av * ${number(SCUFF)} ).r;
+  // how coarse it has to be from here is worked out once for all three looks at it
+  float grain = 0.5 * log2( max( max( dot( au, au ), dot( av, av ) ), 1e-10 ) );
+  float cloud = textureLod( tNoise, at * ${number(CLOUD)}, grain + ${lod(CLOUD)} ).r;
+  float scuff = textureLod( tNoise, at * ${number(SCUFF)} + 0.37, grain + ${lod(SCUFF)} ).r;
   // (a coat of lacquer is even: clouds in it would look like clouds in the sky it mirrors)
   float dull = smoothstep( 0.12, 0.5, vPaint.a );
   vec3 coat = vPaint.rgb * ( 1.0 + ( cloud - 0.5 ) * ( 0.05 + 0.15 * dull ) );
@@ -251,8 +254,7 @@ const PAINT = /* glsl */ `{
   outMetal = vAge.x;
   // what the rain has washed down the walls: a few long streaks, and none on metal
   float level = normalize( vOwnNormal ).y;
-  vec2 fall = vec2( 0.62, 0.07 );
-  float run = smoothstep( 0.54, 0.82, textureGrad( tNoise, at * fall, au * fall, av * fall ).r ) * ( 1.0 - smoothstep( 0.15, 0.5, abs( level ) ) ) * ( 1.0 - vAge.x );
+  float run = smoothstep( 0.54, 0.82, textureLod( tNoise, at * vec2( ${number(FALL)}, 0.07 ), grain + ${lod(FALL)} ).r ) * ( 1.0 - smoothstep( 0.15, 0.5, abs( level ) ) ) * ( 1.0 - vAge.x );
   float dirt = clamp( ( 1.0 - smoothstep( 0.25, 0.95, mask.x ) ) + 0.34 * run, 0.0, 1.0 ) * vAge.w;
   outDirt = dirt;
   coat = mix( coat, coat * 0.16 + vec3( 0.010, 0.007, 0.004 ), dirt );

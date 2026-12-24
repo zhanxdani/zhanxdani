@@ -28,6 +28,22 @@ function mark(o: THREE.Object3D, off: boolean) {
 /** Seconds after the scene mounts at which the shadow map is drawn again, to pick up what loaded late. */
 const BAKES = [0.2, 1, 2.5, 5, 9];
 
+/** How far the light reaches, from where to where along its way. */
+const NEAR = 5, FAR = 120;
+
+/**
+ * The shadow map. three.js would make it itself, with a colour picture beside the depth that nobody ever looks at,
+ * four bytes to a dot, and with depth in 24 bits, where 16 divide these 115 metres into steps of under 2 mm. Made
+ * here it takes 12 MB of the graphics card instead of 32.
+ */
+function shadowMap(size: number) {
+  const map = new THREE.WebGLRenderTarget(size, size, { format: THREE.RedFormat });
+  const depth = map.depthTexture = new THREE.DepthTexture(size, size, THREE.UnsignedShortType);
+  depth.compareFunction = THREE.LessEqualCompare;
+  depth.minFilter = depth.magFilter = THREE.LinearFilter;
+  return map;
+}
+
 /** How far the light has to turn before its shadows are drawn again, and the least time between two drawings. */
 const TURN = { desktop: [0.006, 0.08], mobile: [0.05, 0.5] } as const;
 
@@ -53,6 +69,7 @@ export function Sun() {
   useLayoutEffect(() => {
     const l = light.current!;
     l.shadow.autoUpdate = false;
+    l.shadow.map ??= shadowMap(l.shadow.mapSize.x);
     l.target.position.set(0, 0, 0);
     l.target.updateMatrixWorld();
   }, []);
@@ -92,7 +109,7 @@ export function Sun() {
       position={[day.light.x * 50, day.light.y * 50, day.light.z * 50]}
       shadow-mapSize={[2048, 2048]} shadow-bias={-0.0004} shadow-normalBias={0.06}
     >
-      <orthographicCamera attach="shadow-camera" args={[-27, 27, 27, -27, 5, 120]} />
+      <orthographicCamera attach="shadow-camera" args={[-27, 27, 27, -27, NEAR, FAR]} />
     </directionalLight>
   );
 }

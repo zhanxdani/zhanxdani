@@ -44,7 +44,7 @@ function lotLight(picture: THREE.Texture) {
 
 async function build(gl: THREE.WebGLRenderer) {
   const pictures = kioskPictures();
-  const [gltf, light, mask, lot, art] = await fetchParts(gl, '/front/', ({ model, ktx, webp }) => Promise.all([model('front'), ktx('light'), ktx('mask'), webp('ground'), webp('/art/billboard.webp'), fonts(), pictures.ready]));
+  const [gltf, light, mask, lot, art] = await fetchParts(gl, '/front/', ({ model, ktx, webp }) => Promise.all([model('front'), ktx('light', true), ktx('mask', true), webp('ground'), webp('/art/billboard.webp'), fonts(), pictures.ready]));
   const baked: Baked = { light, mask };
   ground.value = lot;
 

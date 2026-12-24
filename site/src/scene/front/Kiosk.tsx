@@ -169,7 +169,10 @@ export function Kiosk({ front }: { front: FrontParts }) {
           setZone('menu');
         }}
       >
-        <Touch at={[notes.kiosk[0], 1.55, Z]} size={[products.length * notes.bay + 1.2, 3.1, 1.3]} />
+        {/* the counter with its round ends, what is between the posts, and the awning: past a post one sees the laboratory, and means that */}
+        <Touch at={[notes.kiosk[0], 0.6, Z]} size={[products.length * notes.bay + 1.1, 1.2, 1.3]} />
+        <Touch at={[notes.kiosk[0], 1.75, Z]} size={[products.length * notes.bay + 0.36, 1.1, 1]} />
+        <Touch at={[notes.kiosk[0], 2.7, Z + 0.2]} size={[products.length * notes.bay + 0.72, 0.8, 1.4]} />
       </Hoverable>
       {/* with the menu open, the counter itself is the way up to it */}
       <Hoverable hid="seat-menu" disabled={!here} onActivate={() => { play('tap'); sit('menu'); }}>

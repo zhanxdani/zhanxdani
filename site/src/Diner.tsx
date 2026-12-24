@@ -19,7 +19,12 @@ export function arm() {
 export function enter() {
   const s = useStore.getState();
   if (s.phase === 'ready') { startAudio(); s.set({ phase: 'entering' }); }
-  else if (wasOn) setMuted(false);
+  back();
+}
+
+/** The diner is in front again, by whichever button: it plays on, if it was playing. */
+export function back() {
+  if (wasOn) setMuted(false);
   wasOn = false;
 }
 

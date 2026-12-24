@@ -46,7 +46,7 @@ export function Home() {
   useEffect(() => { if (!can && pathname === '/3d') navigate('/', { replace: true }); }, [can, pathname, navigate]);
 
   // behind the table: fetch the diner when the page has settled, then build it out of sight.
-  // A visitor saving data gets it only by asking for it
+  // A visitor who saves data, or has a slow line, gets it only by asking for it
   const wanted = built || !thrifty;
   useEffect(() => {
     if (!can || !wanted) return;
@@ -85,7 +85,7 @@ export function Home() {
   // the browser's own back and forward buttons change the view too
   const was = useRef(diner);
   useEffect(() => {
-    if (was.current && !diner) api?.leave();
+    if (diner !== was.current) { if (diner) api?.back(); else api?.leave(); }
     was.current = diner;
   }, [diner]);
 

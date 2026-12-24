@@ -9,7 +9,7 @@ import { create } from 'zustand';
  * to the browser as an animation, which goes on turning even while the scene is being built and nothing else on the page can move.
  */
 export type Path = [seconds: number, percent: number][];
-/** How far the 3D has got behind the table. 'none': not for this device. 'asleep': this visitor saves data, so it is fetched only when asked for. */
+/** How far the 3D has got behind the table. 'none': not for this device. 'asleep': this visitor saves data, or has a slow line, so it is fetched only when asked for. */
 export type DinerState = 'none' | 'asleep' | 'loading' | 'ready';
 export type Plan = { /** performance.now() at the line's first point. */ at: number; path: Path };
 

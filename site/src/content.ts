@@ -10,7 +10,7 @@ import { pick } from './content-overrides';
 
 /** False for an empty field and for a placeholder somebody still has to fill in: a visitor sees neither. */
 export const real = (v?: string): v is string => !!v?.trim() && !v.includes('TODO');
-/** A number the way the site writes it: 1380 and "+" become "1,380+". */
+/** A number the way the site writes it: 1470 and "+" become "1,470+". */
 export const figure = (value: number, suffix = '') => `${value.toLocaleString('en-US')}${suffix}`;
 
 /** Links may only go where a link should: no script URLs from loaded content. */
@@ -65,7 +65,7 @@ export type Product = {
   id: string;
   name: string;
   kind: string;
-  /** `demo` is open by invitation only. */
+  /** `demo` is open by invitation only, and `idea` to nobody yet: it is still in the oven. */
   status: 'live' | 'demo' | 'idea';
   url?: string;
   blurb: string;
@@ -114,6 +114,24 @@ const productsDefault: Product[] = [
     toppings: ['React', 'Postgres', 'Supabase', 'Cloudflare'],
   },
   {
+    id: 'kyrgyzreos',
+    art: '/art/kyrgyzreos.webp',
+    artAlt: 'Poster: a tower crane sets a storey on a house; behind it the town turns into the lines of a blueprint.',
+    name: 'KyrgyzREOS',
+    kind: 'Construction control',
+    status: 'idea',
+    blurb:
+      'One screen for the director of a building company: how many days late each house is, what a day of delay costs, and which work has really been accepted.',
+    role: 'Solo. Product, design and architecture are mine; AI agents write the Rust and the tests.',
+    proud:
+      'Change the pace of work and the finish date moves at once: the same Rust code runs on the server and, as WebAssembly, in the browser.',
+    highlights: [
+      'It checks the 3D model of a house against the Kyrgyz earthquake code, right in the browser, and names the clause. A first look, not a replacement for an engineer.',
+    ],
+    stack: ['Rust', 'WebAssembly', 'Postgres', 'React', 'TypeScript', 'Three.js'],
+    toppings: ['Rust', 'WebAssembly', 'Postgres', 'Three.js'],
+  },
+  {
     id: 'fit-fresh',
     art: '/art/fit-fresh.webp',
     artAlt: 'Poster: an athlete swings a kettlebell beside a fruit smoothie and a stopwatch.',
@@ -131,6 +149,24 @@ const productsDefault: Product[] = [
     toppings: ['Telegram', 'React', 'WebKit'],
   },
   {
+    id: 'the-path',
+    art: '/art/the-path.webp',
+    artAlt: 'Poster: a snow leopard cub in an orange scarf on a road of lanterns that leads up to a tiled arch in the mountains.',
+    name: 'The Path',
+    kind: 'Learning app',
+    status: 'idea',
+    blurb:
+      'A free way to learn Islam step by step, in Russian: 38 short lessons, prayer times, the Quran with a translation, and a compass that finds the way to Mecca.',
+    role: 'Solo. Product, design and architecture are mine, AI agents write the code, and an imam has the last word on the texts.',
+    proud:
+      'No text goes public before an imam has approved it, and any later edit takes the approval off again.',
+    highlights: [
+      'It works offline and asks for no e-mail and no phone number. There are no ads, no coins and no leaderboards, and nobody is shamed for a missed day.',
+    ],
+    stack: ['TypeScript', 'Next.js', 'React', 'Playwright'],
+    toppings: ['Lessons', 'Offline', 'Next.js'],
+  },
+  {
     id: 'mobile-jarvis',
     art: '/art/mobile-jarvis.webp',
     artAlt: 'Poster: a friendly robot at a desk catches paper airplanes flying in through the window and files them as notes.',
@@ -145,6 +181,24 @@ const productsDefault: Product[] = [
     shot: '/art/shots/mobile-jarvis.webp',
     shotAlt: 'The Mobile Jarvis inbox with example tasks; one is marked "Claude\'s on it".',
     toppings: ['Telegram', 'Claude', 'macOS'],
+  },
+  {
+    id: 'pult',
+    art: '/art/pult.webp',
+    artAlt: 'Poster: an octopus in headphones runs a television studio at the bottom of the sea, with something to do for every arm.',
+    name: 'Pult',
+    kind: 'AI video studio',
+    status: 'idea',
+    blurb:
+      'A studio for one person with several YouTube channels: talk to the camera, let the laptop do the editing, and approve every video from the phone.',
+    role: 'Solo. Product, design and architecture are mine; AI agents write the code.',
+    proud:
+      'Nothing is published before a human presses Approve. If something is off, one button sends the video back to the scissors.',
+    highlights: [
+      'The editing never leaves the laptop: Whisper, ffmpeg and a local model cut the pauses and the retakes, add subtitles and a cover, and make Shorts that follow the face.',
+    ],
+    stack: ['Node.js', 'ffmpeg', 'Whisper', 'Gemma', 'Ollama', 'YouTube API'],
+    toppings: ['ffmpeg', 'Whisper', 'Gemma', 'Shorts'],
   },
   {
     id: 'jpass',
@@ -171,7 +225,7 @@ const productsDefault: Product[] = [
     blurb:
       'A voice AI agent that produces a creator\'s blog: topics, scripts, a teleprompter for filming, a food diary through the camera and a nightly look at competitors.',
     role: 'Co-founder. Product and code.',
-    proud: 'Two people took it from the first commit to a demo by invitation in two weeks, with more than 500 automated tests behind it.',
+    proud: 'Two people took it from the first commit to a demo by invitation in two weeks, with more than 750 automated tests behind it by now.',
     stack: ['TypeScript', 'React', 'Supabase', 'Claude API', 'ElevenLabs', 'MediaPipe'],
     shot: '/art/shots/lefiria.webp',
     shotAlt: 'The Lefiria landing page in Russian: "A day with Efi", next to the voice assistant speaking.',
@@ -189,7 +243,7 @@ export const PRODUCT_SHAPE = {
 export const DEFAULT_ART = '/art/testcard.webp';
 export const HOUSE_PIZZA = '/art/pizza-house.webp';
 /** The kiosk has room for this many cloches. */
-export const MAX_PRODUCTS = 7;
+export const MAX_PRODUCTS = 8;
 
 const shippedPizzas = new Set(productsDefault.map((p) => p.id));
 /** The form of an id: lowercase latin, digits and dashes. */
@@ -222,8 +276,8 @@ const loadedProducts = tidyProducts(pick('products', productsDefault.map((p) => 
 export const products: Product[] = loadedProducts.length ? loadedProducts : tidyProducts(productsDefault.map((p) => ({ ...PRODUCT_SHAPE, ...p })));
 
 const statsRaw = pick('stats', [
-  { id: 'commits', value: 1380, suffix: '+', label: 'commits shipped to production', short: 'Commits in production' },
-  { id: 'tests', value: 550, suffix: '+', label: 'end-to-end tests guarding every change', short: 'End-to-end tests' },
+  { id: 'commits', value: 1470, suffix: '+', label: 'commits shipped to production', short: 'Commits in production' },
+  { id: 'tests', value: 630, suffix: '+', label: 'end-to-end tests guarding every change', short: 'End-to-end tests' },
   { id: 'ai', value: 72, suffix: '%', label: 'of commits written by AI agents under my direction', short: 'Commits written by AI agents' },
   { id: 'weeks', value: 8, suffix: '', label: 'weeks from first commit to a live marketplace', short: 'Weeks to a live marketplace' },
 ]);

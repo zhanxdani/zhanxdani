@@ -19,20 +19,20 @@ function Name({ p }: { p: Product }) {
       <Line dish={p.name}>
         {p.url ? <a href={p.url}>{address(p.url)}</a> : p.status === 'live' ? 'for my own use' : 'not served yet'}
       </Line>
-      <p className="cv-kind">{p.kind}{NOTE[p.status]}. {real(p.role) && <span>{p.role}</span>}</p>
+      <p className="cv-kind">{p.kind}{NOTE[p.status]}. {real(p.role) && <span className={p.url ? undefined : 'cv-screen-only'}>{p.role}</span>}</p>
     </>
   );
 }
 
-function Dish({ p }: { p: Product }) {
+function Dish({ p, last }: { p: Product; last: boolean }) {
   return (
-    <article className="cv-dish">
+    <article className={`cv-dish${p.url ? '' : ' cv-own'}${last ? ' cv-last' : ''}`}>
       <img src={p.shot ?? p.art} alt={p.shot ? p.shotAlt : p.artAlt} width={800} height={600} loading="lazy" decoding="async" />
       <div>
         <Name p={p} />
-        {/* on paper a tool that only I can open gets one line */}
+        {/* on paper what nobody else can open yet is told in a sentence */}
         <p>{p.blurb} {real(p.proud) && <span className={p.url ? undefined : 'cv-screen-only'}>{p.proud}</span>}</p>
-        {p.highlights?.filter(real).map((h) => <p key={h}>{h}</p>)}
+        {p.highlights?.filter(real).map((h) => <p key={h} className={p.url ? undefined : 'cv-screen-only'}>{h}</p>)}
         <p className="cv-stack">{p.stack.join(', ')}</p>
       </div>
     </article>
@@ -48,6 +48,8 @@ export function CvPage() {
   const [first, ...others] = products;
   // what a visitor can open comes before what only its owner can
   const rest = others.sort((a, b) => Number(!!b.url) - Number(!!a.url));
+  // on paper those stand in two columns: with an odd number of them the last one is alone
+  const odd = rest.filter((p) => !p.url).length % 2 > 0;
   const jobs = experience.filter((j) => real(j.role));
 
   return (
@@ -109,7 +111,7 @@ export function CvPage() {
       {rest.length > 0 && (
         <section className="cv-in cv-dishes">
           <h2 className="cv-screen-only">Also on the menu</h2>
-          {rest.map((p) => <Dish key={p.id} p={p} />)}
+          {rest.map((p, i) => <Dish key={p.id} p={p} last={odd && !p.url && i === rest.length - 1} />)}
         </section>
       )}
 

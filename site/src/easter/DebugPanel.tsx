@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
+import { products } from '../content';
 import { useStore } from '../state/store';
 import { day, useDay } from '../scene/daylight';
 
@@ -60,7 +61,7 @@ export function DebugPanel() {
       const e = g.addFolder('Easter eggs');
       e.add({ overload: () => useStore.setState({ overload: true }) }, 'overload');
       e.add({ pineapple: () => useStore.setState({ pineapple: true }) }, 'pineapple');
-      e.add({ unlock: () => useStore.setState({ viewedPizzas: ['tourricon', 'fit-fresh', 'mobile-jarvis', 'jpass'] }) }, 'unlock');
+      e.add({ unlock: () => useStore.setState({ viewedPizzas: products.filter((p) => !p.secret).map((p) => p.id) }) }, 'unlock');
     });
     return () => gui?.destroy();
   }, [debug, gl, camera]);

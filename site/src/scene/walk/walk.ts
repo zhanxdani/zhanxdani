@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { products, type ZoneId } from '../../content';
-import { Z } from '../layout';
+import { BAY, Z } from '../layout';
 import { CACTI, LOT_R, ROAD, groundY, roadPoint } from '../terrain';
 
 /**
@@ -51,7 +51,7 @@ type Circle = [x: number, z: number, r: number];
 type Capsule = [ax: number, az: number, bx: number, bz: number, r: number];
 
 /** The menu kiosk: half the length of its middle line, and how far it reaches from that. */
-const KIOSK = { half: products.length * 0.36, r: 0.6 };
+const KIOSK = { half: (products.length * BAY) / 2, r: 0.6 };
 // the car is parked at Z.delivery, turned -0.9 rad: nose toward (0.62, 0.78)
 const carDir: [number, number] = [Math.cos(0.9), Math.sin(0.9)];
 /** Half the car's length, less its rounded ends. */
@@ -93,7 +93,7 @@ const CIRCLES: Circle[] = [
   // drums, tyres, crates
   [-5.75, 0.3, 0.32], [-6.45, -0.1, 0.32], [-5.95, -0.75, 0.32], [-7.9, 1.3, 0.42], [-7.3, 1.4, 0.3], [8.3, 1.9, 0.62],
   // the billboard's posts, the second crate, the table in the shade with its stools
-  [10.55, 0.28, 0.16], [8.1, -1.78, 0.16], [11.17, -0.45, 0.16], [8.72, -2.51, 0.16], [9.09, 2.44, 0.42], [9.9, 4.3, 0.48], [10.5, 3.68, 0.19], [9.07, 4.09, 0.19], [10.14, 5.13, 0.19],
+  [10.55, 0.28, 0.16], [8.1, -1.78, 0.16], [11.17, -0.45, 0.16], [8.72, -2.51, 0.16], [9.09, 2.44, 0.42], [11.6, 4.9, 0.48], [12.2, 4.28, 0.19], [10.77, 4.69, 0.19], [11.84, 5.73, 0.19],
   ...BUTTES,
   ...CACTI.map(([x, z, s]): Circle => [x, z, 0.42 * s]),
 ];
@@ -165,7 +165,7 @@ export const indoors = (x: number, z: number) => Math.abs(x) < 4.2 && z > -2.7 &
 
 /** Where a visitor stands to use each zone, and from how far the prompt shows. */
 const REACH: [ZoneId, number, number, number][] = [
-  ['menu', Z.menu.x, Z.menu.z + 1.2, 2.7],
+  ['menu', Z.menu.x, Z.menu.z + 1.2, Math.max(2.7, KIOSK.half + 0.3)],
   ['reactor', -2.4, 1.2, 2.1],
   ['chef', 0.4, 1.0, 1.9],
   ['datalab', 2.9, -0.6, 2.0],

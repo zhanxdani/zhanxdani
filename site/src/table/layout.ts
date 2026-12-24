@@ -8,7 +8,7 @@ export type Thing = Rect & { id: string; label: string; turn: number };
 
 export const BOX = 400;
 /** Nothing on a real table lies in a row as if by ruler: how far each box is off its line, and how askew. */
-const OFF = [0, 22, -10, 26, 4, 18, -6], TURN = [-1.5, 1, -0.8, 1.6, -1.2, 0.9, -1.4];
+const OFF = [0, 22, -10, 26, 4, 18, -6, 12], TURN = [-1.5, 1, -0.8, 1.6, -1.2, 0.9, -1.4, 1.2];
 
 export type Layout = {
   narrow: boolean;
@@ -24,17 +24,20 @@ export type Layout = {
 };
 
 const thing = (id: string, label: string, x: number, y: number, w: number, h: number, turn = 0): Thing => ({ id, label, x, y, w, h, turn });
-const boxes = (x: number, y: number, step: number): Frame[] => products.map((p, i) => ({ id: p.id, label: p.name, x: x + i * step, y: y + OFF[i % 7], w: BOX, h: BOX, turn: TURN[i % 7], box: true }));
+const boxes = (x: number, y: number, step: number): Frame[] => products.map((p, i) => ({ id: p.id, label: p.name, x: x + i * step, y: y + OFF[i % OFF.length], w: BOX, h: BOX, turn: TURN[i % TURN.length], box: true }));
 
 /**
  * The table on a wide screen. It has the shape of what a laptop leaves free beside the list, so that as a whole it fills it.
  * One reads it like a page, from the upper left; the way into the 3D lies where the reading ends.
+ * More than six boxes make it longer, and what lies above and below them moves apart to fill it.
  */
 function wide(viewer: boolean): Layout {
-  const n = products.length, step = n > 5 ? 440 : 520;
-  const W = Math.max(3240, 236 + n * step + 404), H = 2220, over = W - 3240;
+  const n = products.length, step = n > 5 ? 430 : 520;
+  const W = Math.max(3240, 236 + n * step + 404), H = 2220, over = W - 3240, far = (x: number, share: number) => Math.round(x + over * share);
   // fewer than five boxes stand in the middle of their cloth
   const first = 236 + (Math.max(0, 5 - n) * step) / 2;
+  // the postcard lies where there is room for it: at the end of the table if no viewer stands there, else above a long row of boxes
+  const card = viewer ? (over > 700 ? { x: 2262, y: 176 } : null) : { x: far(2224, 0.3), y: 1560 };
   return {
     narrow: false, W, H,
     frames: [
@@ -43,19 +46,19 @@ function wide(viewer: boolean): Layout {
       { id: 'notes', label: 'Kitchen stories', x: 1190, y: 452, w: 900, h: 250, turn: 0 },
       ...boxes(first, 944, step),
       { id: 'menu', label: 'Stack', x: 150, y: 1484, w: 430, h: 604, turn: -1.2 },
-      { id: 'check', label: 'How I work with AI', x: 642, y: 1506, w: 430, h: 600, turn: 1.1 },
-      { id: 'receipt', label: 'Experience', x: 1132, y: 1462, w: 474, h: 680, turn: -0.8 },
-      { id: 'datalab', label: 'Data Lab', x: 1668, y: 1494, w: 484, h: 610, turn: 0.9 },
-      { id: 'napkin', label: 'Contact', x: 2208 + over, y: 158, w: 430, h: 430, turn: 2.6 },
-      ...(viewer ? [{ id: 'viewer', label: 'The diner in 3D', x: 2220 + over / 2, y: 1480, w: 520, h: 600, turn: 0 }] : []),
+      { id: 'check', label: 'How I work with AI', x: far(642, 0.05), y: 1506, w: 430, h: 600, turn: 1.1 },
+      { id: 'receipt', label: 'Experience', x: far(1132, 0.1), y: 1462, w: 474, h: 680, turn: -0.8 },
+      { id: 'datalab', label: 'Data Lab', x: far(1668, 0.17), y: 1494, w: 484, h: 610, turn: 0.9 },
+      { id: 'napkin', label: 'Contact', x: far(2208, viewer ? 0.84 : 0.4), y: 158, w: 430, h: 430, turn: 2.6 },
+      ...(viewer ? [{ id: 'viewer', label: 'The diner in 3D', x: far(2220, 0.45), y: 1480, w: 520, h: 600, turn: 0 }] : []),
     ],
     things: [
       thing('fork', 'Fork', 112, 190, 112, 426), thing('knife', 'Knife', 1046, 172, 112, 472),
-      thing('phone', 'Phone', 2712 + over, 182, 432, 432, -4),
+      thing('phone', 'Phone', far(2712, viewer ? 0.93 : 0.7), 182, 432, 432, -4),
       thing('greens', 'Basil', 1700, 706, 180, 132, 12),
       thing('caddy', 'Sauces', 2792 + over, 836, 384, 252, -3), thing('cola', 'Cola', 2806 + over, 1118, 204, 204), thing('cutter', 'Pizza cutter', 3030 + over, 1056, 156, 360, 24),
-      ...(viewer ? [] : [thing('postcard', 'Postcard', 2224, 1560, 520, 392, 4)]),
-      thing('plate', 'Lunch', 2786 + over, 1448, 396, 396), thing('coffee', 'Coffee', 2890 + over, 1872, 246, 246),
+      ...(card ? [thing('postcard', 'Postcard', card.x, card.y, 520, 392, 4)] : []),
+      thing('plate', 'Lunch', far(2786, 0.87), 1448, 396, 396), thing('coffee', 'Coffee', 2890 + over, 1872, 246, 246),
     ],
     runner: { y: 806, h: 584 },
     row: { x: first - 40, y: 740, w: (n - 1) * step + BOX + 80, h: 660 },

@@ -15,7 +15,7 @@ import { outdoors, type Baked } from './light';
  */
 
 /** Those there are models of, each named like the painting it was made after. A product with a painting of its own keeps that. */
-const MODELLED = ['house', 'fit-fresh', 'jpass', 'lefiria', 'mobile-jarvis', 'tourricon'];
+const MODELLED = ['house', 'fit-fresh', 'jpass', 'kyrgyzreos', 'lefiria', 'mobile-jarvis', 'pult', 'the-path', 'tourricon'];
 const modelOf = (url = HOUSE_PIZZA) => MODELLED.find((name) => url === `/art/pizza-${name}.webp`);
 
 /** The copper lamp over each bay: how high it hangs, and how far from the street. The light on the dish is what it gives at this distance, squared. */

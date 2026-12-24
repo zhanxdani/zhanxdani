@@ -3,7 +3,8 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 import { HOUSE_PIZZA, products } from '../../content';
 import { P } from '../../lib/palette';
 import { doughShape, pizzaShape } from '../pizza';
-import { BAY, DISH, MIDDLE, RADIUS, bayX, type Held } from '../seat/counter';
+import { BAY } from '../layout';
+import { DISH, MIDDLE, RADIUS, bayX, type Held } from '../seat/counter';
 import notes from './baked.json';
 import { type Cell, cellsOf, fromCell, makeSheet } from './cells';
 import { clearGlass } from './glass';
@@ -11,7 +12,7 @@ import { outdoors, paintNumber, type Baked } from './light';
 import type { Place } from './load';
 
 const [X, , Z] = notes.kiosk, N = products.length;
-if (notes.bay !== BAY || Math.abs(bayX(0) + bayX(N - 1) - 2 * X) > 1e-6) throw new Error('front: the stand was baked for another place than scene/seat/counter.ts has it in');
+if (notes.bay !== BAY || Math.abs(bayX(0) + bayX(N - 1) - 2 * X) > 1e-6) throw new Error('front: the stand was baked for another place than scene/layout.ts has it in');
 /** The glass that stands in the dish: from its middle to its rim. */
 const DOME = 0.345;
 /** Most sorts of topping that are written out at once. */

@@ -318,7 +318,7 @@ def pump(M):
     P.add(studs('screw', [((s * 0.165, -0.2065, z + q), (0, -1, 0)) for s in (-1, 1) for q in (0.21, 0.56, 0.91)], 0.009, M['steel'], 6))
 
 
-TABLE = (9.9, 0, 4.3)
+TABLE = (11.6, 0, 4.9)
 
 
 def table(M):

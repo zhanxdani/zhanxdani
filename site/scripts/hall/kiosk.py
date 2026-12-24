@@ -1,15 +1,15 @@
 """
 The menu stand in front of the diner. The site decides how many pizzas there are, so the stand is made of a
 bay that repeats, and two round ends: `kiosk_bay` once, `kiosk_left` and `kiosk_right`. While the light is
-baked five bays stand there, as many as today; the ones beside the middle one are only there for that.
+baked seven bays stand there, about as many as there are; the ones beside the middle one are only there for that.
 """
 import math
 import bmesh
 from mathutils import Vector
 from kit import TAU, Charts, Line, Prop, ball, box, cyl, lathe, new_object, outward, plate, prism, rrect, sheet, spline, sweep, tube
 
-AT = (5.4, 0, 3.5)
-BAY, COUNT = 0.72, 5
+AT = (6.12, 0, 3.5)
+BAY, COUNT = 0.72, 7             # an odd number: the bay that is kept stands in the middle
 R = 0.475                       # half its depth, and the radius of its round ends
 TOP = 1.02                      # the counter, as the site knows it
 RIDGE, EAVE = (0.5, 3.02), (-0.98, 2.62)        # the awning's upper edge and its lower one: (away, up)

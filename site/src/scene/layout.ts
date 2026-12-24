@@ -1,4 +1,4 @@
-import type { ZoneId } from '../content';
+import { products, type ZoneId } from '../content';
 import type { View } from './view';
 
 export type CamPreset = {
@@ -41,7 +41,7 @@ export const INTRO_POS: [number, number, number] = [-14, 14, 42];
 
 /** World positions of the zones. The building is centred at the origin, front facing +z. */
 export const Z = {
-  menu: { x: 5.4, z: 3.5 },
+  menu: { x: 6.12, z: 3.5 },
   reactor: { x: -2.5, z: -1.8 },
   chef: { x: 0.4, z: -0.9 },
   datalab: { x: 3.35, z: -0.9 },
@@ -49,14 +49,24 @@ export const Z = {
   delivery: { x: -7.0, z: 6.6 },
 };
 
+/** The menu stand as it was modelled (scripts/hall/kiosk.py): how far its bays are apart. There is one to every pizza, and half a metre more at either end. */
+export const BAY = 0.72;
+/** How much longer it is than with five of them, for which its views were made: from that much farther off it is seen as well. */
+const LONGER = Math.max(1, (products.length * BAY + 0.9) / (5 * BAY + 0.9));
+/** Steps back from what is looked at until the whole length of the stand is in the picture again. */
+export const alongStand = ({ eye, look, need, ...more }: View): View => ({
+  ...more, look, need: [need[0], need[1] / LONGER],
+  eye: [look[0] + (eye[0] - look[0]) * LONGER, look[1] + (eye[1] - look[1]) * LONGER, look[2] + (eye[2] - look[2]) * LONGER],
+});
+
 /**
  * Where each zone is looked at from: all the pizzas of the stand side by side, the oven's window between the two guests at
  * the counter, the cook with room over his head for what he says, the car from in front of its hood, where the pizza box is.
  */
 export const CAMS: Record<ZoneId, CamPreset> = {
   menu: {
-    wide: { eye: [5.2, 2.4, 8.2], look: [5.4, 1.42, 3.5], need: [1.12, 0.8] },
-    tall: { eye: [5.4, 2.7, 10.6], look: [5.4, 1.45, 3.5], need: [0.5, 0.4] },
+    wide: alongStand({ eye: [Z.menu.x - 0.2, 2.4, 8.2], look: [Z.menu.x, 1.42, 3.5], need: [1.12, 0.8] }),
+    tall: { eye: [Z.menu.x, 2.7, 10.6], look: [Z.menu.x, 1.45, 3.5], need: [0.5, 0.4] },
     minDist: 2.5, maxDist: 7, minPolar: d2r(45), maxPolar: d2r(85), minAzimuth: -d2r(45), maxAzimuth: d2r(45),
   },
   reactor: {

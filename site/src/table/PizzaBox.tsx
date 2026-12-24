@@ -9,13 +9,15 @@ type Fact = { key: string; label: string; text?: string; chips?: string[]; url?:
 const STAMP: Record<Product['status'], string> = { live: 'Live', demo: 'By invitation', idea: 'In the oven' };
 const TASTE: Record<Product['status'], string> = { live: 'It is live. Go and try it:', demo: 'Served by invitation for now. Read the menu at the door:', idea: 'Still in the oven. The smell is already here:' };
 /** Every box is printed in one colour, as pizza boxes are. */
-const INKS = ['#b5302a', '#1c5f5c', '#7d4212', '#2f4a86', '#74305c', '#3f6420', '#99451b'];
+const INKS = ['#b5302a', '#1c5f5c', '#7d4212', '#2f4a86', '#74305c', '#3f6420', '#99451b', '#5a3f86'];
 
 /** A project is read slice by slice: each slice of its pizza is one thing worth knowing. */
 function factsOf(p: Product): Fact[] {
   const out: Fact[] = [{ key: 'what', label: 'What it is', text: p.blurb }];
   if (real(p.role)) out.push({ key: 'role', label: 'My part', text: p.role });
   if (real(p.proud)) out.push({ key: 'proud', label: 'Proud of', text: p.proud });
+  const more = p.highlights?.find(real);
+  if (more) out.push({ key: 'more', label: 'What else', text: more });
   if (p.stack.length) out.push({ key: 'stack', label: 'Baked with', chips: p.stack });
   out.push(p.url
     ? { key: 'taste', label: 'Taste it', text: TASTE[p.status], url: p.url }

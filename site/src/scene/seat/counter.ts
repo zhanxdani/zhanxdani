@@ -2,14 +2,14 @@ import * as THREE from 'three';
 import { play } from '../../audio/sound';
 import { cvFile, person, products, real, type Product } from '../../content';
 import { allPizzasViewed, useStore } from '../../state/store';
-import { Z } from '../layout';
+import { BAY, Z } from '../layout';
 import { walker } from '../walk/walk';
 import { attend, type Note, type Place, type Thing, type Vec } from './head';
 
 const N = products.length, { x: X, z: MID } = Z.menu, { lerp, clamp } = THREE.MathUtils;
 
-/** The stand as it was modelled (scripts/hall/kiosk.py): how far its bays are apart, how high a pizza lies on its dish, how far it leans back against its prop, and how large it is from the middle to the rim. */
-export const BAY = 0.72, DISH = 1.054, LEAN = 0.38, RADIUS = 0.26;
+/** The stand as it was modelled (scripts/hall/kiosk.py): how high a pizza lies on its dish, how far it leans back against its prop, and how large it is from the middle to the rim. */
+export const DISH = 1.054, LEAN = 0.38, RADIUS = 0.26;
 /** How far a pizza's underside is below its middle, and how high that middle is when it lies there. */
 export const LOW = 0.025, MIDDLE = DISH + 0.002 + RADIUS * Math.sin(LEAN) + LOW * Math.cos(LEAN);
 /** Where the middle of a bay is along the counter. */
@@ -160,7 +160,7 @@ export function lookInto(id: string) {
   useStore.setState({ zone: 'menu', seat: true, focus: `pizza-${id}`, selectedPizza: id });
 }
 
-const STATUS = { live: 'live', demo: 'demo, by invitation', idea: 'an idea so far' };
+const STATUS = { live: 'live', demo: 'demo, by invitation', idea: 'still in the oven' };
 function aside(i: number) {
   if (!counter.sliced[i]) return 'Turn it by hand.';
   let left = 0;

@@ -465,8 +465,9 @@ function pult(): Act {
   /** Since the button was pressed, in seconds: the clip takes off, is on the air, and the next one is cut. */
   const OFF = 0.18, AIR = 1.35, CUT = 3.1, OPEN = THREE.MathUtils.degToRad(17);
   const at = new THREE.Vector3(), eye = new THREE.Vector3(), axis = new THREE.Vector3(), q = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ');
-  /** Whether nothing has been sent yet since the world came up. */
-  let fresh = true, look = 0, nod = 0, cut = 0;
+  /** There are two clips: which one waits on the telephone, and which one is on its way to the screen or on the air. How far each of them has got and how large it is, now and when the button was last pressed. */
+  let waits = 0, sent = -1, was = 0, look = 0, nod = 0, cut = 0;
+  const far = [0, 1], size = [1, 0], from = [0, 1], had = [1, 0];
   return {
     next: 'Approve',
     run(s) {
@@ -474,24 +475,30 @@ function pult(): Act {
       const press = s.home('button'), down = still || step < 1 ? 0 : smootherstep(t, 0, 0.1) * (1 - smootherstep(t, 0.16, 0.42));
       s.put('button', at.lerpVectors(press.at, marks.press, down), press.turn);
 
-      // two clips take turns: one waits or is on its way, the other one is on the air until it is covered
-      const sent = step > 0 ? (step - 1) % 2 : -1;
+      // they take turns: the one that waits flies over and covers the one on the air, which comes back as the next to be sent
+      if (s.grown < 0.9) { waits = was = 0; sent = -1; from[0] = had[1] = 0; from[1] = had[0] = 1; }
+      if (was !== step) {
+        was = step;
+        for (let i = 0; i < 2; i++) { from[i] = far[i]; had[i] = size[i]; }
+        if (step > 0) { sent = waits; waits = 1 - waits; } else sent = -1;
+      }
       eye.copy(phone.at);
       for (let i = 0; i < 2; i++) {
-        let k = 0, size = 1;
-        if (i === sent) k = still ? 1 : smootherstep(t, OFF, AIR);
-        else if (step > 0) { if (still) k = 0; else if (t < AIR) { k = 1; size = step > 1 ? 1 : 0; } else size = pop((t - CUT) / 0.45); }
-        // at the beginning there is nothing on the air
-        else if (i === 1) { k = 1; size = still ? 0 : 1 - smootherstep(t, 0, 0.35); if (s.grown < 1 || fresh) size = 0; } else size = still || s.grown < 1 || fresh ? 1 : pop(t / 0.45);
+        const ready = from[i] > 0 ? 0 : had[i];
+        if (i === sent) { far[i] = still ? 1 : smootherstep(t, OFF, AIR); size[i] = still ? 1 : lerp(ready, 1, smootherstep(t, 0, OFF)); }
+        else if (step > 0 && i === waits && !still && t < AIR) { far[i] = lerp(from[i], 1, smootherstep(t, 0, 0.4)); size[i] = had[i]; }
+        else if (i === waits) { far[i] = 0; size[i] = still ? 1 : step > 0 ? pop((t - CUT) / 0.45) : lerp(ready, 1, pop(t / 0.45)); }
+        // from the beginning again: off the air
+        else { far[i] = 1; size[i] = still ? 0 : had[i] * (1 - smootherstep(t, 0, 0.35)); }
+        const k = far[i];
         at.lerpVectors(phone.at, screen, k);
         const arc = Math.sin(Math.PI * k);
         at.y += 0.10 * arc;
         at.z += 0.20 * arc + (i === sent ? 0.004 : 0);
         if (i === sent && k < 1) eye.copy(at);
         // the first was lit on the telephone, and leans; the second one was lit on the screen
-        s.put(`clip${i}`, at, phone.turn * (1 - k), i ? -lean * (1 - k) : lean * k, 0, size * lerp(1, fits, k) * (1 + 0.12 * arc));
+        s.put(`clip${i}`, at, phone.turn * (1 - k), i ? -lean * (1 - k) : lean * k, 0, size[i] * lerp(1, fits, k) * (1 + 0.12 * arc));
       }
-      if (step > 0) fresh = false; else if (s.grown < 0.9) fresh = true;
 
       // it cuts the next one as soon as one is out, and now and then while nobody asks for any
       const busy = step > 0 ? smootherstep(t, AIR, AIR + 0.2) * (1 - smootherstep(t, CUT - 0.2, CUT)) : 0, idle = smootherstep(Math.sin(time * 0.9), 0.55, 0.75);

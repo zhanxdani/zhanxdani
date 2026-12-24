@@ -1,4 +1,5 @@
 import type { ZoneId } from '../content';
+import { Z, alongStand } from '../scene/layout';
 import { bayX, flagship } from '../scene/seat/counter';
 import type { View as Seen } from '../scene/view';
 
@@ -42,8 +43,8 @@ export const STOPS: Stop[] = [
   },
   {
     id: 'stand', hour: 0.1, zone: 'menu', side: 'left',
-    wide: { eye: [4.9, 2.15, 7], look: [5.4, 1.42, 3.5], need: [1.25, 0.8] },
-    tall: { eye: [5.4, 2.5, 9.4], look: [5.4, 1.5, 3.5], need: [0.5, 0.5] },
+    wide: alongStand({ eye: [Z.menu.x - 0.5, 2.15, 7], look: [Z.menu.x, 1.42, 3.5], need: [1.25, 0.8] }),
+    tall: { eye: [Z.menu.x, 2.5, 9.4], look: [Z.menu.x, 1.5, 3.5], need: [0.5, 0.5] },
   },
   {
     id: 'world', hour: 0.16, zone: 'menu', side: 'right',

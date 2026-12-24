@@ -363,8 +363,8 @@ def pill(svg: Svg, x, y, status: str) -> float:
 
 
 def project(theme: str, static: bool, index: int, item: dict) -> str:
-    """A project card. The first project is drawn wide."""
-    featured = index == 1
+    """A project card. The first project is drawn wide, and so is one that says "wide"."""
+    featured = index == 1 or item.get("wide", False)
     W, H = (1000, 268) if featured else (TW, TH)
     svg = Svg(W, H, theme, f'{item["name"]}, {PILL[item["status"]].lower()}. {item["desc"]}', static)
     t = svg.t

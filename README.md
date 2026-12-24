@@ -21,14 +21,21 @@ I'm Zhantai, founder of **[Tourricon](https://tourricon.com/en)** and an AI prod
 <a href="https://lefiria-landing.vercel.app"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/project-lefiria-dark.svg"><img src="assets/project-lefiria-light.svg" width="49%" alt="Lefiria, demo by invitation: a voice AI agent that produces a creator's blog, from topics and scripts to a teleprompter for filming."></picture></a>
 </p>
 
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/project-kyrgyzreos-dark.svg"><img src="assets/project-kyrgyzreos-light.svg" width="100%" alt="KyrgyzREOS, construction control, in progress: one screen for the director of a building company that shows how many days late each house is and what a day of delay costs. The same Rust code runs on the server and in the browser."></picture>
+
+<p>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/project-path-dark.svg"><img src="assets/project-path-light.svg" width="49%" alt="The Path, learning app, in progress: a free way to learn Islam step by step, in Russian. Works offline, has no ads, and no text goes public before an imam has approved it."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/project-pult-dark.svg"><img src="assets/project-pult-light.svg" width="49%" alt="Pult, AI video studio, in progress: one person talks to the camera, the laptop does the editing, and nothing is published before it is approved on the phone."></picture>
+</p>
+
 ## How I build
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/pipeline-dark.svg"><img src="assets/pipeline-light.svg" width="100%" alt="How I build: one founder, a team of AI agents. 1 Spec: I decide what to build and write it down. 2 AI agents: Claude Code writes most of the code. 3 Tests: 550+ end-to-end tests on a copy of the database. 4 Review: I read every change before it ships. 5 Deploy: every push goes live automatically."></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/pipeline-dark.svg"><img src="assets/pipeline-light.svg" width="100%" alt="How I build: one founder, a team of AI agents. 1 Spec: I decide what to build and write it down. 2 AI agents: Claude Code writes most of the code. 3 Tests: 630+ end-to-end tests on a copy of the database. 4 Review: I read every change before it ships. 5 Deploy: every push goes live automatically."></picture>
 
 <p>
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/stat-weeks-dark.svg"><img src="assets/stat-weeks-light.svg" width="49%" alt="8 weeks from first commit to a live marketplace"></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/stat-commits-dark.svg"><img src="assets/stat-commits-light.svg" width="49%" alt="1,380+ commits shipped to production"></picture>
-<picture><source media="(prefers-color-scheme: dark)" srcset="assets/stat-tests-dark.svg"><img src="assets/stat-tests-light.svg" width="49%" alt="550+ end-to-end tests guarding every change"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/stat-commits-dark.svg"><img src="assets/stat-commits-light.svg" width="49%" alt="1,470+ commits shipped to production"></picture>
+<picture><source media="(prefers-color-scheme: dark)" srcset="assets/stat-tests-dark.svg"><img src="assets/stat-tests-light.svg" width="49%" alt="630+ end-to-end tests guarding every change"></picture>
 <picture><source media="(prefers-color-scheme: dark)" srcset="assets/stat-ai-dark.svg"><img src="assets/stat-ai-light.svg" width="49%" alt="72% of commits written by AI agents"></picture>
 </p>
 

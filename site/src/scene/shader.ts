@@ -1,6 +1,6 @@
-/** Swaps one piece of a shader, and says so when three.js has changed and the piece is no longer there. */
+/** Swaps one piece of a shader, and says so when the library it comes from has changed and the piece is no longer there. */
 export function swap(src: string, from: string, to: string) {
-  if (!src.includes(from)) throw new Error(`shader: this three.js has no "${from.slice(0, 60)}"`);
+  if (!src.includes(from)) throw new Error(`shader: there is no longer a "${from.slice(0, 60)}"`);
   return src.replace(from, () => to);
 }
 

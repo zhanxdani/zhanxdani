@@ -130,7 +130,9 @@ const WEAVE = /* glsl */ `{
   if ( high > 0.0 ) {
     vec3 px = dFdx( - vViewPosition ), py = dFdy( - vViewPosition ), rx = cross( py, normal ), ry = cross( normal, px );
     float det = dot( px, rx );
-    normal = normalize( abs( det ) * normal - sign( det ) * ( dFdx( high ) * rx + dFdy( high ) * ry ) );
+    vec3 bent = abs( det ) * normal - sign( det ) * ( dFdx( high ) * rx + dFdy( high ) * ry );
+    // (at its very edge a surface may have no such direction)
+    if ( dot( bent, bent ) > 0.0 ) normal = normalize( bent );
   }
   float edge = 1.0 - saturate( dot( normal, normalize( vViewPosition ) ) );
   diffuseColor.rgb *= max( 0.0, 1.0 + tone ) * ( 1.0 + fuzz * edge * edge * edge );

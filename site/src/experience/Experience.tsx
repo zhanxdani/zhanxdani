@@ -2,7 +2,7 @@ import { useSeen } from './park';
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Canvas, events, useFrame } from '@react-three/fiber';
 import { EffectComposer, Bloom, Vignette, Noise, ChromaticAberration, ToneMapping, SMAA } from '@react-three/postprocessing';
-import { ToneMappingMode, type VignetteEffect } from 'postprocessing';
+import { ToneMappingMode, type EffectComposer as Composer, type VignetteEffect } from 'postprocessing';
 import * as THREE from 'three';
 import { useStore } from '../state/store';
 import { Pizzeria } from '../scene/Pizzeria';
@@ -15,6 +15,7 @@ import { LENS } from '../scene/seat/head';
 import { useScreen } from '../state/screen';
 import { DebugPanel } from '../easter/DebugPanel';
 import { GFX, useProto } from '../ui/proto';
+import { guard } from './glow';
 import { Pace } from './Pace';
 import { Warm } from './Warm';
 import { ladder, span } from './quality';
@@ -42,9 +43,11 @@ function Effects({ msaa }: { msaa: number }) {
   const corners = useRef<VignetteEffect>(null);
   // the corners of the picture go dark while somebody looks into a pizza
   useFrame(() => { if (corners.current) corners.current.darkness = 0.5 + 0.22 * Math.max(...counter.grown); });
+  // edges are smoothed more or less without building all of this anew: while that goes on there is no picture
+  const [first] = useState(msaa);
   return (
-    <EffectComposer key={`${msaa}${smaa}`} multisampling={msaa} enableNormalPass={false}>
-      <Bloom luminanceThreshold={fx.bloomThreshold} luminanceSmoothing={0.3} intensity={fx.bloom} mipmapBlur radius={0.6} />
+    <EffectComposer ref={(c: Composer | null) => { if (c && c.multisampling !== msaa) c.multisampling = msaa; }} key={`${smaa}`} multisampling={first} enableNormalPass={false}>
+      <Bloom ref={guard} luminanceThreshold={fx.bloomThreshold} luminanceSmoothing={0.3} intensity={fx.bloom} mipmapBlur radius={0.6} />
       {/* the sunlit dirt and the bulbs are both brighter than white: roll them off like film */}
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
       <Vignette ref={corners} offset={0.3} darkness={0.5} />

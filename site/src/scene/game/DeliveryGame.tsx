@@ -31,8 +31,10 @@ function Beam({ color, height = 20 }: { color: string; height?: number }) {
         }`, /* glsl */ `
         uniform vec3 uColor; varying vec3 vSide, vEye; varying float vUp;
         void main() {
-          float facing = abs( dot( normalize( vSide.xz ), normalize( vEye.xz ) ) ), far = smoothstep( 9.0, 70.0, length( vEye ) );
-          float fade = pow( 1.0 - vUp, mix( 1.7, 0.6, far ) ) * smoothstep( 0.0, 0.02, vUp );
+          // (at the edge of a triangle a value may lie just outside its range, and the power of a negative one is no number at all)
+          float up = clamp( vUp, 0.0, 1.0 ), far = smoothstep( 9.0, 70.0, length( vEye ) );
+          float facing = min( 1.0, abs( dot( vSide.xz, vEye.xz ) ) / max( length( vSide.xz ) * length( vEye.xz ), 1e-4 ) );
+          float fade = pow( 1.0 - up, mix( 1.7, 0.6, far ) ) * smoothstep( 0.0, 0.02, up );
           gl_FragColor = vec4( uColor, mix( 0.13, 0.7, far ) * facing * facing * fade );
         }`),
       make(/* glsl */ `
@@ -42,8 +44,8 @@ function Beam({ color, height = 20 }: { color: string; height?: number }) {
         void main() {
           float r = length( vAt ), soft = fwidth( r ) + 0.012;
           float ring = smoothstep( 1.06 - soft, 1.06 + soft, r ) * ( 1.0 - smoothstep( 1.17 - soft, 1.17 + soft, r ) );
-          float wave = fract( - uTime * 0.45 ), run = exp( - pow( ( r - 0.25 - 0.75 * wave ) * 11.0, 2.0 ) ) * wave * 0.5;
-          float glow = 0.2 * exp( - pow( ( r - 1.1 ) * 4.2, 2.0 ) ) + 0.1 * ( 1.0 - smoothstep( 0.0, 1.1, r ) );
+          float wave = fract( - uTime * 0.45 ), off = ( r - 0.25 - 0.75 * wave ) * 11.0, by = ( r - 1.1 ) * 4.2;
+          float run = exp( - off * off ) * wave * 0.5, glow = 0.2 * exp( - by * by ) + 0.1 * ( 1.0 - smoothstep( 0.0, 1.1, r ) );
           gl_FragColor = vec4( uColor, 0.75 * ring + run + glow );
         }`),
     ];

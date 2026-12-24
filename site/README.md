@@ -60,8 +60,8 @@ light up with four looks into the diner. Pressing any of them then *is* the leve
 power-on sequence starts, with no page load. If the button is pressed before the diner is ready, the usual loader
 with its lever is shown. "Quick view" in the
 diner (loader, top right corner, the phone's menu) brings the table back just as it was left, and
-mutes the diner until the visitor returns. A browser set to save data fetches the diner only when
-asked. A device that cannot run the scene gets the table without the sign and the viewer, and so does a visitor
+mutes the diner until the visitor returns. On a browser set to save data, or a line the browser itself calls 3G or
+slower (`saving()` in `lib/capability.ts`), the diner is fetched only when asked for. A device that cannot run the scene gets the table without the sign and the viewer, and so does a visitor
 whose connection lost a part of it. The lever, the sign and the viewer wait for the scene itself:
 they light up once everything in it has come.
 
@@ -163,6 +163,7 @@ src/
   experience/
     Experience.tsx         <Canvas>, post-processing (bloom, vignette, grain, aberration)
     quality.ts             the quality ladder: pixel ratio and edge smoothing per rung, for phones and for desktops
+    glow.ts                keeps broken pixels out of the bloom, which would spread them over the whole picture
     Pace.tsx               reads the frame rate and moves the picture up or down that ladder
     CameraRig.tsx          OrbitControls limits + GSAP camera flights between zones; stands down in walk mode and in first person
   scene/
@@ -384,7 +385,9 @@ clear colour in its map, so with an opaque clear colour it laid a pale veil over
 that no night could darken.) The pale, dusty look that veil gave the sunlit dirt now comes from
 the dirt's own material, which mixes in the haze colour of the hour (`scene/dust.ts`), so it goes
 dark with the sky. There is one post-processing pass: bloom,
-then ACES tone mapping, vignette and grain; the renderer's exposure in `experience/Experience.tsx`
+then ACES tone mapping, vignette and grain. Bloom spreads whatever a pixel holds, so a single one that is not a
+number would black out the whole picture for as long as it is there: `experience/glow.ts` keeps such a pixel out of it. A rung with
+more or less edge smoothing changes the buffers of that pass and does not build it anew. As for brightness, the renderer's exposure in `experience/Experience.tsx`
 sets how bright the sunlit ground lands. The clock moves the sun, and the map follows it without
 becoming a per-frame cost: while the hour changes the map is drawn again only once the light has
 turned a set angle and a set time has passed (0.006 rad and 0.08 s on desktop, 0.05 rad and 0.5 s
@@ -460,7 +463,8 @@ and converted to WebP, except the product screenshots in `shots/`. No stock imag
 
 | Files | Where it shows | Made with |
 | --- | --- | --- |
-| `hero.webp`, `hero-portrait.webp`, `og.jpg` | loader backdrop (landscape and portrait phones), social preview | Higgsfield |
+| `hero.webp`, `hero-portrait.webp` | loader backdrop (landscape and portrait phones) | Higgsfield |
+| `og.jpg` | what a shared link shows, 1200 by 630 | the scene itself (`?time=dusk&hq`), with a paper card laid over it |
 | `sky.webp` | the backdrop: painted at golden hour, tinted in a shader for the other hours | Higgsfield |
 | `sand.webp`, `wood.webp` | desert sand and the dirt lot, the diner's back wall | Figma AI image generation |
 | `billboard.webp` | roadside billboard | Figma AI image generation |

@@ -45,9 +45,13 @@
 
 /* ---------- a shift ---------- */
 .hud.phone .game-bar { top: var(--t); }
-/* (its bar takes the top of an upright screen: the sound waits under it) */
+.hud.phone.playing .toast { top: calc(var(--t) + 120px); }
+.hud.phone.playing:not(.upright) .toast { top: calc(var(--t) + 92px); }
+/* (its bar takes the top of an upright screen: the sound waits under it, and whatever is said beside that) */
 .hud.phone.upright.playing .pb-icons { top: calc(var(--t) + 118px); }
-.hud.phone .game-flash { top: 27%; font-size: 25px; }
+.hud.phone.upright.playing .toast { left: calc((100vw - 52px) / 2); max-width: calc(100vw - 68px); }
+.hud.phone .game-flash { top: max(31%, calc(var(--t) + 222px)); font-size: min(25px, 7vw); }
+.hud.phone:not(.upright) .game-flash { top: calc(var(--t) + 176px); font-size: min(25px, 3.9vw); }
 .hud.phone .game-fact { bottom: calc(var(--b) + 166px); }
 .hud.phone .game-fact span { font-size: 18px; }
 

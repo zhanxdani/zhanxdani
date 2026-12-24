@@ -47,7 +47,8 @@
 .game-goal.gold .game-arrow { fill: #ffd34d; }
 .game-who { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .game-dist { color: var(--cream); font-variant-numeric: tabular-nums; }
-.game-flash { position: fixed; top: 31%; left: 50%; transform: translateX(-50%); font-family: 'Righteous', sans-serif; font-size: 34px; white-space: nowrap; pointer-events: none; text-shadow: 0 2px 0 rgba(0,0,0,0.55), 0 0 18px rgba(0,0,0,0.5); animation: game-flash 1.7s ease-out forwards; }
+/* (rises as it goes, and is not to meet a notice: a stamp comes with the first delivery) */
+.game-flash { position: fixed; top: max(31%, 236px); left: 50%; transform: translateX(-50%); font-family: 'Righteous', sans-serif; font-size: 34px; white-space: nowrap; pointer-events: none; text-shadow: 0 2px 0 rgba(0,0,0,0.55), 0 0 18px rgba(0,0,0,0.5); animation: game-flash 1.7s ease-out forwards; }
 .game-flash.good { color: var(--lamp-hot); } .game-flash.bad { color: #ff8a73; } .game-flash.gold { color: #ffd34d; }
 @keyframes game-flash { 0% { opacity: 0; transform: translate(-50%, 16px) scale(0.85); } 12% { opacity: 1; transform: translate(-50%, 0) scale(1.06); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -34px) scale(1); } }
 .game-fact { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 3px; width: min(460px, calc(100vw - 20px)); padding: 10px 16px 13px; border: 2px solid #ffd34d; border-radius: 14px; background: #20140a; box-shadow: 0 0 30px rgba(255,211,77,0.35); pointer-events: none; animation: toast-in 0.3s ease; }
@@ -91,6 +92,8 @@
 }
 /* a shift's bar needs the middle of the top, and the window at its end most of what is under it */
 @media (max-width: 1140px) { .hud:is(.playing, .over) .card { display: none; } }
+/* what else there is to say waits under the bar */
+.hud.playing .toast { top: 138px; }
 /* the card of a golden customer lies along the foot, where a narrower window has the hint */
 @media (max-width: 1100px) { .hud:has(.game-fact) .hint { display: none; } }
 @media (max-width: 900px) { .hud.playing .ways { display: none; } }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { tourText } from '../content';
 import { start } from '../game/delivery';
 import { STAMPS, cardFull, count } from '../loyalty/card';
@@ -33,16 +33,16 @@ export function Doings({ done }: { done?: () => void }) {
   );
 }
 
-/** True for a moment whenever there is one more: the card gives a little hop for a new stamp. */
+/** How many stamps the card's button has shown so far. */
+let shown = useStore.getState().stamps.length;
+
+/** True for a moment when there are more: the card gives a little hop for a new stamp, if it was earned out of sight (in an open zone, say) as soon as the button is back. */
 function useFresh(many: number) {
-  const seen = useRef(many), [fresh, setFresh] = useState(false);
+  const [settled, settle] = useState(shown), fresh = many > settled;
   useEffect(() => {
-    const more = many > seen.current;
-    seen.current = many;
-    if (!more) return;
-    setFresh(true);
-    const t = window.setTimeout(() => setFresh(false), 1400);
+    if (!fresh) return;
+    const t = window.setTimeout(() => { shown = many; settle(many); }, 1400);
     return () => window.clearTimeout(t);
-  }, [many]);
+  }, [fresh, many]);
   return fresh;
 }

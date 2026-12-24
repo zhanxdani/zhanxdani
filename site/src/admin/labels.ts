@@ -26,7 +26,7 @@ export const FIELDS: Record<string, string> = {
   value: 'Число', suffix: 'Суффикс', label: 'Подпись', short: 'Короткая подпись для /cv', note: 'Примечание', headline: 'Заголовок', steps: 'Шаги', text: 'Текст',
   robotLines: 'Реплики робота', pineappleLine: 'Реплика про ананас', intro: 'Вступление', projects: 'Проекты', tools: 'Инструменты',
   figures: 'Крупные цифры', series: 'Числа для самописца', paragraphs: 'Абзацы', stories: 'Истории', company: 'Компания', period: 'Период', school: 'Учебное заведение',
-  sign: 'Вывеска', roadSign: 'Дорожный знак', billboardChef: 'Имя шефа на билборде', criticalLamp: 'Табличка у лампы', classified: 'Надпись «засекречено»',
+  sign: 'Вывеска', roadSign: 'Дорожный знак', billboardChef: 'Имя шефа на билборде', criticalLamp: 'Табличка у лампы', fuelBoard: 'Заголовок табло у печи', classified: 'Надпись «засекречено»',
   loading: 'Текст загрузки', lever: 'Подпись рычага', stable: 'Сообщение после перегрузки', bugFixed: 'Сообщение «баг починен»',
   earlier: 'Раньше', design: 'Дизайн',
   menu: 'Заголовок над коробками', menuHint: 'Подсказка под ним', openMe: 'Реплика курсора у первой коробки', viewer: 'Название стереоочков', ready: 'Сообщение «3D готово»', readyText: 'Пояснение к нему',

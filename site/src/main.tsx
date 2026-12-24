@@ -7,9 +7,15 @@ import { loadOverrides } from './content-overrides';
 // is evaluated, so the app is imported only once it has been looked up.
 loadOverrides().finally(async () => {
   const { default: App } = await import('./App');
-  createRoot(document.getElementById('root')!).render(
+  createRoot(document.getElementById('root')!, { onUncaughtError: empty }).render(
     <StrictMode>
       <App />
     </StrictMode>,
   );
-});
+}).catch(empty);
+
+/** Nothing is on the page now: index.html has words for that. */
+function empty(error: unknown) {
+  reportError(error);
+  (window as { lost?: () => void }).lost?.();
+}

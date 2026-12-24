@@ -65,6 +65,9 @@ slower (`saving()` in `lib/capability.ts`), the diner is fetched only when asked
 whose connection lost a part of it. The lever, the sign and the viewer wait for the scene itself:
 they light up once everything in it has come.
 
+Should the page's own first files not arrive, or not start, there would be nothing on it at all. `index.html` tries
+once more by itself and then shows the name, the job and the way to the PDF (`#lost`); without JavaScript it shows them at once.
+
 How long that takes nobody can know beforehand, so the count (`lib/wait.ts`) is a promise and not a
 measurement: quick to ninety, then a per cent every one to three seconds with the tenths turning in between
 (the sign on the table writes them out from ninety-nine on, where a slow device waits longest),

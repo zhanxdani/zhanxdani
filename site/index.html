@@ -49,9 +49,49 @@
         });
       }
     </script>
+    <script>
+      // for when the page stays empty: one more try comes by itself, since most things get lost only once; then the words
+      // in #lost. main.tsx calls this too
+      window.lost = function () {
+        clearTimeout(window.lost.soon);
+        window.lost.soon = setTimeout(function () {
+          if (document.getElementById('root').firstChild) return;
+          try {
+            if (navigator.onLine !== false && Date.now() - (sessionStorage.getItem('zp.lost') || 0) > 60000) {
+              sessionStorage.setItem('zp.lost', Date.now());
+              return location.reload();
+            }
+          } catch (e) { /* storage unavailable: then there is no telling whether this was the second try already */ }
+          document.getElementById('lost').hidden = false;
+        }, 300);
+      };
+      // a script that did not come, or one that this browser cannot read
+      addEventListener('error', function (e) { if (e.target.tagName === 'SCRIPT' || /\/assets\//.test(e.filename)) window.lost(); }, true);
+    </script>
+    <style>
+      /* for the words in #lost. They stand in the page itself because the style sheet can get lost as well */
+      #lost { position: fixed; inset: 0; display: grid; place-content: center; justify-items: start; padding: 24px; background: #1a100b; color: #f4e7c5; font: 400 16px/1.5 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; }
+      #lost[hidden], #root:not(:empty) ~ #lost { display: none; }
+      #lost h1 { margin: 0; font: 400 40px/1.1 Righteous, system-ui, sans-serif; }
+      #lost p { max-width: 24em; margin: 14px 0 22px; text-wrap: balance; }
+      #lost h1 + p { margin: 6px 0 0; color: #ffc267; }
+      #lost div { display: flex; flex-wrap: wrap; gap: 10px; }
+      #lost a { padding: 10px 18px; border: 1px solid #b9a58d; border-radius: 99px; color: #fff8e8; text-decoration: none; }
+      #lost a:first-child { border-color: #c2361f; background: #c2361f; }
+    </style>
+    <noscript><style>#lost[hidden] { display: grid; }</style></noscript>
   </head>
   <body>
     <div id="root"></div>
+    <!-- without JavaScript, or when the page's own script does not come or cannot start, there would be nothing here at all.
+         The PDF needs no script -->
+    <main id="lost" role="alert" hidden>
+      <h1>Zhantai Dan</h1>
+      <p>Full-stack / AI Product Engineer</p>
+      <p>This page did not come up in your browser. Here is the résumé as a PDF.</p>
+      <div><a href="/cv.pdf">CV as PDF</a><a href="">Try again</a><a href="https://www.linkedin.com/in/zhantaidan">LinkedIn</a></div>
+    </main>
+    <script nomodule>window.lost()</script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

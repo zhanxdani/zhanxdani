@@ -21,7 +21,11 @@ export function Dialog({ label, className, children }: { label: string; classNam
     window.addEventListener('keydown', round);
     return () => {
       window.removeEventListener('keydown', round);
-      (came?.isConnected && came !== document.body ? came : document.querySelector<HTMLElement>('.pb-more'))?.focus({ preventScroll: true });
+      // (a moment later: the phone's menu may be on its way back into the page just now)
+      queueMicrotask(() => {
+        if (document.activeElement !== document.body) return;
+        (came?.isConnected && came !== document.body ? came : document.querySelector<HTMLElement>('.pb-more'))?.focus({ preventScroll: true });
+      });
     };
   }, []);
   return <section ref={box} className={className} role="dialog" aria-modal aria-label={label} tabIndex={-1} onClick={(e) => e.stopPropagation()}>{children}</section>;

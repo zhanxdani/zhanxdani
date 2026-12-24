@@ -61,7 +61,7 @@ I'm Zhantai, founder of **[Tourricon](https://tourricon.com/en)** and an AI prod
 
 ## My résumé is a diner
 
-<a href="https://zhanxdani.vercel.app/3d"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/diner-still.webp"><img src="assets/diner.webp" width="100%" alt="A walk round Zhantonio's Pizza, the 3D diner that doubles as my résumé: the neon sign at dusk, the pizza stand, a small world inside a pizza, the atomic oven, the robot cook and the delivery car at night"></picture></a>
+<a href="https://zhanxdani.vercel.app/3d"><picture><source media="(prefers-reduced-motion: reduce)" srcset="assets/diner-still.webp"><img src="assets/diner.webp" width="100%" alt="A walk round Zhantonio's Pizza, the 3D diner that doubles as my résumé: the neon sign at dusk, the stand with its eight pizzas, the small worlds inside four of them, the robot cook and the delivery car at night"></picture></a>
 
 A diner in 3D that runs in the browser: every pizza is a product, and a one-minute tour shows the rest. [Walk in](https://zhanxdani.vercel.app/3d), see it all [on one table](https://zhanxdani.vercel.app), or read the [plain CV](https://zhanxdani.vercel.app/cv) ([PDF](https://zhanxdani.vercel.app/cv.pdf)).
 

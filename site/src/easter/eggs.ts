@@ -6,11 +6,15 @@ import { notOurs } from '../experience/park';
 
 const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
 
+/** The letters typed last. */
+let typed = '';
+/** Whether the word "pineapple" is being typed: its L is not the one that opens the loyalty card. */
+export const spelling = () => /pineappl?$/.test(typed);
+
 /** Keyboard easter eggs: the Konami code (reactor overload) and typing "pineapple". */
 export function useEasterEggs() {
   useEffect(() => {
     let k = 0;
-    let typed = '';
     const onKey = (e: KeyboardEvent) => {
       if (notOurs(e)) return;
       const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
@@ -39,7 +43,8 @@ function overload() {
 
 function pineapple() {
   const s = useStore.getState();
-  s.set({ pineapple: true });
+  // (the hint is on the loyalty card, so the word may well be typed over it: it makes room for the cook's answer)
+  s.set({ pineapple: true, cardOpen: false });
   play('ding', 0.8);
   window.setTimeout(() => useStore.getState().set({ pineapple: false }), 9000);
 }

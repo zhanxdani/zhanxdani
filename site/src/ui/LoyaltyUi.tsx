@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { useStore } from '../state/store';
 import { play } from '../audio/sound';
 import { cvFile, person, real, sceneText } from '../content';
+import { spelling } from '../easter/eggs';
 import { SECRETS, SECRETS_FOR_GOLD, STAMPS, cardFull, count, goldEarned, setGold } from '../loyalty/card';
 import { notOurs } from '../experience/park';
 import { Dialog } from './Dialog';
@@ -44,7 +45,7 @@ export function LoyaltyUi() {
   useEffect(() => {
     const down = (e: KeyboardEvent) => {
       const s = useStore.getState();
-      if (e.code !== 'KeyL' || e.repeat || e.metaKey || e.ctrlKey || e.altKey || notOurs(e) || s.admin || s.phase !== 'scene' || s.game.status === 'playing') return;
+      if (e.code !== 'KeyL' || e.repeat || e.metaKey || e.ctrlKey || e.altKey || notOurs(e) || spelling() || s.admin || s.phase !== 'scene' || s.game.status === 'playing') return;
       play('tap');
       s.set({ cardOpen: !s.cardOpen });
     };

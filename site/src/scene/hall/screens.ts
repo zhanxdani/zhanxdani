@@ -2,9 +2,8 @@ import * as THREE from 'three';
 import { dataScience, fuelRods, person, sceneText } from '../../content';
 import { P } from '../../lib/palette';
 import { makeCrtMaterial, textCanvas } from '../CrtMaterial';
-import { LOG } from '../zones/labLog';
 
-/** How often the terminal and the oscilloscope are drawn again, in seconds. */
+/** How often the oscilloscope is drawn again, in seconds. */
 export const EVERY = 0.08;
 
 /** A canvas for one of the model's screens: its pictures are laid out from the top down. */
@@ -14,39 +13,35 @@ function screen(w: number, h: number, lines: number) {
   return { ...c, mat: makeCrtMaterial({ color: P.phosphorAmber, map: c.tex, lines }) };
 }
 
-/** The Data Lab's terminal: a log that keeps typing itself. */
-export function makeTerminal() {
-  const { draw, mat } = screen(640, 400, 100);
-  return {
-    mat,
-    draw(t: number) {
-      const n = Math.floor(t * 1.2) % (LOG.length + 4);
-      const lines = LOG.slice(Math.max(0, n - 9), n + 1);
-      draw(lines.length ? lines : ['> _'], P.phosphorAmber, 36);
-    },
-  };
-}
-
-/** The oscilloscope: a trace that is drawn afresh when the zone opens. `shown` runs from 0 to 1. */
+/**
+ * The oscilloscope. Its trace is the rain itself: a peak for every event, one after another. It is drawn afresh when
+ * the zone opens (`shown` runs from 0 to 1), and a number can stand under it.
+ */
 export function makeScope() {
-  const S = 256;
+  const S = 384, BASE = S * 0.62, HIGH = S * 0.4, WIDE = 11;
   const { ctx, tex, mat } = screen(S, S, 80);
+  const { series } = dataScience, most = Math.max(...series) || 1;
+  const rain = (x: number) => { const i = Math.floor(x), k = (x - i - 0.5) / 0.2; return (series[((i % series.length) + series.length) % series.length] / most) * Math.exp(-k * k); };
   return {
     mat,
-    draw(t: number, shown: number, lively: boolean, reduced: boolean) {
+    draw(t: number, shown: number, reduced: boolean, number: string) {
       ctx.clearRect(0, 0, S, S);
-      ctx.strokeStyle = 'rgba(255,179,71,0.25)'; ctx.lineWidth = 1;
+      ctx.strokeStyle = 'rgba(255,179,71,0.25)'; ctx.lineWidth = 1.5;
       ctx.beginPath();
-      for (let i = 0; i <= 8; i++) { ctx.moveTo(i * 32, 0); ctx.lineTo(i * 32, S); ctx.moveTo(0, i * 32); ctx.lineTo(S, i * 32); }
+      for (let i = 0; i <= 8; i++) { ctx.moveTo((i * S) / 8, 0); ctx.lineTo((i * S) / 8, S); ctx.moveTo(0, (i * S) / 8); ctx.lineTo(S, (i * S) / 8); }
       ctx.stroke();
-      const amp = lively ? 1 : 0.5;
-      ctx.strokeStyle = P.phosphorAmber; ctx.lineWidth = 3; ctx.shadowColor = P.phosphorAmber; ctx.shadowBlur = 8;
+      ctx.strokeStyle = ctx.fillStyle = P.phosphorAmber; ctx.lineWidth = 4; ctx.shadowColor = P.phosphorAmber; ctx.shadowBlur = 10;
       ctx.beginPath();
-      for (let i = 0; i <= 128 * shown; i++) {
-        const y = S / 2 - Math.sin(i / 7 + t * (reduced ? 0.5 : 2)) * 40 * amp - Math.sin(i / 2.3 + t * 3) * 12 * amp;
-        if (i) ctx.lineTo(i * 2, y); else ctx.moveTo(i * 2, y);
+      for (let i = 0; i <= 220 * shown; i++) {
+        const x = i / 220, hum = reduced ? 0 : Math.sin(i / 2.3 + t * 9) * 1.6, y = BASE - rain(x * WIDE + t * (reduced ? 0.15 : 0.8)) * HIGH + hum;
+        if (i) ctx.lineTo(x * S, y); else ctx.moveTo(x * S, y);
       }
       ctx.stroke();
+      if (number) {
+        ctx.font = `${S * 0.2}px VT323, monospace`;
+        ctx.textAlign = 'center';
+        ctx.fillText(number, S / 2, S * 0.85, S * 0.6);
+      }
       ctx.shadowBlur = 0;
       tex.needsUpdate = true;
     },

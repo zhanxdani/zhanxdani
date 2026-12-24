@@ -3,8 +3,8 @@ import { useStore } from '../state/store';
 import { play } from '../audio/sound';
 import { cvFile, person, real, sceneText } from '../content';
 import { SECRETS, SECRETS_FOR_GOLD, STAMPS, cardFull, count, goldEarned, setGold } from '../loyalty/card';
+import { typing } from '../lib/typing';
 
-const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
 /** Each stamp lands a little crooked, the same way every time. */
 const tilt = (i: number) => ((i * 37) % 17) - 8;
 

@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useStore } from '../state/store';
 import { cvFile, person, zones } from '../content';
 import { toggleMute } from '../audio/sound';
+import { typing } from '../lib/typing';
 import { Crt } from './panels/Crt';
 import { TimeUi } from './TimeUi';
 import { CONTENT } from './panels/ZonePanels';
@@ -10,6 +11,9 @@ import { GameUi } from './GameUi';
 import { LoyaltyUi } from './LoyaltyUi';
 import { PhoneBar } from './PhoneBar';
 import { ProtoSwitch } from './ProtoSwitch';
+import { SeatUi } from './SeatUi';
+import { PLACES } from '../scene/seat/places';
+import { stepBack } from '../scene/seat/head';
 
 /** A phone's bottom menu has room for one word a zone. */
 const SHORT: Record<string, string> = { reactor: 'Oven', chef: 'Chef', datalab: 'Lab' };
@@ -27,6 +31,8 @@ export function Hud() {
   const walk = useStore((s) => s.walk);
   const playing = useStore((s) => s.game.status === 'playing');
   const driving = useStore((s) => s.driving);
+  const seat = useStore((s) => s.seat);
+  const focus = useStore((s) => s.focus);
   const [glitch, setGlitch] = useState(false);
 
   useEffect(() => {
@@ -38,8 +44,7 @@ export function Hud() {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      const t = e.target as HTMLElement | null;
-      if (e.key.toLowerCase() === 'm' && !e.metaKey && !e.ctrlKey && !(t && /^(INPUT|TEXTAREA)$/.test(t.tagName))) toggleMute();
+      if (e.key.toLowerCase() === 'm' && !e.metaKey && !e.ctrlKey && !typing(e.target)) toggleMute();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -50,7 +55,7 @@ export function Hud() {
   const title = zone ? zones.find((z) => z.id === zone)!.label : '';
 
   return (
-    <div className={`hud ${inScene ? 'show' : ''} ${mobile && zone ? 'sheet-open' : ''} ${walk && !zone ? 'walking' : ''} ${playing && !zone ? 'playing' : ''} ${driving && !zone ? 'driving' : ''} ${mobile ? 'phone' : ''}`}>
+    <div className={`hud ${inScene ? 'show' : ''} ${mobile && zone ? 'sheet-open' : ''} ${walk && !zone ? 'walking' : ''} ${playing && !zone ? 'playing' : ''} ${driving && !zone ? 'driving' : ''} ${seat ? 'seated' : ''} ${mobile ? 'phone' : ''}`}>
       <a className="skip" href="/cv">Skip to plain CV →</a>
       <a className="skip quick" href="/table">Quick view →</a>
       {/* first in the page, so every panel that opens lies over it */}
@@ -72,17 +77,18 @@ export function Hud() {
       </nav>
       {!mobile && (
         <div className="corner">
-          {zone && <button className="pill" onClick={() => setZone(null)}>◀ Back</button>}
+          {zone && <button className="pill" onClick={seat ? stepBack : () => setZone(null)}>◀ {!seat ? 'Back' : focus ? 'Lean back' : PLACES[zone]!.leave}</button>}
           <button className="pill" onClick={toggleMute} aria-pressed={soundOn} title="Toggle sound (M)">{soundOn ? '🔊 Sound' : '🔇 Muted'}</button>
         </div>
       )}
-      {mobile && zone && Content && (
+      {mobile && zone && !seat && Content && (
         <div className="sheet">
           <Crt title={title} tone={zone === 'reactor' ? 'green' : 'amber'} onBack={() => setZone(null)}><Content key={zone} /></Crt>
         </div>
       )}
       {toast && <div className="toast" role="status">{toast}</div>}
       {glitch && <div className="glitch" aria-hidden />}
+      <SeatUi />
       <WalkUi />
       <GameUi />
       <LoyaltyUi />
@@ -91,6 +97,8 @@ export function Hud() {
         ? 'Pizza from the diner to the beam · Shift to run · Space to hop tumbleweeds · Esc to quit'
         : driving && !zone
         ? 'W and S for gas and brake · A and D to steer · Space is the handbrake · H for the horn · F to get out'
+        : seat
+        ? 'Drag to look around, or use the arrows · press anything with a dot · Esc to go back'
         : walk && !zone
         ? 'WASD or arrows to walk · Shift to run · Space to hop · drag to look · E to open · F to drive the car · Esc to stop'
         : 'Drag to look around · click the signpost · G to walk around · Esc to go back'}</p>

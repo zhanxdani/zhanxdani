@@ -5,11 +5,11 @@ import { HOUSE_PIZZA } from '../content';
 import { P } from '../lib/palette';
 import { useStore } from '../state/store';
 import { pizzaShape } from './pizza';
-import type { ThreeElements } from '@react-three/fiber';
+import type { ThreeElements, ThreeEvent } from '@react-three/fiber';
 
 type HoverProps = ThreeElements['group'] & {
   hid: string;
-  onActivate?: () => void;
+  onActivate?: (e: ThreeEvent<MouseEvent>) => void;
   children: ReactNode;
   disabled?: boolean;
   /**
@@ -17,7 +17,12 @@ type HoverProps = ThreeElements['group'] & {
    * strength, applied only to parts that are not lamps themselves.
    */
   glow?: number;
+  /** In first person only what is within reach answers: this is. */
+  seated?: boolean;
 };
+
+/** A pointer that travelled further than this between going down and coming up was looking around, not pressing. */
+export const DRAG = 8;
 
 /** The pointer meets the whole thing or nothing: if it met the parts, it would leave the thing and come back on its way from one to the next. */
 function asOne(this: THREE.Object3D, raycaster: THREE.Raycaster, hits: THREE.Intersection[]) {
@@ -30,11 +35,12 @@ function asOne(this: THREE.Object3D, raycaster: THREE.Raycaster, hits: THREE.Int
 /**
  * Wraps a clickable object: pointer cursor, warm lamp glow on hover, and a callback on click/tap.
  */
-export function Hoverable({ hid: id, onActivate, children, disabled, glow, ...rest }: HoverProps) {
+export function Hoverable({ hid: id, onActivate, children, disabled, glow, seated, ...rest }: HoverProps) {
   const group = useRef<THREE.Group>(null);
   const saved = useRef<Map<THREE.MeshStandardMaterial, [THREE.Color, number]>>(new Map());
   const lit = useRef(false);
   const set = useStore((s) => s.set);
+  const deaf = () => !!disabled || (useStore.getState().seat && !seated);
 
   const apply = (on: boolean) => {
     const g = group.current;
@@ -63,7 +69,7 @@ export function Hoverable({ hid: id, onActivate, children, disabled, glow, ...re
       raycast={asOne}
       {...rest}
       onPointerOver={(e) => {
-        if (disabled) return;
+        if (deaf()) return;
         e.stopPropagation();
         if (!lit.current) { lit.current = true; apply(true); set({ hovered: id }); document.body.style.cursor = 'pointer'; }
       }}
@@ -72,9 +78,9 @@ export function Hoverable({ hid: id, onActivate, children, disabled, glow, ...re
         if (lit.current) { lit.current = false; apply(false); if (useStore.getState().hovered === id) set({ hovered: null }); document.body.style.cursor = ''; }
       }}
       onClick={(e) => {
-        if (disabled) return;
+        if (deaf() || e.delta > DRAG) return;
         e.stopPropagation();
-        onActivate?.();
+        onActivate?.(e);
       }}
     >
       {children}

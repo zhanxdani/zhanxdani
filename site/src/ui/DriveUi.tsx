@@ -1,8 +1,8 @@
 import { useEffect, useRef } from 'react';
 import { useStore } from '../state/store';
 import { MPH, car, honk, leaveCar } from '../scene/drive/drive';
+import { TOUCH } from '../lib/capability';
 
-const touch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
 /** The dial sweeps 240 degrees for 0 to 100 on the clock. */
 const angle = (mph: number) => -120 + Math.min(100, Math.max(0, mph)) * 2.4;
 const TICKS = [0, 10, 20, 30, 40, 50, 60, 70, 80, 90, 100];
@@ -45,8 +45,8 @@ export function DriveUi() {
           <text x="60" y="94" className="speedo-unit">MPH</text>
         </svg>
       </div>
-      <button className="walk-open drive-out" onClick={leaveCar}>{!touch && <kbd>F</kbd>} Get out</button>
-      {(touch || mobile) && <button className="walk-jump" onPointerDown={honk} aria-label="Horn">📯</button>}
+      <button className="walk-open drive-out" onClick={leaveCar}>{!TOUCH && <kbd>F</kbd>} Get out</button>
+      {(TOUCH || mobile) && <button className="walk-jump" onPointerDown={honk} aria-label="Horn">📯</button>}
     </>
   );
 }

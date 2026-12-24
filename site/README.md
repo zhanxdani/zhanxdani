@@ -114,6 +114,8 @@ token: someone who finds the prompt on their own device sees a form asking for a
 not have. **Забыть устройство** wipes the token from a browser; revoking the token on GitHub
 locks every device at once. If the password is forgotten, wipe and enter a token again.
 
+The lab's computer opens the console too: sit down at it and type `operator`.
+
 Loaded content is never trusted: every value is fitted to the type of the default it replaces,
 links may only be `http(s)`, `mailto:` or site paths, pictures may only come from `/art/`, and a
 broken or missing `content.json` leaves the defaults in place. The kiosk seats at most seven
@@ -145,7 +147,7 @@ src/
     Experience.tsx         <Canvas>, post-processing (bloom, vignette, grain, aberration)
     quality.ts             the quality ladder: pixel ratio and edge smoothing per rung, for phones and for desktops
     Pace.tsx               reads the frame rate and moves the picture up or down that ladder
-    CameraRig.tsx          OrbitControls limits + GSAP camera flights between zones; stands down in walk mode
+    CameraRig.tsx          OrbitControls limits + GSAP camera flights between zones; stands down in walk mode and in first person
   scene/
     layout.ts              zone positions and camera presets (tune framing here)
     Pizzeria.tsx           assembles the diorama; power-on timer; fetches the building below
@@ -184,17 +186,20 @@ src/
     zones/kitchen.ts       the kitchen's clock: where the cook is in a round, how hot the oven runs, whether a pizza is served
     zones/Patrons.tsx      two of the sixteen customers on the counter stools while no shift is running
     zones/Wisps.tsx        steam: over the served pizza, the oven's stack and its window
-    zones/labLog.ts        the lines on the Data Lab's terminal
+    zones/labLog.ts        what the Data Lab's computer types while nobody sits at it
     zones/records.ts       changing the record (a click on the jukebox, or J); the records themselves are in audio/jukebox.ts
     hall/                  the inside of the diner: Hall.tsx (the room, the Data Lab, the jukebox: what moves and shines),
                            Kitchen.tsx (oven, cook, television), Cook.tsx and cook.ts (his round, second by second),
                            light.ts (the baked light), live.ts (the same lamps for whatever is not baked), mirror.ts (what polished
                            things mirror), hang.ts (all moving parts as one mesh on numbered hooks), load.ts, Touch.tsx,
-                           screens.ts (terminal, oscilloscope, chart paper), baked.json (written by the bake)
+                           screens.ts (oscilloscope, television, chart paper), baked.json (written by the bake)
     front/                 the outside of the diner: Front.tsx (roof, sign, pylon, yard), Kiosk.tsx and kiosk.ts (the menu
                            stand, for any number of pizzas), Car.tsx and car.ts, light.ts (paint, wear and light in one shader),
                            letters.ts (the sign's letters, cut from the font), writing.ts (all other lettering), bulbs.ts,
                            cells.ts (posters and pizzas on one sheet), glass.ts, load.ts, baked.json (written by the bake)
+    seat/                  first person: head.ts (where the eyes are, and how they get to a thing), Seat.tsx (turning the head by hand,
+                           what can be pressed), places.ts (where one can take a seat), desk.ts (the things on the lab's bench and what
+                           each does), computer.ts (the lab's computer: pages, commands, screen), Balls.tsx (paper for the waste basket)
     zones/CarBeams.tsx     the delivery car's headlamp beams after dark, hung on the car's group at run time
     ambient/Ambient.tsx    HoloPizza, FlyingScooter, tumbleweeds on four runs, the dust devil, Steam, PizzaRain
     ambient/Traffic.tsx    the highway's traffic: a sedan, a pickup and a freight truck of the period, headlamps at night;
@@ -209,6 +214,7 @@ src/
     PhoneBar.tsx           a phone's top bar: name chip, clock, sound, and a menu for walking, the game, the card and the CV
     proto.ts, ProtoSwitch.tsx  render presets on trial, behind `?proto` (see Performance)
     WalkUi.tsx             walk mode's keys, toggle, "open" and "drive" prompts and the thumb stick for touch screens
+    SeatUi.tsx             first person's card, the names of things, and the keyboard's way to all of them
     DriveUi.tsx            the speedometer, "Get out" and the horn button
     LoyaltyUi.tsx          the punch card: stamps, the secret menu with hints, the coupon, the gold-paint switch
     GameUi.tsx             the game's HUD: shift clock, score, streak, warmth bar, arrow to the next stop, golden file card, summary
@@ -242,6 +248,13 @@ GSAP (camera flights) · Web Audio (sound) · lil-gui (`#debug`) · zustand · r
   arrows to walk, `Shift` to run, `Space` to hop, drag to turn the camera, scroll or pinch to move it
   in and out. Walk up to a zone and press `E` (or tap the prompt) to open it; `Esc` closes the zone,
   and once more leaves walk mode. On touch screens a thumb stick and a jump button appear.
+- **The chair in the Data Lab**: walk up to the lab and press `E`, or open the zone and click the chair (or "Sit down at the
+  computer" in its panel). From there you see the lab through your own eyes: drag or use the arrows to look round, scroll or
+  pinch to look closer, press anything with a dot. The computer works: press a line on its screen, or type `help`; it opens the
+  projects, draws the rain event by event and leads to the operator console. The oscilloscope steps through the Data Lab's
+  figures, the poster, the printout and the pinboard say what they are about, the lamp has a switch, the coffee can be drunk
+  and the waste basket wants paper balls. `Esc` leans back from a thing, and once more stands up. What the things say comes
+  from `dataScience` in `src/content.ts`.
 - "Play delivery", or `E` on the glowing spot in front of the diner while walking: **Half-Life
   Delivery**. Take a pizza from the spot, run it to the customer under the beam, come back for the
   next. There are sixteen kinds of customer (six desert regulars and ten walk-ins off the internet), never the same kind twice running. The shift clock starts at 35 s; every delivery pays some back, a smaller share each round,
@@ -283,6 +296,7 @@ GSAP (camera flights) · Web Audio (sound) · lil-gui (`#debug`) · zustand · r
 - `Skip to plain CV` is always visible; `/cv` has no effects and works without JavaScript-heavy features.
 - No WebGL, ≤2 CPU cores or ≤2 GB device memory: the visitor gets the table without the "See it in 3D" button; `/3d` shows the table too.
 - `prefers-reduced-motion`: no flicker, grain, glitch or camera shake; flights are short and linear; ambient objects stay put, the dust hangs still and the mast's beacon is steady. The day does not run by itself: the scene goes straight to the visitor's hour and stays there, and picking another changes it at once, with no sweep of the shadows. The highway is empty, the birds stay on their wire, there is no dust devil or shimmer, the moths and fireflies hold still, and the cook only rolls the dough.
+- In first person `Tab` goes from thing to thing: the head turns to each, and `Enter` presses it. The computer's screen is in the page as text too.
 - Lamp flicker, the marquee chase, the critical lamp and the overload flash all stay at or below 3 Hz.
 - Phones (a narrow or upright screen): the camera pulls back far enough to hold the whole sign, zone info opens as a bottom sheet, touch orbit works.
   The name card and the buttons fold into a bar: a small name chip, round buttons for the hour and the sound, and
@@ -399,13 +413,13 @@ and converted to WebP, except the product screenshots in `shots/`. No stock imag
 | `testcard.webp` | idle picture on the About television | Higgsfield |
 | `emblem.webp`, `favicon.png`, `apple-touch-icon.png` | house emblem: counter, loader, name card, tab icon | Higgsfield |
 | `mat/cactus.webp`, `mat/pole.webp` | saguaro skin; telephone poles | Higgsfield |
-| `mat/walnut.webp`, `mat/cloth.webp` | read by the model scripts, not by the site: the wood of the lab bench and the television, the cloth in the hall | Higgsfield |
+| `mat/walnut.webp`, `mat/cloth.webp` | read by the model scripts, not by the site: the wood of the lab bench, the jukebox and the television; the cloth over the jukebox's speaker and the television's | Higgsfield |
 | `mat/dough.webp` | the dough on the counter and in the cook's hands | Higgsfield |
 | `mat/env.webp` | golden-hour panorama that the chrome, glass and enamel reflect (made from `sky.webp`: the sky over a blurred ground half) | Higgsfield |
 | `mat/road.webp` | the two-lane highway, tiled along its length | Higgsfield |
 | `mat/strata.webp` | red sandstone for the buttes and the boulders | Higgsfield |
 | `mat/scrub.webp`, `mat/weed.webp` | sagebrush and tumbleweed cut-outs (transparent WebP, keyed from a black background) | Higgsfield |
-| `mat/card.webp`, `mat/boxlid.webp` | kraft cardboard and the printed lid of the pizza boxes in the delivery game | Higgsfield |
+| `mat/card.webp`, `mat/boxlid.webp` | kraft cardboard and the printed lid of the pizza boxes in the delivery game; the lid is on the boxes behind the counter too | Higgsfield |
 | `small/*.webp` | the product posters and pizzas once more, in the size the menu stand shows them | the pictures above, by `scripts/hall/pack.py small`: run it again when one of them is replaced |
 | `../hall/*`, `../front/*` | the diner, inside and outside: its model, colours and light | Blender, by `scripts/hall` (the poster in the lab is `rain.webp` with its title set on it) |
 

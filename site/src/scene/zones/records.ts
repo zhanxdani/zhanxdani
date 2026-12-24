@@ -2,8 +2,7 @@ import { useEffect } from 'react';
 import { play } from '../../audio/sound';
 import { nextRecord } from '../../audio/jukebox';
 import { useStore } from '../../state/store';
-
-const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+import { typing } from '../../lib/typing';
 
 /** Puts the next record on, and says which. */
 export function changeRecord() {

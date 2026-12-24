@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import notes from './baked.json';
+import { P } from '../../lib/palette';
 import { alarm, day } from '../daylight';
 import { number, swap } from '../shader';
 import { lampPower } from './live';
@@ -41,6 +42,10 @@ const shared = {
   uSky: { value: new THREE.Vector3() },
   /** Seconds, for what wanders by itself: the colours in the jukebox's arch. */
   uTime: { value: 0 },
+  /** The thing that is pointed at in first person: the box it stands in, and the light it gets for that. */
+  uLow: { value: new THREE.Vector3() }, uHigh: { value: new THREE.Vector3() }, uTouch: { value: new THREE.Vector3() },
+  /** How the mug on the lab's bench has been moved from where it was modelled, in its mesh's own measure. */
+  uMug: { value: new THREE.Matrix4() },
 };
 /** The colour and the strength of the lab's own lamps, and of the oven's core. */
 const own = { value: new THREE.Vector3() }, core = { value: new THREE.Vector3() };
@@ -74,6 +79,19 @@ export function setCore(power: number) {
 export function setGlow(slot: number, color: THREE.Color, power: number, own = 0) {
   glow[slot].set(color.r * power, color.g * power, color.b * power, own);
 }
+
+const LAMP = new THREE.Color(P.lamp);
+/** Turns a lamp on whatever of the furniture stands in a box. The furniture is a few large meshes: this is how one thing of it can be told from the rest. */
+export function setTouch(box: THREE.Box3, power: number) {
+  shared.uLow.value.copy(box.min);
+  shared.uHigh.value.copy(box.max);
+  shared.uTouch.value.set(LAMP.r, LAMP.g, LAMP.b).multiplyScalar(0.5 * power);
+}
+
+/** The box the mug stands in on the bench: see `mug` in scripts/hall/lab.py. */
+const MUG = [[3.372, 0.801, -1.049], [3.488, 0.9, -0.943]].map((p) => `vec3( ${p.map(number).join(', ')} )`);
+/** Moves the mug: `by` says how, in the room, and `mesh` is where the mesh it belongs to stands. */
+export const setMug = (by: THREE.Matrix4, mesh: THREE.Matrix4) => { shared.uMug.value.copy(mesh).invert().multiply(by).multiply(mesh); };
 
 /** The room as polished things mirror it (see mirror.ts), and the place it was photographed from: see PROBES in scripts/hall/bake.py. */
 export const PLACES = { lab: [1.7, 1.55, 0.1], kitchen: [-0.95, 1.62, 0.05] } as const;
@@ -120,6 +138,10 @@ type Options = {
 const VERTEX_HEAD = /* glsl */ `
 attribute vec2 baked;
 varying vec2 vBaked;
+uniform vec3 uLow;
+uniform vec3 uHigh;
+uniform mat4 uMug;
+varying float vTouch;
 #ifdef PAINTED
   attribute vec3 paint;
   attribute vec2 finish;
@@ -135,6 +157,8 @@ varying vec2 vBaked;
 
 const VERTEX_MAIN = /* glsl */ `
 vBaked = baked;
+vec3 stands = ( modelMatrix * vec4( position, 1.0 ) ).xyz;
+vTouch = step( 5.5, dot( step( uLow, stands ) + step( stands, uHigh ), vec3( 1.0 ) ) );
 #ifdef PAINTED
   vPaint = paint * paint;
   vFinish = finish;
@@ -195,6 +219,8 @@ const TUBE = /* glsl */ `
 
 const FRAGMENT_HEAD = /* glsl */ `
 varying vec2 vBaked;
+varying float vTouch;
+uniform vec3 uTouch;
 uniform sampler2D tLamps;
 uniform sampler2D tOwn;
 uniform sampler2D tSky;
@@ -309,6 +335,8 @@ export function lightByBake(m: THREE.MeshStandardMaterial, lit: Lit, o: Options 
     Object.assign(s.uniforms, shared, lit, o.chart);
     s.vertexShader = swap(s.vertexShader, '#include <common>', `#include <common>\n${VERTEX_HEAD}`);
     s.vertexShader = swap(s.vertexShader, '#include <uv_vertex>', `#include <uv_vertex>\n${VERTEX_MAIN}`);
+    s.vertexShader = swap(s.vertexShader, '#include <begin_vertex>', `#include <begin_vertex>
+      if ( all( greaterThan( stands, ${MUG[0]} ) ) && all( lessThan( stands, ${MUG[1]} ) ) ) transformed = ( uMug * vec4( transformed, 1.0 ) ).xyz;`);
 
     let f = s.fragmentShader;
     f = swap(f, '#include <common>', `#include <common>\n${FRAGMENT_HEAD}${o.chart ? PAPER.head : ''}`);
@@ -335,6 +363,8 @@ export function lightByBake(m: THREE.MeshStandardMaterial, lit: Lit, o: Options 
         shine = vec3( 0.38 + 0.73 * k * k ) + 0.5 * smoothstep( 0.9, 1.0, k );
       } else if ( vGlow.w > 1.5 ) shine = lens * tube( ( ( vec4( - vViewPosition, 1.0 ) - viewMatrix[ 3 ] ) * viewMatrix ).xyz );
       totalEmissiveRadiance += vGlow.rgb * shine;`);
+
+    f = swap(f, '#include <lights_physical_fragment>', '#include <lights_physical_fragment>\ntotalEmissiveRadiance += vTouch * uTouch * diffuseColor.rgb;');
 
     // the lamps, the sky's bounce and the fill are in the pictures; of the live lights only the one with a shadow counts
     let begin = THREE.ShaderChunk.lights_fragment_begin;

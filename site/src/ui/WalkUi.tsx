@@ -1,15 +1,18 @@
 import { useEffect, useRef } from 'react';
 import { useStore } from '../state/store';
-import { zones } from '../content';
+import { zones, type ZoneId } from '../content';
 import { play } from '../audio/sound';
 import { input } from '../scene/walk/walk';
 import { enterCar, honk, leaveCar } from '../scene/drive/drive';
 import { petCat } from '../easter/Cat';
+import { PLACES } from '../scene/seat/places';
 import { DriveUi } from './DriveUi';
+import { typing } from '../lib/typing';
+import { TOUCH } from '../lib/capability';
 
 const MOVE = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'ShiftLeft', 'ShiftRight']);
-const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
-const touch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+/** Opens a zone the courier stands at: where there is a place to take, that is what one walks up to it for. */
+const enter = (z: ZoneId) => { const s = useStore.getState(); if (PLACES[z]) s.sit(z); else s.setZone(z); };
 
 /** The thumb stick: a pad that reports how far, and which way, the thumb is from its middle. */
 function Stick() {
@@ -77,7 +80,7 @@ export function WalkUi() {
       else if (e.code === 'Space') { input.jump = true; e.preventDefault(); }
       else if (e.code === 'KeyE' && s.nearCat && !e.repeat) petCat();
       // a delivery shift keeps the zones shut: E is not for reading while the clock runs
-      else if ((e.code === 'KeyE' || e.code === 'Enter') && s.near && !e.repeat && s.game.status === 'idle' && !s.game.atPickup) { play('tap'); s.setZone(s.near); }
+      else if ((e.code === 'KeyE' || e.code === 'Enter') && s.near && !e.repeat && s.game.status === 'idle' && !s.game.atPickup) { play('tap'); enter(s.near); }
     };
     const up = (e: KeyboardEvent) => input.keys.delete(e.code);
     const drop = () => input.keys.clear();
@@ -94,7 +97,7 @@ export function WalkUi() {
   if (phase !== 'scene' || admin) return null;
   const roaming = walk && !zone && !driving;
   const zoneOffer = roaming && !!near && idle;
-  const label = near ? zones.find((z) => z.id === near)!.label : '';
+  const offer = near && (PLACES[near]?.invite ?? `Open ${zones.find((z) => z.id === near)!.label}`);
   return (
     <>
       {/* on a phone the way in is in the bar's menu, and the way out is the bar's red button */}
@@ -104,23 +107,23 @@ export function WalkUi() {
         </button>
       )}
       {zoneOffer && (
-        <button className="walk-open" onClick={() => useStore.getState().setZone(near)}>
-          {!touch && <kbd>E</kbd>} Open {label}
+        <button className="walk-open" onClick={() => enter(near)}>
+          {!TOUCH && <kbd>E</kbd>} {offer}
         </button>
       )}
       {roaming && nearCar && idle && (
         <button className={`walk-open ${zoneOffer ? 'second' : ''}`} onClick={enterCar}>
-          {!touch && <kbd>F</kbd>} Drive the car
+          {!TOUCH && <kbd>F</kbd>} Drive the car
         </button>
       )}
       {roaming && nearCat && !zoneOffer && !nearCar && (
         <button className="walk-open" onClick={petCat}>
-          {!touch && <kbd>E</kbd>} {catFriend ? 'Pet Schrödinger' : 'Pet the cat'}
+          {!TOUCH && <kbd>E</kbd>} {catFriend ? 'Pet Schrödinger' : 'Pet the cat'}
         </button>
       )}
       <DriveUi />
-      {walk && !zone && driving && (touch || mobile) && <Stick />}
-      {roaming && (touch || mobile) && (
+      {walk && !zone && driving && (TOUCH || mobile) && <Stick />}
+      {roaming && (TOUCH || mobile) && (
         <>
           <Stick />
           <button className="walk-jump" onPointerDown={() => { input.jump = true; }} aria-label="Jump">⤒</button>

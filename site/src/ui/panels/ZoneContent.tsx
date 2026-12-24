@@ -1,6 +1,14 @@
 import { useStore } from '../../state/store';
 import { products, cvFile, fuelRods, stack, aiWorkflow, stats, dataScience, about, person, experience, real } from '../../content';
+import { PLACES } from '../../scene/seat/places';
+import type { ZoneId } from '../../content';
 import { Typed, CountUp } from './Crt';
+
+/** The way from a zone's panel into first person. */
+function Sit({ zone }: { zone: ZoneId }) {
+  const sit = useStore((s) => s.sit);
+  return <p className="row"><button className="btn" onClick={() => sit(zone)}>{PLACES[zone]!.invite}</button></p>;
+}
 
 export function MenuContent() {
   const selected = useStore((s) => s.selectedPizza);
@@ -92,6 +100,7 @@ export function DataContent() {
     <>
       <Typed as="h2" text="DATA LAB · ONLINE" cps={40} />
       <Typed text={dataScience.intro} cps={80} delay={200} />
+      <Sit zone="datalab" />
       {dataScience.projects.map((p) => (
         <p key={p.name}><b>{p.name}</b> — {p.text} <a href={p.url} target="_blank" rel="noreferrer">repo ↗</a></p>
       ))}

@@ -40,6 +40,12 @@ type State = {
   /** Seconds since the main lever was pulled; drives the power-on sequence. */
   powerT: number;
   zone: ZoneId | null;
+  /** First person: the visitor has sat down at the lab's computer, or stands at the counter of the stand. A way of being in that zone (scene/seat). */
+  seat: boolean;
+  /** In first person, the thing that is looked at from close by. */
+  focus: string | null;
+  /** How often something was pressed in first person: what there is to say about it may be something else by now. */
+  said: number;
   hovered: string | null;
   soundOn: boolean;
   reducedMotion: boolean;
@@ -78,6 +84,8 @@ type State = {
   fx: { bloom: number; bloomThreshold: number; grain: boolean; aberration: boolean };
   set: (p: Partial<State>) => void;
   setZone: (z: ZoneId | null) => void;
+  /** Takes the visitor's place in a zone that has one. */
+  sit: (z: ZoneId) => void;
   viewPizza: (id: string | null) => void;
   toast$: (msg: string, ms?: number) => void;
 };
@@ -94,6 +102,9 @@ export const useStore = create<State>((set, get) => ({
   built: false,
   powerT: 0,
   zone: null,
+  seat: false,
+  focus: null,
+  said: 0,
   hovered: null,
   soundOn: false,
   reducedMotion: reduced,
@@ -119,7 +130,8 @@ export const useStore = create<State>((set, get) => ({
   glitchAt: 0,
   fx: { bloom: 0.8, bloomThreshold: 1.05, grain: true, aberration: true },
   set: (p) => set(p),
-  setZone: (zone) => set({ zone, selectedPizza: null }),
+  setZone: (zone) => set({ zone, selectedPizza: null, seat: false, focus: null }),
+  sit: (zone) => set({ zone, selectedPizza: null, seat: true, focus: null }),
   viewPizza: (id) => {
     const viewed = get().viewedPizzas;
     set({ selectedPizza: id, viewedPizzas: id && !viewed.includes(id) ? [...viewed, id] : viewed });

@@ -1,3 +1,6 @@
+/** Whether the visitor points with a finger: then there is no pointer to hover with, and most likely no keyboard. */
+export const TOUCH = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+
 /** True when the device can reasonably run the 3D scene; otherwise the visitor gets the table alone. */
 export function canRun3D(): boolean {
   if (typeof window === 'undefined') return false;

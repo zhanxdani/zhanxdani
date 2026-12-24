@@ -1,0 +1,232 @@
+import * as THREE from 'three';
+import { play } from '../../audio/sound';
+import type { ZoneId } from '../../content';
+import { useStore } from '../../state/store';
+
+/**
+ * First person. In some places the visitor can see the diner with the eyes of somebody who is there: from the chair in
+ * front of the lab's computer. This file is the head: where the eyes are, which way they look, and how they get to a
+ * thing that is looked at from close by. Like the courier's (walk/walk.ts) it lives outside React, since it changes
+ * on every frame. Seat.tsx turns it by hand and gives the camera its place.
+ */
+export type Vec = [number, number, number];
+
+/** What is worth seeing of a thing from close by: its middle, how wide and high it is, and the side it is seen from. */
+export type Close = { at: Vec; wide: number; high: number; from: Vec };
+
+/** What the card at the foot of the picture says about a thing. */
+export type Note = { title: string; text?: string; aside?: string; tags?: string[]; link?: { label: string; url: string } };
+
+/** Something within reach. */
+export type Thing = {
+  id: string;
+  /** What it is called, for the pointer, the keyboard and a screen reader. */
+  label: string;
+  /** Boxes that take the pointer for it: the middle and the size. */
+  boxes: [at: Vec, size: Vec][];
+  /** Where its dot hangs: on the side that is seen from the seat. */
+  dot: Vec;
+  /** Things that have more to show are leaned in to; the others only do something. */
+  close?: Close;
+  note?: () => Note;
+  /** What pressing it does. It is told where the pointer's ray went, if there was one. */
+  act?: (ray?: THREE.Ray) => void;
+  /** What a pointer does that moves over it while it is looked at from close by. */
+  over?: (ray: THREE.Ray) => void;
+};
+
+/** Somewhere to be in first person. */
+export type Place = {
+  zone: ZoneId;
+  /** On the button that leads here, and on the one that leads away. */
+  invite: string;
+  leave: string;
+  eye: Vec;
+  /** What is looked at on arriving, and on an upright screen, which shows less of what is on either side. */
+  look: Vec;
+  upright: Vec;
+  things: Thing[];
+};
+
+const { clamp, degToRad: rad, radToDeg: deg, lerp, smootherstep } = THREE.MathUtils;
+
+/** What everything that is not first person is seen through. */
+export const LENS = { desktop: 45, phone: 58, near: 0.3 };
+/** First person comes much closer to things. */
+const NEAR = 0.08;
+/** How far up and down the head goes. All the way round it turns freely. */
+const NOD = 1.15;
+/** From close by the eyes see less of the room: by how much. */
+const NARROW = 0.7;
+
+/** Where the eyes are, and which way they look: `yaw` turns to the left from -z, `pitch` is up. */
+const pose = () => ({
+  eye: new THREE.Vector3(),
+  yaw: 0,
+  pitch: 0,
+  /** Degrees from the bottom of the picture to its top. */
+  fov: LENS.desktop,
+  /** How far the picture is moved up, out of the way of the card at its foot: a share of its height. */
+  lift: 0,
+});
+
+export const head = {
+  ...pose(),
+  /** Where it is on its way to. */
+  to: pose(),
+  /** How far the eyes are screwed up to see something small: 0 to 1. */
+  zoom: 0,
+  /** How far the pointer is from the middle of the picture, -1 to 1 each way: the head leans after it a little. */
+  sway: { x: 0, y: 0 },
+  /** Keys held down that turn it, -1 to 1 each way. */
+  keys: { x: 0, y: 0 },
+  /** The share of the picture that the card covers: ui/SeatUi.tsx measures it. */
+  covered: 0,
+  /** The name that hangs on the thing under the pointer. */
+  tag: null as HTMLElement | null,
+};
+type Pose = Pick<typeof head, 'eye' | 'yaw' | 'pitch' | 'fov' | 'lift'>;
+
+const from: Pose = pose();
+/** The flight it is on: how many seconds are left of it, and whether it is not a flight at all but a jump. */
+const trip = { left: 0, takes: 1, jump: false };
+const copy = (a: Pose, b: Pose) => { a.eye.copy(b.eye); a.yaw = b.yaw; a.pitch = b.pitch; a.fov = b.fov; a.lift = b.lift; };
+const blend = (a: Pose, b: Pose, k: number) => {
+  head.eye.lerpVectors(a.eye, b.eye, k);
+  for (const what of ['yaw', 'pitch', 'fov', 'lift'] as const) head[what] = lerp(a[what], b[what], k);
+};
+
+/** The eyes see 60 degrees up and down; an upright phone needs more or it would look through a slit, and a very wide window less or its edges would be drawn out. */
+function sight(aspect: number) {
+  const across = (d: number) => Math.tan(rad(d) / 2) / aspect;
+  return Math.min(85, deg(2 * Math.atan(clamp(Math.tan(rad(60) / 2), across(46), across(96)))));
+}
+
+const aside = new THREE.Vector3(), dir = new THREE.Vector3(), tilt = new THREE.Euler();
+const facing = (yaw: number, pitch: number) => dir.set(-Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), -Math.cos(yaw) * Math.cos(pitch));
+
+/** Turns the head to look that way, by the shorter way round. */
+function look(x: number, y: number, z: number) {
+  const yaw = Math.atan2(-x, -z);
+  head.to.yaw = yaw + Math.round((head.yaw - yaw) / (2 * Math.PI)) * 2 * Math.PI;
+  head.to.pitch = clamp(Math.atan2(y, Math.hypot(x, z)), -NOD, NOD);
+}
+const lookAt = ([x, y, z]: Vec, [ex, ey, ez]: Vec) => look(x - ex, y - ey, z - ez);
+
+/** Off from wherever the head is now to where it wants to be. */
+function setOff(seconds: number) {
+  copy(from, head);
+  trip.left = trip.takes = seconds;
+  // for those who asked for less motion there is none
+  trip.jump = useStore.getState().reducedMotion;
+}
+
+/** How far a camera's picture is moved up, as a share of its height. */
+export const raised = (camera: THREE.Camera) => { const v = (camera as THREE.PerspectiveCamera).view; return v?.enabled ? v.offsetY / v.fullHeight : 0; };
+
+/** The visitor has just taken the place: the head begins where the camera is. */
+export function arrive(place: Place, camera: THREE.PerspectiveCamera) {
+  camera.getWorldDirection(dir);
+  head.eye.copy(camera.position);
+  head.yaw = Math.atan2(-dir.x, -dir.z);
+  head.pitch = Math.asin(clamp(dir.y, -1, 1));
+  head.fov = camera.fov;
+  head.lift = raised(camera);
+  head.zoom = head.keys.x = head.keys.y = 0;
+  camera.near = NEAR;
+  lookAt(camera.aspect < 1 ? place.upright : place.look, place.eye);
+  setOff(1.5);
+}
+
+/** Leans in to a thing, or back from the one that was looked at. */
+export function attend(place: Place, thing?: Thing, last?: Thing) {
+  head.zoom = 0;
+  if (thing?.close) look(-thing.close.from[0], -thing.close.from[1], -thing.close.from[2]);
+  else if (last?.close) lookAt(last.close.at, place.eye);
+  setOff(0.85);
+}
+
+/** Turns to a thing without leaving the seat: for those who go from one to the next with the keyboard. */
+export function face(place: Place, thing: Thing) {
+  if (useStore.getState().focus) return;
+  lookAt(thing.dot, place.eye);
+  setOff(0.6);
+}
+
+/** Turns the head by hand. */
+export function turn(yaw: number, pitch: number) {
+  head.to.yaw += yaw;
+  head.to.pitch = clamp(head.to.pitch + pitch, -NOD, NOD);
+}
+
+/** Moves the head on by a frame, and the camera with it. */
+export function move(dt: number, camera: THREE.PerspectiveCamera, size: { width: number; height: number }, place: Place, close?: Close) {
+  const { to } = head, aspect = size.width / size.height;
+  turn(-head.keys.x * dt * 1.7, head.keys.y * dt * 1.2);
+  to.fov = sight(aspect);
+  to.lift = 0;
+  if (close) {
+    // near enough for the thing to fill the part of the picture that the card leaves free
+    to.fov *= NARROW;
+    to.lift = head.covered / 2;
+    const up = Math.tan(rad(to.fov) / 2), far = 1.12 * Math.max(close.wide / 2 / (up * aspect), close.high / 2 / (up * (1 - head.covered)));
+    to.eye.set(...close.at).addScaledVector(aside.set(...close.from).normalize(), far);
+  } else to.eye.set(...place.eye);
+  to.fov *= 1 - 0.45 * head.zoom;
+  // a finger's breadth to the side after the pointer: enough to see that things stand in front of one another
+  if (!useStore.getState().reducedMotion) {
+    to.eye.addScaledVector(aside.set(Math.cos(head.yaw), 0, -Math.sin(head.yaw)), head.sway.x * 0.022);
+    to.eye.y -= head.sway.y * 0.014;
+  }
+
+  if (trip.jump) {
+    trip.jump = false;
+    trip.left = 0;
+    copy(head, to);
+  } else if (trip.left > 0) {
+    trip.left = Math.max(0, trip.left - dt);
+    blend(from, to, smootherstep(1 - trip.left / trip.takes, 0, 1));
+  } else {
+    copy(from, head);
+    blend(from, to, 1 - Math.exp(-dt * 16));
+  }
+
+  camera.position.copy(head.eye);
+  camera.quaternion.setFromEuler(tilt.set(head.pitch, head.yaw, 0, 'YXZ'));
+  camera.fov = head.fov;
+  if (head.lift > 1e-4) camera.setViewOffset(size.width, size.height, 0, head.lift * size.height, size.width, size.height);
+  else if (camera.view?.enabled) camera.clearViewOffset();
+  camera.updateProjectionMatrix();
+  camera.updateMatrixWorld();
+}
+
+/** A point in front of the eyes: whoever flies the camera next starts from there. */
+export const ahead = (out: THREE.Vector3) => out.copy(head.eye).addScaledVector(facing(head.yaw, head.pitch), 1.5);
+
+/** After first person: the lens goes back to what the rest of the diner is seen through. */
+export function letGo(dt: number, camera: THREE.PerspectiveCamera, fov: number) {
+  if (camera.fov === fov && camera.near === LENS.near) return;
+  camera.near = LENS.near;
+  const left = (fov - camera.fov) * Math.exp(-dt * 4);
+  camera.fov = Math.abs(left) < 0.02 ? fov : fov - left;
+  camera.updateProjectionMatrix();
+}
+
+/** Presses a thing: it does what it does, and the visitor leans in to it if it has more to show. */
+export function press(thing: Thing, ray?: THREE.Ray) {
+  const s = useStore.getState();
+  thing.act?.(ray);
+  if (thing.close && s.focus !== thing.id) { play('tap'); s.set({ focus: thing.id }); }
+  s.set({ said: s.said + 1 });
+}
+
+/** One step back: from a thing to the room, or out of the place, to the walk that led here or the zone as it is seen from outside. */
+export function stepBack() {
+  const s = useStore.getState();
+  if (s.focus) s.set({ focus: null });
+  else if (s.walk) s.setZone(null);
+  else s.set({ seat: false });
+}
+
+declare global { interface Window { __seat: typeof head } }
+if (typeof window !== 'undefined') window.__seat = head;

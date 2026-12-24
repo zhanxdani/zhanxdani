@@ -11,11 +11,13 @@ import { play } from '../audio/sound';
 import { walker } from '../scene/walk/walk';
 import { quit } from '../game/delivery';
 import { leaveCar } from '../scene/drive/drive';
+import { ahead, raised, stepBack } from '../scene/seat/head';
 
 /**
  * Owns the camera: the intro flight after the lever is pulled, the GSAP flights
  * between zones, and the per-zone orbit limits. The visitor can always orbit.
- * In walk mode, with no zone open, it stands down and scene/walk/Walker.tsx flies the camera.
+ * In walk mode, with no zone open, it stands down and scene/walk/Walker.tsx flies the camera; in first
+ * person scene/seat/Seat.tsx does.
  */
 export function CameraRig() {
   const controls = useRef<OrbitControlsImpl>(null);
@@ -89,12 +91,26 @@ export function CameraRig() {
   // zone flights, and handing the camera to walk mode and taking it back
   const zone = useStore((s) => s.zone);
   const walk = useStore((s) => s.walk);
+  const seat = useStore((s) => s.seat);
   const first = useRef(true);
-  const following = useRef(false);
+  const following = useRef(false), seated = useRef(false);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     const c = controls.current;
     if (!c) return;
+    if (seat) {
+      tween.current?.kill();
+      c.enabled = false;
+      following.current = false;
+      seated.current = true;
+      return;
+    }
+    if (seated.current) {
+      // whoever takes over looks where the visitor looked last
+      ahead(c.target);
+      lift.current = raised(camera);
+      seated.current = false;
+    }
     if (walk && !zone) {
       // the follow camera picks up from wherever this one was looking
       tween.current?.kill();
@@ -112,15 +128,16 @@ export function CameraRig() {
       if (zone) useStore.getState().set({ glitchAt: performance.now() });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [zone, walk]);
+  }, [zone, walk, seat]);
 
-  // Escape = back: the loyalty card first, then out of a zone, a delivery shift, the car, and walk mode
+  // Escape = back: the loyalty card first, then from a thing to the room and up from the chair, out of a zone, a delivery shift, the car, and walk mode
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       const s = useStore.getState();
       if (s.cardOpen || s.zone || (!s.admin && (s.game.status !== 'idle' || s.driving || s.walk))) play('tap');
       if (s.cardOpen) s.set({ cardOpen: false });
+      else if (s.seat) stepBack();
       else if (s.zone) s.setZone(null);
       else if (s.admin) return;
       else if (s.game.status !== 'idle') quit();

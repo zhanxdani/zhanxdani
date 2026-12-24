@@ -9,13 +9,14 @@ export const CONTENT = {
   menu: MenuContent, reactor: ReactorContent, chef: ChefContent, datalab: DataContent, about: AboutContent, delivery: DeliveryContent,
 } as const;
 
-/** The CRT info panel placed in the scene next to the active zone (desktop). On phones the HUD shows it instead. */
+/** The CRT info panel placed in the scene next to the active zone (desktop). On phones the HUD shows it instead, and in first person there is none. */
 export function ZonePanels() {
   const zone = useStore((s) => s.zone);
   const mobile = useStore((s) => s.mobile);
   const phase = useStore((s) => s.phase);
   const setZone = useStore((s) => s.setZone);
-  if (!zone || mobile || phase !== 'scene') return null;
+  const seat = useStore((s) => s.seat);
+  if (!zone || seat || mobile || phase !== 'scene') return null;
   const cam = CAMS[zone];
   const Content = CONTENT[zone];
   const title = zones.find((z) => z.id === zone)!.label;

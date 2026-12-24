@@ -4,7 +4,8 @@ import { fetchParts } from '../ktx';
 import { hang } from './hang';
 import { PLACES, lightByBake, makeGlass, makeLit, makeMirror, makeNotice } from './light';
 import { photograph } from './mirror';
-import { makeDials, makeNotices, makeReadings, makeScope, makeTelevision, makeTerminal } from './screens';
+import { makeTerminal, setGlass } from '../seat/computer';
+import { makeDials, makeNotices, makeReadings, makeScope, makeTelevision } from './screens';
 
 /** Where the recorder's pen touches the paper: how far along it, and from where to where it can go across. */
 type Pen = { along: number; from: number; to: number };
@@ -148,6 +149,7 @@ async function build(gl: THREE.WebGLRenderer) {
 
   const readings = makeReadings(), terminal = makeTerminal(), scope = makeScope(), television = makeTelevision(), notices = makeNotices(), dials = makeDials();
   const pen = rule(part('live_paper'), part('live_pen'));
+  setGlass(part('live_term'));
   const chart = { tSeries: { value: readings.tex }, uRun: { value: 0 }, uPen: { value: pen.along }, uPaper: { value: pen.size } };
 
   const surface = (p: THREE.MeshStandardMaterialParameters) => new THREE.MeshStandardMaterial(p);

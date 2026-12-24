@@ -27,6 +27,8 @@ const personRaw = pick('person', {
   pitch:
     'One person takes a product from idea and design to code, AI and data, and ships it.',
   location: 'Prague, Czech Republic',
+  /** For the clock in the lab: the name of the zone as computers know it. */
+  timeZone: 'Europe/Prague',
   languages: ['English', 'Russian', 'Czech'],
   email: 'connect@tourricon.com',
   links: {

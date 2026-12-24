@@ -3,8 +3,7 @@ import { useStore } from '../state/store';
 import { play } from '../audio/sound';
 import { PHASES, useDay } from '../scene/daylight';
 import './time.css';
-
-const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
+import { typing } from '../lib/typing';
 
 /**
  * The clock in the corner: four hours of the day to jump to, and a switch that lets the day run

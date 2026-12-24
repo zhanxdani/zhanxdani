@@ -5,6 +5,8 @@ import { toggleMute } from '../audio/sound';
 import { start } from '../game/delivery';
 import { PHASES, useDay } from '../scene/daylight';
 import { STAMPS, count } from '../loyalty/card';
+import { PLACES } from '../scene/seat/places';
+import { stepBack } from '../scene/seat/head';
 import './phone.css';
 
 /**
@@ -18,6 +20,8 @@ export function PhoneBar() {
   const admin = useStore((s) => s.admin);
   const zone = useStore((s) => s.zone);
   const walk = useStore((s) => s.walk);
+  const seat = useStore((s) => s.seat);
+  const focus = useStore((s) => s.focus);
   const soundOn = useStore((s) => s.soundOn);
   const game = useStore((s) => s.game.status);
   const stamps = useStore((s) => s.stamps);
@@ -42,6 +46,7 @@ export function PhoneBar() {
   return (
     <div className={`pb ${game === 'playing' ? 'playing' : ''}`}>
       {shown && <div className="pb-veil" onClick={() => setOpen(false)} />}
+      {seat && zone && <button className="pb-stop" onClick={stepBack}>◀ {focus ? 'Lean back' : PLACES[zone]!.leave}</button>}
       {free && (walk
         ? <button className="pb-stop" onClick={toggleWalk}>✕ Stop walking</button>
         : (

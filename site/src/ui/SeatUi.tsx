@@ -1,0 +1,84 @@
+import { useEffect, useLayoutEffect, useRef } from 'react';
+import { face, head, press, type Note } from '../scene/seat/head';
+import { enter, reading, say, step, useComputer } from '../scene/seat/computer';
+import { PLACES } from '../scene/seat/places';
+import { useStore } from '../state/store';
+import './seat.css';
+import { TOUCH } from '../lib/capability';
+
+/** What there is to say about the thing that is looked at: at the foot of the picture, which moves up to make room. */
+function Card({ note }: { note: Note }) {
+  const ref = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const card = ref.current!;
+    const measure = () => { head.covered = Math.min(0.6, 1 - (card.getBoundingClientRect().top - 8) / window.innerHeight); };
+    const watch = new ResizeObserver(measure);
+    watch.observe(card);
+    window.addEventListener('resize', measure);
+    measure();
+    return () => { watch.disconnect(); window.removeEventListener('resize', measure); head.covered = 0; };
+  }, []);
+  return (
+    <section ref={ref} className="seat-card" aria-live="polite">
+      <h2>{note.title}</h2>
+      {note.text && <p>{note.text}</p>}
+      {note.tags && note.tags.length > 0 && <p className="tags">{note.tags.map((t) => <span key={t}>{t}</span>)}</p>}
+      {note.aside && !TOUCH && <p className="dim">{note.aside}</p>}
+      {note.link && <a className="btn" href={note.link.url} target="_blank" rel="noreferrer">{note.link.label}</a>}
+    </section>
+  );
+}
+
+/** The computer's keyboard: a field nobody sees, and what is on the screen for those who cannot see that. */
+function Keys() {
+  const ref = useRef<HTMLInputElement>(null);
+  const { page, at, typed, answer } = useComputer();
+  useEffect(() => {
+    const back = (e?: Event) => { if (!e || e.target instanceof HTMLCanvasElement) ref.current?.focus({ preventScroll: true }); };
+    back();
+    window.addEventListener('pointerup', back);
+    return () => window.removeEventListener('pointerup', back);
+  }, []);
+  const choices = say(page).filter((l) => l.does);
+  return (
+    <div className="seat-screen">
+      <input
+        ref={ref}
+        className="seat-type"
+        aria-label="A command for the lab computer"
+        autoCapitalize="off" autoComplete="off" autoCorrect="off" spellCheck={false} maxLength={40}
+        value={typed}
+        onChange={(e) => useComputer.setState({ typed: e.target.value })}
+        onKeyDown={(e) => {
+          const by = { ArrowDown: 1, ArrowUp: -1, ...(!typed && { ArrowRight: 1, ArrowLeft: -1 }) }[e.key];
+          if (e.key === 'Enter') enter(); else if (by) step(by); else return;
+          e.preventDefault();
+        }}
+      />
+      <p aria-live="polite">{answer || (page === 'rain' ? reading(at) : choices[at]?.text)}</p>
+      <div aria-live="polite">{say(page).map((l, i) => <p key={i}>{l.text}</p>)}</div>
+    </div>
+  );
+}
+
+/** First person's own controls: the names of things, the card, and a row of buttons for those who go by keyboard. */
+export function SeatUi() {
+  const place = useStore((s) => (s.seat && s.zone ? PLACES[s.zone] : undefined));
+  const focus = useStore((s) => s.focus);
+  const hovered = useStore((s) => s.hovered);
+  // what there is to say about a thing may change every time it is pressed
+  useStore((s) => s.said);
+  if (!place) return null;
+  const { things } = place, note = things.find((t) => t.id === focus)?.note?.();
+  const named = things.find((t) => hovered === `thing-${t.id}` && t.id !== focus);
+  return (
+    <>
+      <div className="seat-tag" ref={(el) => { head.tag = el; }} hidden={TOUCH || !named}><span>{named?.label}</span></div>
+      {note && <Card key={focus} note={note} />}
+      {focus === 'computer' && !TOUCH && <Keys />}
+      <ul className="seat-things" aria-label="Within reach">
+        {things.map((t) => <li key={t.id}><button data-thing={t.id} onFocus={() => face(place, t)} onClick={() => press(t)}>{t.label}</button></li>)}
+      </ul>
+    </>
+  );
+}

@@ -2,9 +2,8 @@ import { useEffect, useRef } from 'react';
 import { useStore } from '../state/store';
 import { FACTS, quit, rank, run, start, target } from '../game/delivery';
 import { walker } from '../scene/walk/walk';
-
-const typing = (t: EventTarget | null) => t instanceof HTMLElement && (t.isContentEditable || /^(INPUT|TEXTAREA|SELECT)$/.test(t.tagName));
-const touch = typeof window !== 'undefined' && window.matchMedia('(pointer: coarse)').matches;
+import { typing } from '../lib/typing';
+import { TOUCH } from '../lib/capability';
 
 /**
  * The delivery game's HUD: the way in, the shift clock and score, the arrow to the next stop,
@@ -65,7 +64,7 @@ export function GameUi() {
         <button className="pill game-start" onClick={start} title="Half-Life Delivery: a courier game in the desert">🍕 Play delivery</button>
       )}
       {g.status === 'idle' && walk && !zone && g.atPickup && (
-        <button className="walk-open" onClick={start}>{!touch && <kbd>E</kbd>} Start a delivery shift</button>
+        <button className="walk-open" onClick={start}>{!TOUCH && <kbd>E</kbd>} Start a delivery shift</button>
       )}
 
       {playing && !zone && (
@@ -111,7 +110,7 @@ export function GameUi() {
           )}
           <p className="game-known">Golden files found: {g.known} of {FACTS.length}{g.found.length === 0 ? '. Every third customer carries one.' : ''}</p>
           <div className="game-actions">
-            <button className="btn-go" onClick={start} autoFocus>Play again{!touch && <kbd>Enter</kbd>}</button>
+            <button className="btn-go" onClick={start} autoFocus>Play again{!TOUCH && <kbd>Enter</kbd>}</button>
             <button className="pill" onClick={quit}>Back to the diner</button>
           </div>
         </div>

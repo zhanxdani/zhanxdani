@@ -8,6 +8,7 @@ import { useStore } from '../state/store';
 import { Pizzeria } from '../scene/Pizzeria';
 import { CameraRig } from './CameraRig';
 import { P } from '../lib/palette';
+import { LENS } from '../scene/seat/head';
 import { DebugPanel } from '../easter/DebugPanel';
 import { GFX, useProto } from '../ui/proto';
 import { Pace } from './Pace';
@@ -73,7 +74,7 @@ export function Experience() {
       frameloop={parked ? 'demand' : 'always'}
       shadows="percentage"
       dpr={dpr}
-      camera={{ fov: mobile ? 58 : 45, near: 0.3, far: 120, position: [-14, 14, 42] }}
+      camera={{ fov: mobile ? LENS.phone : LENS.desktop, near: LENS.near, far: 120, position: [-14, 14, 42] }}
       // every frame goes through the effect composer, which smooths the edges itself: the canvas need not
       gl={{ antialias: false, powerPreference: 'high-performance', toneMapping: THREE.ACESFilmicToneMapping, toneMappingExposure: 0.78 }}
       style={{ position: 'fixed', inset: 0 }}

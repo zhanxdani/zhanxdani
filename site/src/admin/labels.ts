@@ -15,7 +15,7 @@ export const SECTIONS: Record<string, string> = {
 
 export const FIELDS: Record<string, string> = {
   name: 'Название / имя', nickname: 'Ник', title: 'Должность', tagline: 'Строка под вывеской', slogan: 'Слоган на билборде',
-  pitch: 'Питч одной фразой', location: 'Город', languages: 'Языки', email: 'Email', links: 'Ссылки', github: 'GitHub',
+  pitch: 'Питч одной фразой', location: 'Город', timeZone: 'Часовой пояс (как Europe/Prague)', languages: 'Языки', email: 'Email', links: 'Ссылки', github: 'GitHub',
   linkedin: 'LinkedIn', x: 'X (Twitter)', cvPdf: 'Файл CV', path: 'Карьерный путь', current: 'Сейчас',
   openTo: 'Открыт к предложениям', id: 'ID (латиница; пусто: возьмётся из названия)', kind: 'Тип', status: 'Статус', url: 'Ссылка',
   blurb: 'Описание', role: 'Моя роль', proud: 'Чем горжусь', highlights: 'Ещё факты для /cv', stack: 'Стек', art: 'Постер (4:3)', artAlt: 'Описание постера для незрячих',

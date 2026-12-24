@@ -29,6 +29,12 @@ const MOVES = 8, SHADES = 5;
 /** The number that water has among the things that move. */
 const WET = 15;
 
+/**
+ * Along the edge of a thing a pixel's middle can lie just outside of it, and with it the place that it looks up in the
+ * picture: there another thing has its colours, and white dots ran along the lamp. `centroid` stays inside.
+ */
+const inside = (chunk: string) => swap(chunk, 'varying vec2 vMapUv;', 'centroid varying vec2 vMapUv;');
+
 /** The light of a world is in its pictures. All of them share one shader, which is built with the rest of the scene. */
 function paint(blank: THREE.Texture) {
   const own = {
@@ -49,6 +55,8 @@ function paint(blank: THREE.Texture) {
   const m = new THREE.MeshBasicMaterial({ map: blank, side: THREE.DoubleSide });
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, own);
+    s.vertexShader = swap(s.vertexShader, '#include <uv_pars_vertex>', inside(THREE.ShaderChunk.uv_pars_vertex));
+    s.fragmentShader = swap(s.fragmentShader, '#include <uv_pars_fragment>', inside(THREE.ShaderChunk.uv_pars_fragment));
     s.vertexShader = swap(s.vertexShader, '#include <common>', /* glsl */ `#include <common>
       attribute vec4 root;
       attribute float move;

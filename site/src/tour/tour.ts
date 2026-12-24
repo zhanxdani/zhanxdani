@@ -43,7 +43,7 @@ export const tour = {
 };
 
 /** Whether a card lies across the foot of the picture, as on a phone that is held upright, and not beside what there is to see. */
-export const upright = (width: number, height: number) => useStore.getState().mobile && width < height;
+export const upright = (width: number, height: number) => width < height;
 
 type Pose = { eye: THREE.Vector3; yaw: number; pitch: number; far: number; shift: Shift };
 const pose = (): Pose => ({ eye: new THREE.Vector3(), yaw: 0, pitch: 0, far: 1, shift: { x: 0, y: 0 } });

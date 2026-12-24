@@ -25,7 +25,7 @@
 /* ---------- the papers ---------- */
 .tour-card {
   --way: -1; --turn: -1.2deg; --off: calc(1 - var(--on, 0));
-  position: absolute; top: calc((100% - var(--strip)) / 2 + 6px); translate: 0 -50%; width: min(27em, 42vw); padding: var(--top) var(--side) var(--foot); isolation: isolate;
+  position: absolute; top: calc((100% - var(--strip)) / 2 + 6px); translate: 0 -50%; width: min(27em, 42vw); padding: var(--top) var(--side) var(--foot); font-size: calc(1em * var(--fit, 1)); isolation: isolate;
   opacity: var(--on, 0); pointer-events: none; transform: translateX(calc(var(--way) * var(--off) * 5em)) rotate(calc(var(--turn) + var(--way) * var(--off) * 5deg));
   filter: drop-shadow(2px 3px 2px rgba(12,6,2,0.34)) drop-shadow(8px 14px 16px rgba(12,6,2,0.42));
 }
@@ -39,6 +39,8 @@
 .tour-card a { color: var(--teal); font-weight: 600; text-underline-offset: 3px; }
 .tour-card a:hover { color: var(--red); }
 .tour-card :focus-visible { outline-color: var(--teal); }
+/* what was left empty in the console takes no room */
+.tour-card :is(h2, p, ul, ol, dl):empty { display: none; }
 .tour-card .slip-small { font-size: 0.88em; color: #6d4c38; }
 .tour-card .tour-way { display: inline-block; margin: 0 0 0 -0.2em; padding: 0.5em 0.2em; border: 0; background: none; font: inherit; font-weight: 600; color: var(--red); text-align: left; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; cursor: pointer; }
 .tour-card .tour-way:hover { color: var(--teal); }

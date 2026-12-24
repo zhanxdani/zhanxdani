@@ -31,6 +31,10 @@ SLIP = 0.0022
 WATER = 15
 # how strongly each picture is packed: at night there is less to see
 QUALITY = {'day': 190, 'night': 150}
+# How bright white is: what lies full in the sun, or close to a lamp after dark. The same for all worlds, whatever lamps
+# they have; what is brighter than that comes close to white and keeps a little of its colour.
+WHITE = {'day': 1.6, 'night': 0.9}
+KNEE = 0.8
 
 
 # ---------- shapes
@@ -154,13 +158,13 @@ def picture(name, kind, out):
         half, there = slice(x, x + n), on[:, x:x + n]
         e[:, half] = denoise(hall.fill(*hall.grow(np.where(there[..., None], e[:, half], 0), there, 6)))
     rgb = e * own
-    full = float(np.percentile(rgb[on].max(-1), 99.6 if kind == 'day' else 99.3))
+    rgb = rgb / WHITE[kind]
+    rgb = np.where(rgb > KNEE, KNEE + (1 - KNEE) * (1 - np.exp(-(rgb - KNEE) / (1 - KNEE))), rgb)
     rgb = np.where(on[..., None], rgb, 0)
     for x in (0, n):
         half, there = slice(x, x + n), on[:, x:x + n]
         rgb[:, half] = hall.fill(*hall.grow(rgb[:, half], there, 8))
-    hall.ktx(hall.byte(hall.srgb(rgb / full), 1.0 if kind == 'night' else 0.0), f'{out}-{kind}', True, QUALITY[kind])
-    return round(full, 4)
+    hall.ktx(hall.byte(hall.srgb(rgb), 1.0 if kind == 'night' else 0.0), f'{out}-{kind}', True, QUALITY[kind])
 
 
 if __name__ == '__main__':
@@ -177,8 +181,9 @@ if __name__ == '__main__':
         note = notes.setdefault(id_, {})
         note.update(moves=w['moves'], pivots={k: [*turn(v), round(v[3], 4)] for k, v in w['pivots'].items()}, marks={k: turn(v) for k, v in w['marks'].items()}, route=[turn(v) for v in w['route']])
         for kind in ('day', 'night'):
+            note.pop(kind, None)
             if kind in steps:
-                note[kind] = picture(one, kind, id_)
+                picture(one, kind, id_)
     with open(NOTES, 'w') as f:
         json.dump(notes, f, separators=(',', ':'))
         f.write('\n')

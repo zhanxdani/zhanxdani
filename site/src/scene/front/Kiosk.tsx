@@ -16,6 +16,8 @@ import type { FrontParts } from './load';
 import { CLASSIFIED, FOUND } from './writing';
 
 const Z = notes.kiosk[2], REGULAR = products.filter((p) => !p.secret).map((p) => p.id);
+/** From the hearth in the yurt: thin, so it has to be bright to show against the woods. */
+const SMOKE = new THREE.Color(1.8, 1.85, 1.95);
 /** How fast a pizza turns by itself: held up to the street, and in the visitor's own hands. */
 const SHOW = 1.4, IDLE = 0.22;
 /** How far a dome is lifted: seen from the street, and by somebody who stands under it. */
@@ -155,7 +157,7 @@ export function Kiosk({ front }: { front: FrontParts }) {
       <primitive object={kiosk.group} />
       {read >= 0 && <Sharp key={read} url={products[read].art} place={kiosk.poster(read)} light={() => now.current[read].light} />}
       <group ref={steam}><Wisps position={[0, 0.05, 0]} power={() => hot.current} count={9} rise={0.42} spread={0.13} size={0.15} /></group>
-      <group ref={smoke}><Wisps position={[0, 0, 0]} power={() => fire.current} count={12} rise={0.085} spread={0.014} size={0.032} sway={0.004} /></group>
+      <group ref={smoke}><Wisps position={[0, 0, 0]} power={() => fire.current} count={18} rise={0.095} spread={0.011} size={0.03} sway={0.004} color={SMOKE} /></group>
       <Hoverable
         hid="menu"
         disabled={here}

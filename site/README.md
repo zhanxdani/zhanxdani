@@ -286,6 +286,7 @@ GSAP (camera flights) · Web Audio (sound) · lil-gui (`#debug`) · zustand · r
   through the diner in nine stops, from the sign to the car, with a paper about the résumé at each; the sun goes down on the way.
   One turn of the wheel, one flick of the finger or one press of an arrow key leads one stop on. The red car on the road at the
   foot of the screen shows how far it is, and can be driven by hand; the ▶ button lets the tour go by itself, in sixty seconds.
+  A paper whose text in `content.ts` is too long for the screen is set in smaller letters.
   Every paper has a way into the place it is about, and "Go on with the tour" leads back to where one left. `Esc` leaves it,
   `?tour` opens the scene with it.
 - **The chair in the Data Lab**: walk up to the lab and press `E`, or open the zone and click the chair (or "Sit down at the
@@ -563,7 +564,8 @@ The little worlds inside the pizzas are in `scripts/world`, a file for each prod
 One unit there is the way from the middle of a pizza to its rim. A thing that moves is one of at most eight movers with a
 pivot of its own; what they do is not in the model but in `src/scene/front/acts.ts`, so it can be changed without a bake.
 `look.py` shows a world straight from Blender in some twenty seconds, inside the pizza that `scripts/pizza` has made, `bake.py` paints its light by day and by night, and `pack.py`
-writes `public/world/` and `src/scene/front/worlds.json`. A product without a world has no "Look inside".
+writes `public/world/` and `src/scene/front/worlds.json`. All worlds are packed at one brightness (`WHITE` there), whatever lamps burn
+in them. A product without a world has no "Look inside".
 
 ```bash
 cd scripts/world

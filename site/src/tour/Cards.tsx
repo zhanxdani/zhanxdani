@@ -90,7 +90,7 @@ const CARDS: Record<StopId, { title: string; body: ReactNode }> = {
         <p className="slip-mail"><a href={`mailto:${person.email}`}>{person.email}</a></p>
         <p className="slip-links">
           <a href={person.links.cvPdf} download={cvFile}>CV as PDF</a>
-          <Out to={person.links.linkedin}>LinkedIn</Out>
+          {real(person.links.linkedin) && <Out to={person.links.linkedin}>LinkedIn</Out>}
           <Out to={person.links.github}>GitHub</Out>
         </p>
         {person.openTo.length > 0 && <><p>Open to</p><ul className="slip-open">{person.openTo.map((t) => <li key={t}>{t}</li>)}</ul></>}

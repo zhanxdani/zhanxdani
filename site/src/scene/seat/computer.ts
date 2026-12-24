@@ -40,7 +40,7 @@ export function say(page: Page): Line[] {
   if (page === 'tools') return [{ text: 'What I work with', kind: 'title' }, gap, ...tools.map((t) => ({ text: `- ${t}` })), gap, BACK];
   if (page === 'rain') return [{ text: 'Rain per event, millimetres', kind: 'title' }];
   const p = projects[Number(page.slice(8)) - 1];
-  return [{ text: p.name, kind: 'title' }, gap, { text: p.text }, gap, { text: `Built with ${p.tools.join(', ')}`, kind: 'dim' }, gap, { text: 'open the repository', does: 'visit' }, BACK];
+  return [{ text: p.name, kind: 'title' }, gap, { text: p.text }, gap, ...(p.tools.length ? [{ text: `Built with ${p.tools.join(', ')}`, kind: 'dim' } as const, gap] : []), { text: 'open the repository', does: 'visit' }, BACK];
 }
 /** The chart's reading for the bar that is chosen. */
 export const reading = (at: number) => (at < series.length ? `Event ${at + 1} of ${series.length}: ${series[at]} mm` : `${series.length} events, the wettest ${most} mm`);

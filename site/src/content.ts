@@ -305,8 +305,8 @@ const dataScienceRaw = pick('dataScience', {
 export const dataScience = {
   ...dataScienceRaw,
   projects: dataScienceRaw.projects.map((p) => ({ ...p, url: safeUrl(p.url, '/') })),
-  // the chart recorder needs a line to draw
-  series: dataScienceRaw.series.length >= 2 ? dataScienceRaw.series : [3, 5, 4, 8, 7, 11, 9, 14],
+  // the chart recorder needs a line to draw, and no rain falls upwards
+  series: dataScienceRaw.series.length >= 2 ? dataScienceRaw.series.map((mm) => Math.max(0, mm)) : [3, 5, 4, 8, 7, 11, 9, 14],
 };
 
 /** What is in use today: the stack, and whatever else a product is made with. */

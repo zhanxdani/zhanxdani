@@ -38,7 +38,7 @@
   .seat-card { padding: 11px 18px 13px; }
   .seat-card h2 small { margin-left: 9px; }
   .seat-card .tags { display: block; margin-top: 5px; font-size: 18px; line-height: 1.15; }
-  .seat-card .tags span { margin: 0; padding: 0; border: 0; }
+  .seat-card .tags span { display: inline; margin: 0; padding: 0; border: 0; }
   .seat-card .tags span:not(:last-child)::after { content: ', '; }
   .seat-card .foot { margin-top: 8px; }
 }

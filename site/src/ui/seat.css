@@ -25,6 +25,8 @@
 /* the computer's screen as text, and the field its keyboard types into: for a screen reader */
 .seat-screen { position: fixed; left: 50%; top: 0; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
 
+/* what the keys do, on whatever wood or tin it happens to lie */
+.hud.seated .hint { padding: 8px 13px 9px; border-radius: 10px; background: rgba(26,16,11,0.62); line-height: 1.25; text-shadow: none; }
 /* leaning in, the card stands beside the way back, not on it */
 .hud.seated:has(.seat-card) .hint { display: none; }
 @media (max-width: 1150px) {
@@ -33,6 +35,7 @@
 }
 .hud.phone .seat-card { left: 8px; transform: none; bottom: max(10px, env(safe-area-inset-bottom)); width: calc(100vw - 16px); padding: 12px 16px 14px; }
 .hud.phone .seat-card p { font-size: 19px; }
+.hud.phone .seat-card h2 small { display: block; margin: 0; }
 /* where there is little room what a thing is made with is a line of words, so that the way to it stays in sight */
 @media (max-width: 760px), (max-height: 700px) {
   .seat-card { padding: 11px 18px 13px; }

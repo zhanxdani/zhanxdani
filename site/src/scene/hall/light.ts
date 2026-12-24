@@ -275,6 +275,36 @@ const TILES = /* glsl */ `{
   diffuseColor.rgb *= 0.94 + 0.12 * fract( sin( dot( tile, vec2( 12.9898, 78.233 ) ) ) * 43758.5453 );
 }`;
 
+/**
+ * The lab's bench is looked at from half a metre away once somebody sits down at it, and the furniture's
+ * picture is far too coarse for that: from close by its wood keeps the tones of the picture, and gets a grain
+ * worked out here. It is known by where it stands: see `bench` in scripts/hall/lab.py.
+ */
+const WALNUT = {
+  head: /* glsl */ `
+    float fibre( const in vec2 p ) {
+      vec2 i = floor( p ), f = fract( p );
+      f *= f * ( 3.0 - 2.0 * f );
+      vec4 h = fract( sin( vec4( 0.0, 127.1, 311.7, 438.8 ) + dot( i, vec2( 127.1, 311.7 ) ) ) * 43758.5453 );
+      return mix( mix( h.x, h.y, f.x ), mix( h.z, h.w, f.x ), f.y );
+    }`,
+  main: /* glsl */ `
+    #include <map_fragment>
+    {
+      vec3 at = ( ( vec4( - vViewPosition, 1.0 ) - viewMatrix[ 3 ] ) * viewMatrix ).xyz;
+      float px = length( fwidth( at.xz ) ), near = 1.0 - smoothstep( 0.0016, 0.005, px );
+      if ( near > 0.0 && abs( at.y - 0.8 ) < 0.002 && at.x > 2.9 && dot( normalize( vNormal ), viewMatrix[ 1 ].xyz ) > 0.9 ) {
+        // long waves in the growth rings, fine lines along them, and pores
+        float bend = at.x + 0.02 * fibre( at.zx * vec2( 2.3, 5.0 ) ) + 0.004 * fibre( at.zx * vec2( 9.0, 14.0 ) );
+        float rings = fibre( vec2( at.z * 1.7, bend * 62.0 ) );
+        float lines = fibre( vec2( at.z * 9.0, bend * 330.0 ) );
+        float pores = smoothstep( 0.74, 0.9, fibre( vec2( at.z * 42.0, bend * 640.0 ) ) ) * ( 1.0 - smoothstep( 0.0007, 0.0016, px ) );
+        vec3 wood = textureLod( map, vMapUv, 3.0 ).rgb * ( 0.66 + 0.42 * rings + 0.24 * lines ) * ( 1.0 - 0.45 * pores );
+        diffuseColor.rgb = mix( diffuseColor.rgb, wood, near );
+      }
+    }`,
+};
+
 const TIN = {
   color: /* glsl */ `
     vec4 tin = texture2D( normalMap, vNormalMapUv );
@@ -342,13 +372,14 @@ export function lightByBake(m: THREE.MeshStandardMaterial, lit: Lit, o: Options 
       if ( all( greaterThan( stands, ${MUG[0]} ) ) && all( lessThan( stands, ${MUG[1]} ) ) ) transformed = ( uMug * vec4( transformed, 1.0 ) ).xyz;`);
 
     let f = s.fragmentShader;
-    f = swap(f, '#include <common>', `#include <common>\n${FRAGMENT_HEAD}${o.chart ? PAPER.head : ''}`);
+    f = swap(f, '#include <common>', `#include <common>\n${FRAGMENT_HEAD}${o.chart ? PAPER.head : ''}${o.glows ? WALNUT.head : ''}`);
     if (o.painted) {
       f = swap(f, '#include <color_fragment>', 'diffuseColor.rgb = clamp( vPaint, 0.0, 1.0 );');
       // a groove thinner than a pixel would glint in a row of dots
       f = swap(f, '#include <roughnessmap_fragment>', 'float roughnessFactor = min( vFinish.x + 3.0 * fwidth( vPaint.g ), 1.0 );');
       f = swap(f, '#include <metalnessmap_fragment>', 'float metalnessFactor = vFinish.y;');
     }
+    if (o.glows) f = swap(f, '#include <map_fragment>', WALNUT.main);
     if (o.tiles) f = swap(f, '#include <color_fragment>', TILES);
     if (o.chart) f = swap(f, '#include <color_fragment>', PAPER.main);
     if (o.tin) {

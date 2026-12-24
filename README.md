@@ -54,6 +54,8 @@ I'm Zhantai, founder of **[Tourricon](https://tourricon.com/en)** and an AI prod
 - **Moved production in one morning.** Tourricon started on a no-code AI builder. I rehearsed the move on a copy of the data, then switched production to infrastructure I control, in one morning.
 - **A bug only iPhones could see.** The Telegram Mini App passed every Chromium test and still failed on iPhone: WebKit cancels a page navigation that starts while the app boots. Since the fix, every Mini App change is also checked in WebKit.
 - **Keys the AI never sees.** I built jpass so agents can sign in and store API keys for me without a password ever appearing in the chat, the logs or the terminal.
+- **One formula, two places.** In KyrgyzREOS the forecast for a building site is written in Rust. The same code runs on the server and, compiled to WebAssembly, in the browser, so the "what if" slider and the director's report come from one formula.
+- **An approval that a typo takes away.** The Path keeps an imam's approval together with a fingerprint of the exact text. Change one word and the text is no longer approved: the public build leaves it out until the imam has read it again.
 
 </details>
 

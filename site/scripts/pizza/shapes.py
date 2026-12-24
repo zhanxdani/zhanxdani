@@ -1,0 +1,403 @@
+"""
+What lies on a pizza. Everything here is a sheet: a grid of points with a colour and a roughness of its own at every one of
+them, drawn from above, since that is the only side that is ever seen. The pizza is one unit from its middle to its rim,
+which is fifteen centimetres.
+"""
+import math
+import numpy as np
+
+TAU = math.tau
+
+
+def lin(h):
+    c = np.array([int(h[i:i + 2], 16) / 255 for i in (1, 3, 5)])
+    return np.where(c <= 0.04045, c / 12.92, ((c + 0.055) / 1.055) ** 2.4)
+
+
+def step(a, b, x):
+    t = np.clip((x - a) / (b - a), 0, 1)
+    return t * t * (3 - 2 * t)
+
+
+def mix(a, b, k):
+    """Colours or numbers: `k` of b."""
+    a, b, k = (np.asarray(v, float) for v in (a, b, k))
+    if max(a.ndim, b.ndim) > k.ndim or a.shape[-1:] == (3,) or b.shape[-1:] == (3,):
+        k = k[..., None]
+    return a + (b - a) * k
+
+
+def value(x, y, seed):
+    """Smooth noise between 0 and 1, about one bump to a unit."""
+    ix, iy = np.floor(x), np.floor(y)
+    fx, fy = x - ix, y - iy
+    u, v = (f * f * f * (f * (f * 6 - 15) + 10) for f in (fx, fy))
+
+    def at(dx, dy):
+        h = np.sin((ix + dx) * 127.1 + (iy + dy) * 311.7 + seed * 74.7) * 43758.5453
+        return h - np.floor(h)
+    return (at(0, 0) * (1 - u) + at(1, 0) * u) * (1 - v) + (at(0, 1) * (1 - u) + at(1, 1) * u) * v
+
+
+def fbm(x, y, seed, octaves=4):
+    out, size, a, b = 0, 0, 0.8, 0.6
+    for i in range(octaves):
+        out = out + value(x, y, seed + i * 13) / 2 ** i
+        size += 1 / 2 ** i
+        x, y = (a * x - b * y) * 2.03 + 5.1, (b * x + a * y) * 2.03 + 1.7
+    return out / size
+
+
+def round_noise(angle, turns, seed, octaves=3):
+    """The same going round: it meets itself."""
+    return fbm(np.cos(angle) * turns / TAU + 9, np.sin(angle) * turns / TAU + 9, seed, octaves)
+
+
+def spots(x, y, places, seed, ragged=0.5, soft=0.35):
+    """How deep in one of the round, ragged spots every point is: 0 outside, 1 well inside. `places` are x, y, radius."""
+    out = np.zeros(np.shape(x))
+    wobble = (fbm(x * 26, y * 26, seed, 3) - 0.5) * 2 * ragged
+    for cx, cy, r in places:
+        near = (np.abs(x - cx) < r * 1.8) & (np.abs(y - cy) < r * 1.8)
+        d = np.hypot(x[near] - cx, y[near] - cy) / r + wobble[near]
+        out[near] = np.maximum(out[near], step(1, 1 - soft, d))
+    return out
+
+
+class Sheet:
+    def __init__(self, x, y, z, color, rough):
+        self.p = np.stack(np.broadcast_arrays(x, y, z), -1).astype(float)
+        self.c = np.broadcast_to(np.asarray(color, float), self.p.shape).copy()
+        self.r = np.broadcast_to(np.asarray(rough, float), self.p.shape[:2]).copy()
+
+
+def disc(rows, cols):
+    """How far out, and which way: the last column is the first again."""
+    t, a = np.meshgrid(np.linspace(0, 1, rows), np.linspace(0, TAU, cols + 1), indexing='ij')
+    return t, a
+
+
+def strip(rows, cols):
+    """Along, 0 to 1, and across, -1 to 1."""
+    return np.meshgrid(np.linspace(0, 1, rows), np.linspace(-1, 1, cols), indexing='ij')
+
+
+def edge(t, power=8, how=0.5):
+    """Flat on top and round at the edge."""
+    return np.clip(1 - np.abs(t) ** power, 0, 1) ** how
+
+
+# ---------- what is cut into rounds ----------
+
+def pepperoni(rng, r=0.142):
+    s = rng.integers(1000)
+    t, a = disc(34, 72)
+    out = r * (0.97 + 0.07 * round_noise(a, 5, s))
+    x, y = out * t * np.cos(a), out * t * np.sin(a)
+    # the edge curls up in the heat, and fat collects in the cup
+    curl = 0.55 + 0.75 * round_noise(a, 4, s + 3)
+    z = (0.016 + 0.046 * curl * step(0.45, 0.96, t) + 0.006 * (fbm(x * 30, y * 30, s, 3) - 0.5)) * edge(t, 22, 0.5)
+    fat = step(0.58, 0.7, fbm(x * 46, y * 46, s + 5, 2)) * (1 - step(0.8, 0.95, t))
+    c = mix(lin('#a92a16'), lin('#c94a22'), fbm(x * 12, y * 12, s + 7, 3))
+    c = mix(c, lin('#e59a6e'), fat * 0.75)
+    c = mix(c, lin('#4a0f0a'), step(0.8, 1, t) * (0.35 + 0.6 * curl / 1.3))
+    pool = step(0.62, 0.2, t + 0.5 * (fbm(x * 9, y * 9, s + 9, 2) - 0.5))
+    return Sheet(x, y, z, mix(c, lin('#d8551f'), pool * 0.35), 0.42 - 0.24 * pool)
+
+
+def olive(rng, r=0.062, hole=0.42):
+    s = rng.integers(1000)
+    q, a = disc(16, 40)
+    # from inside the hole over the cut face to the skin
+    rad = r * (hole + (1 - hole) * q) * (1 + 0.05 * np.cos(a * 2 + s))
+    x, y = rad * np.cos(a), rad * np.sin(a)
+    z = 0.034 * edge(2 * q - 1, 5, 0.45)
+    c = mix(lin('#6b4a55'), lin('#4a3038'), fbm(x * 60, y * 60, s, 2))
+    c = mix(c, lin('#8c6a6c'), step(0.3, 0.05, q) * 0.7)
+    c = mix(c, lin('#120d10'), step(0.7, 0.84, q))
+    return Sheet(x, y, z, c, 0.24)
+
+
+def tomato(rng, r=0.092, cut=True):
+    s = rng.integers(1000)
+    t, a = disc(30, 60)
+    out = r * (1 + 0.05 * np.cos(a * 2 + s) + 0.03 * round_noise(a, 5, s))
+    x, y = out * t * np.cos(a), out * t * np.sin(a)
+    if not cut:
+        z = 0.082 * np.sqrt(np.clip(1 - t ** 2.2, 0, 1)) * (1 + 0.05 * round_noise(a, 9, s))
+        c = mix(lin('#c3170c'), lin('#e2491c'), fbm(x * 9, y * 9, s, 2) * 0.8)
+        return Sheet(x, y, z, mix(c, lin('#6d0f08'), step(0.75, 0.9, fbm(x * 14, y * 14, s + 2, 2))), 0.16)
+    # three chambers of jelly with the seeds in them, between walls of flesh
+    n = 3 + s % 2
+    chamber = step(0.2, 0.3, t) * step(0.84, 0.74, t) * step(0.16, 0.42, np.abs(np.sin(a * n / 2 + s)))
+    z = 0.05 * edge(t, 9, 0.45) - 0.012 * chamber
+    c = mix(lin('#d23a22'), lin('#ea6a45'), fbm(x * 30, y * 30, s, 3))
+    c = mix(c, lin('#b8260c'), chamber * 0.85)
+    c = mix(c, lin('#a80f08'), step(0.88, 0.97, t))
+    for _ in range(11):
+        b, d = rng.uniform(0, TAU), rng.uniform(0.4, 0.68) * r
+        if abs(math.sin(b * n / 2 + s)) < 0.45:
+            continue
+        cx, cy = d * math.cos(b), d * math.sin(b)
+        u, v = (x - cx) * math.cos(b) + (y - cy) * math.sin(b), -(x - cx) * math.sin(b) + (y - cy) * math.cos(b)
+        seed = step(1, 0.6, np.hypot(u / 0.011, v / 0.0065))
+        c, z = mix(c, lin('#f0cf8c'), seed), z + 0.007 * seed
+    return Sheet(x, y, z, c, 0.17)
+
+
+def fig(rng, r=0.15):
+    s = rng.integers(1000)
+    t, a = disc(40, 72)
+    out = r * (0.9 + 0.16 * np.cos(a) + 0.13 * np.clip(np.cos(a), 0, 1) ** 6 + 0.03 * round_noise(a, 5, s))
+    x, y = out * t * np.cos(a), out * t * np.sin(a) * 0.95
+    d = t + 0.09 * (fbm(x * 24, y * 24, s, 3) - 0.5)
+    grain = value(a * 11, t * 17, s) * value(x * 90, y * 90, s + 1)
+    c = mix(lin('#9c1f2e'), lin('#d0604f'), fbm(x * 26, y * 26, s + 2, 3))
+    c = mix(c, lin('#f1c98d'), step(0.42, 0.62, grain))
+    c = mix(c, lin('#5c1322'), step(0.16, 0.02, t))
+    c = mix(c, lin('#f3dfc4'), step(0.6, 0.72, d))
+    c = mix(c, lin('#b7a05c'), step(0.86, 0.92, d) * 0.6)
+    c = mix(c, lin('#38173a'), step(0.92, 0.965, t))
+    z = 0.06 * edge(t, 7, 0.45) + 0.012 * step(0.66, 0.4, d) * (0.4 + fbm(x * 60, y * 60, s + 4, 2)) - 0.012 * step(0.14, 0, t)
+    return Sheet(x, y, z, c, mix(0.2, 0.5, step(0.6, 0.72, d)))
+
+
+# ---------- leaves ----------
+
+def leaf(rng, long, wide, tip, colors, puff=0.02, veins=7, curl=0.3, rough=0.42, outline=None, bend=0.5, grain=0.0):
+    """A leaf along y with its stalk at the near end. `tip` says where it is widest; the colours are of its blade, its veins and its edge."""
+    s = rng.integers(1000)
+    u, c = strip(64, 27)
+    top = tip ** tip * (1 - tip) ** (1 - tip)
+    w = (u ** tip * (1 - u) ** (1 - tip) / top) ** 0.85 if outline is None else outline(u, s)
+    half = wide / 2 * (w * (1 + 0.1 * (value(u * 9, c * 0 + (c > 0), s) - 0.5)) + 0.02)
+    turn = bend * rng.uniform(-1, 1) * (u - 0.5)
+    x, y = c * half, long * (u - 0.5)
+    x, y = x * np.cos(turn) - 0.5 * long * turn * (u - 0.5), y + x * np.sin(turn)
+    vein = np.abs(((u * veins - np.abs(c) * 1.5) % 1) - 0.5) * 2
+    side = step(0.86, 1, vein) * step(0.02, 0.2, np.abs(c)) * step(1, 0.7, np.abs(c)) if veins else 0 * u
+    mid = step(0.09, 0.02, np.abs(c) * (half / (wide / 2)))
+    z = 0.014 + puff * (1 - np.abs(c) ** 3) * (0.55 + 0.45 * (1 - vein) if veins else 1) * w - puff * 0.7 * mid
+    # one side stands up, the other hangs, and the whole thing is a little wavy
+    z = z + curl * half * c * c * rng.uniform(0.1, 1) + 0.5 * curl * long * rng.uniform(-0.2, 0.3) * (u - 0.4) ** 2 * 2
+    z = z + 0.014 * (fbm(u * 5, c * 1.5, s + 2, 2) - 0.5) + grain * (value(x * 130, y * 130, s) - 0.5)
+    k = mix(lin(colors[0]), lin(colors[2]), step(0.35, 0.75, fbm(u * 5 + 3, c * 2, s + 4, 3)))
+    k = k * mix(np.array([0.8, 0.86, 0.8]), np.array([1.35, 1.2, 1.0]), rng.random())
+    k = mix(k, lin(colors[1]), np.maximum(side * 0.5, mid * 0.85))
+    k = mix(k, lin(colors[2]) * 0.6, step(0.86, 1, np.abs(c)) * 0.6)
+    return Sheet(x, y, np.maximum(z, 0.004), k, rough)
+
+
+def basil(rng, long=0.34):
+    return leaf(rng, long, long * 0.62, 0.45, ('#2f7219', '#7fb046', '#1d4d12'), puff=0.032, veins=6, curl=0.35, rough=0.33)
+
+
+def sage(rng, long=0.3):
+    return leaf(rng, long, long * 0.34, 0.5, ('#7f9a6c', '#b9c8a2', '#5f7c55'), puff=0.016, veins=9, curl=0.3, rough=0.75, grain=0.007)
+
+
+def arugula(rng, long=0.42):
+    k = rng.uniform(2.6, 3.4)
+
+    def lobes(u, s):
+        blade = step(0.22, 0.4, u)
+        cut = np.abs(np.sin(np.pi * ((u - 0.3) / 0.7) * k + 0.4)) ** 0.75
+        return blade * (0.26 + 0.74 * mix(cut, 1, step(0.76, 0.86, u))) * step(1.02, 0.84, u) ** 0.6 * (0.55 + 0.45 * step(0.3, 0.8, u)) + 0.055
+    return leaf(rng, long, long * 0.42, 0.6, ('#3f8a22', '#c2d68c', '#27600f'), puff=0.014, veins=0, curl=0.55, rough=0.4, outline=lobes, bend=1.5)
+
+
+def rosemary(rng, long=0.38):
+    """A sprig is many sheets: its stalk, and the needles on both sides of it."""
+    out = []
+    u, c = strip(24, 5)
+    swing = rng.uniform(-0.25, 0.25)
+    bow = lambda v: swing * long * (v - 0.5) ** 2 * 4 * 0.25
+    out.append(Sheet(c * 0.006 + bow(u), long * (u - 0.5), 0.026 + 0.006 * (1 - c * c), lin('#7a5a3a'), 0.7))
+    for i in range(46):
+        v = 0.06 + 0.94 * i / 46
+        side = 1 if i % 2 else -1
+        n = long * rng.uniform(0.17, 0.25) * (1 - 0.55 * v)
+        a = side * rng.uniform(0.55, 1.15)
+        q, d = strip(9, 5)
+        px, py = d * 0.0085 * edge(2 * q - 1, 3, 0.5), q * n
+        x = px * math.cos(a) + py * math.sin(a) + bow(v)
+        y = -px * math.sin(a) + py * math.cos(a) + long * (v - 0.5)
+        lift = rng.uniform(0.02, 0.07)
+        color = mix(lin('#33552c'), lin('#6d8a57'), np.abs(d) * 0.0 + rng.uniform(0, 0.8))
+        out.append(Sheet(x, y, 0.028 + lift * q + 0.006 * (1 - d * d), mix(color, lin('#a9b98c'), step(0.3, 0, np.abs(d)) * 0.4), 0.45))
+    return out
+
+
+# ---------- slices and strips ----------
+
+def mushroom(rng, r=0.17):
+    s = rng.integers(1000)
+    v, c = strip(56, 41)
+    stalk = 0.27 * (1 + 0.25 * step(0.16, 0, v) + 0.1 * np.sin(v * 9))
+    cap = np.sqrt(np.clip(1 - (np.clip(v - 0.47, 0, 1) / 0.53) ** 2, 0, 1)) ** 0.9
+    half = mix(stalk, cap, step(0.4, 0.5, v)) * r
+    x, y = c * half, (v - 0.55) * r * 1.75
+    # the brim of the cap hangs a little lower than where the stalk goes in
+    y = y - 0.16 * r * np.abs(c) ** 2 * step(0.42, 0.52, v) * step(0.9, 0.5, v)
+    z = 0.026 * edge(c, 10, 0.45) * edge(2 * v - 1, 22, 0.45) + 0.008 * (fbm(x * 9, y * 9, s, 2) - 0.5)
+    gills = step(0.44, 0.5, v) * step(0.64, 0.56, v) * step(0.24, 0.36, np.abs(c))
+    k = mix(lin('#efe0c0'), lin('#dcc094'), fbm(x * 16, y * 16, s, 3))
+    k = mix(k, lin('#7d5134'), gills * (0.62 + 0.25 * value(c * 26, v * 3, s)))
+    skin = step(0.82, 0.97, np.maximum(np.abs(c), step(0.8, 1, v))) * step(0.46, 0.56, v)
+    k = mix(k, lin('#8f5f38'), skin * 0.9)
+    return Sheet(x, y, z, mix(k, lin('#a8682f'), step(0.58, 0.82, fbm(x * 11, y * 11, s + 4, 3)) * 0.55), 0.5)
+
+
+def avocado(rng, r=0.21):
+    s = rng.integers(1000)
+    u, c = strip(64, 27)
+    a = (u - 0.5) * 2.5
+    half = 0.074 * edge(2 * u - 1, 2.3, 0.6)
+    rad = r + c * half + 0.02 * np.cos(a)
+    x, y = rad * np.sin(a), rad * np.cos(a) - r
+    q = (c + 1) / 2
+    k = mix(lin('#f0dc8a'), lin('#d5d877'), step(0.1, 0.55, q))
+    k = mix(k, lin('#8fb544'), step(0.5, 0.88, q))
+    k = mix(k, lin('#2c4416'), step(0.92, 0.98, q))
+    z = 0.075 * edge(c, 3, 0.55) * edge(2 * u - 1, 6, 0.5) + 0.004 * (fbm(x * 30, y * 30, s, 2) - 0.5)
+    return Sheet(x, y, z, mix(k, k * 0.86, fbm(x * 14, y * 14, s, 3)), 0.32)
+
+
+def pepper(rng, long=0.4):
+    s = rng.integers(1000)
+    u, c = strip(56, 13)
+    a = (u - 0.5) * rng.uniform(1.2, 2.3)
+    r = long / 2
+    half = 0.029 * edge(2 * u - 1, 9, 0.5) * (1 + 0.25 * (fbm(u * 6, u * 0, s, 2) - 0.5))
+    x, y = (r + c * half) * np.sin(a), (r + c * half) * np.cos(a) - r
+    z = 0.032 * edge(c, 2.4, 0.5) + 0.03 * fbm(u * 3, u * 0 + 4, s + 1, 2)
+    k = mix(lin('#f7b90f'), lin('#ef9a0a'), fbm(x * 12, y * 12, s, 3))
+    k = mix(k, lin('#fbdf7c'), step(0.55, 0.95, c) * 0.75)
+    return Sheet(x, y, z, mix(k, lin('#8a4a10'), step(0.68, 0.85, fbm(x * 15, y * 15, s + 5, 3)) * 0.7), 0.2)
+
+
+def ham(rng, long=0.8, wide=0.3):
+    """Prosciutto, let fall in folds."""
+    s = rng.integers(1000)
+    u, c = strip(150, 45)
+    n = rng.uniform(2.6, 3.8)
+    phase = u * n + 1.5 * (fbm(u * 2.4, c * 0.9, s, 3) - 0.5) + 0.22 * c
+    fold = np.sin(phase * TAU)
+    pinch = 0.55 + 0.6 * fbm(u * 3.2, u * 0, s + 1, 3)
+    x = c * wide / 2 * pinch * (1 + 0.12 * fold) + 0.05 * (fbm(u * 3, u * 0 + 9, s + 7, 2) - 0.5)
+    y = long * (u - 0.5) + 0.03 * np.cos(phase * TAU)
+    turn = rng.uniform(-0.9, 0.9) * (u - 0.5)
+    x, y = x * np.cos(turn) - y * np.sin(turn) * 0.6, y + x * np.sin(turn)
+    z = 0.028 + 0.062 * (fold * 0.5 + 0.5) ** 0.7 * (0.35 + 1.1 * fbm(u * 5, c * 1.6, s + 2, 3)) + 0.03 * np.abs(c) ** 3 + 0.01 * (fbm(u * 24, c * 5, s + 8, 2) - 0.5)
+    k = mix(lin('#b8443c'), lin('#df8276'), fbm(c * 5, u * 5, s + 3, 3))
+    fat = step(0.55, 0.66, fbm(c * 5.5 + 2 + 0.6 * fold, u * 1.6, s + 6, 3))
+    k = mix(k, lin('#f6dccb'), fat * 0.75)
+    k = mix(k, lin('#fbeadb'), step(0.72, 0.86, c + 0.12 * (fbm(u * 12, u * 0, s, 2) - 0.5)))
+    return Sheet(x, y, z, k, 0.33)
+
+
+def shaving(rng, r=0.13):
+    """Hard cheese off a peeler."""
+    s = rng.integers(1000)
+    t, a = disc(16, 48)
+    out = r * (0.45 + 0.9 * round_noise(a, 7, s, 3)) * (1 + 0.45 * np.cos(2 * a))
+    x, y = out * t * np.cos(a), out * t * np.sin(a)
+    roll = rng.uniform(0.6, 2.4)
+    z = 0.014 + roll * y * y * 1.6 + 0.35 * x * rng.uniform(-0.5, 0.5) + 0.03 * np.abs(rng.uniform(-0.5, 0.5))
+    k = mix(lin('#f6e7ae'), lin('#e6cb7e'), fbm(x * 9 + 2, y * 60, s, 3))
+    return Sheet(x, y, np.maximum(z, 0.006), k, 0.5)
+
+
+def dried_tomato(rng, r=0.15):
+    s = rng.integers(1000)
+    t, a = disc(36, 72)
+    out = r * (0.8 + 0.4 * round_noise(a, 6, s, 3))
+    x, y = out * t * np.cos(a), out * t * np.sin(a) * 0.62
+    ridge = 1 - np.abs(fbm(x * 15, y * 15, s, 3) - 0.5) * 4
+    z = (0.03 + 0.034 * np.clip(ridge, 0, 1) + 0.03 * step(0.6, 0.95, t)) * edge(t, 12, 0.5)
+    k = mix(lin('#6a1009'), lin('#b92c12'), np.clip(ridge, 0, 1))
+    return Sheet(x, y, z, mix(k, lin('#e08a3a'), step(0.7, 0.78, value(x * 48, y * 48, s + 2)) * step(0.75, 0.5, t) * 0.7), 0.24)
+
+
+# ---------- lumps, seeds, drops ----------
+
+def lump(rng, r, colors, rough=0.6, tall=0.7, bumpy=0.5, veins=0.0):
+    s = rng.integers(1000)
+    t, a = disc(18, 34)
+    out = r * (0.7 + 0.6 * round_noise(a, 5, s, 3))
+    x, y = out * t * np.cos(a), out * t * np.sin(a) * rng.uniform(0.7, 1)
+    n = fbm(x / r * 2.2, y / r * 2.2, s, 4)
+    z = r * tall * edge(t, 2.4, 0.5) * (1 - bumpy / 2 + bumpy * n)
+    k = mix(lin(colors[0]), lin(colors[1]), step(0.35, 0.75, n))
+    if veins:
+        k = mix(k, lin(colors[2]), step(0.1, 0.02, np.abs(fbm(x * 22, y * 22, s + 8, 3) - 0.5)) * veins)
+    return Sheet(x, y, z, k, rough)
+
+
+def grain(rng, long, wide, colors, rough=0.45):
+    """A seed or a nut: pointed at one end."""
+    s = rng.integers(1000)
+    t, a = disc(9, 18)
+    out = 1 - 0.28 * np.cos(a)
+    x, y = long / 2 * out * t * np.cos(a), wide / 2 * out * t * np.sin(a)
+    z = wide * 0.75 * np.sqrt(np.clip(1 - t * t, 0, 1))
+    k = mix(lin(colors[0]), lin(colors[1]), step(-0.1, 0.9, x / long * 2 + 0.7 * (value(x * 70, y * 70, s) - 0.5)))
+    return Sheet(x, y, z, k, rough)
+
+
+def thread(points, wide, color, rough, tall=0.75):
+    """Something poured: a rounded line through the points, thick where it slowed down."""
+    p = np.asarray(points, float)
+    d = np.gradient(p, axis=0)
+    n = np.stack([-d[:, 1], d[:, 0]], 1) / np.maximum(np.hypot(*d.T), 1e-6)[:, None]
+    c = np.linspace(-1, 1, 9)
+    w = np.broadcast_to(wide, len(p))
+    x, y = (p[:, i, None] + n[:, i, None] * c * w[:, None] for i in (0, 1))
+    return Sheet(x, y, w[:, None] * tall * np.sqrt(np.clip(1 - c * c, 0, 1)) + 0.002, lin(color), rough)
+
+
+def burrata(rng, r=0.3):
+    s = rng.integers(1000)
+    t, a = disc(90, 150)
+    out = r * (1 + 0.035 * np.cos(a * 2 + 1) + 0.03 * round_noise(a, 6, s))
+    x, y = out * t * np.cos(a), out * t * np.sin(a)
+    folds = np.cos(a * 9 + 5 * round_noise(a, 6, s + 1)) * step(0.02, 0.2, t) * step(0.75, 0.2, t)
+    z = 0.21 * np.clip(1 - t ** 2.5, 0, 1) ** 0.52 + 0.012 * folds
+    # the knot it is tied with, and the skin drawn up to it
+    z = z - 0.045 * step(0.34, 0.1, t) + 0.05 * step(0.13, 0.05, t) * (0.7 + 0.6 * fbm(x * 40, y * 40, s, 2))
+    z = z + 0.006 * (fbm(x * 14, y * 14, s + 2, 3) - 0.5)
+    k = mix(lin('#fdf8ec'), lin('#f1e4c6'), fbm(x * 7, y * 7, s + 3, 3) * 0.7)
+    oil = step(0.52, 0.66, fbm(x * 6 + 1, y * 6, s + 5, 3)) * step(0.15, 0.4, t)
+    k = mix(k, lin('#dcc766'), oil * 0.4)
+    for _ in range(90):
+        b, d = rng.uniform(0, TAU), math.sqrt(rng.uniform(0, 0.8)) * r
+        q = rng.uniform(0.003, 0.0085)
+        k = mix(k, lin('#241a14'), step(1, 0.5, np.hypot(x - d * math.cos(b), y - d * math.sin(b)) / q))
+    return Sheet(x, y, z, k, 0.3 - 0.16 * oil)
+
+
+def blossom(rng, r=0.05, petals=6, color='#f4c21c', heart='#b8650f'):
+    out = []
+    for i in range(petals):
+        t, a = disc(7, 14)
+        q = TAU * i / petals + rng.uniform(-0.1, 0.1)
+        u, v = r * (0.62 + 0.42 * t * np.cos(a)), r * 0.34 * t * np.sin(a)
+        x, y = u * math.cos(q) - v * math.sin(q), u * math.sin(q) + v * math.cos(q)
+        out.append(Sheet(x, y, 0.02 + 0.012 * (u / r) + 0.004 * np.cos(v / r * 9), mix(lin(color), lin(color) * 0.7, step(0.6, 0.3, u / r)), 0.6))
+    t, a = disc(6, 14)
+    out.append(Sheet(r * 0.3 * t * np.cos(a), r * 0.3 * t * np.sin(a), 0.028 + 0.014 * np.sqrt(np.clip(1 - t * t, 0, 1)), lin(heart), 0.7))
+    return out
+
+
+def lavender(rng, long=0.26):
+    out = []
+    u, c = strip(14, 5)
+    out.append(Sheet(c * 0.005, long * (u - 0.5), 0.018 + 0.004 * (1 - c * c), lin('#7d8f5b'), 0.6))
+    for i in range(26):
+        v = 0.42 + 0.56 * i / 26
+        b = lump(rng, 0.017 * (1.15 - 0.5 * abs(2 * (v - 0.7))), ('#8a6cc4', '#5b3f97'), 0.65, 0.9)
+        b.p[..., 0] += rng.uniform(-0.016, 0.016)
+        b.p[..., 1] += long * (v - 0.5)
+        b.p[..., 2] += 0.012
+        out.append(b)
+    return out

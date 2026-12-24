@@ -555,7 +555,7 @@ Only how much is drawn is decided once, when the page opens (`store.mobile`).
 | Triangles in the scene | 113,000 | 324,000 |
 | Time for a frame, software GPU, so only the proportion counts | 1 | 0.94 from the lot, 0.90 in front of the counter, 0.84 at the oven, 0.78 in the Data Lab, 0.85 at the menu stand, 0.87 at the car |
 | On the graphics card, every texture and buffer counted | 152 MB | 133 MB |
-| To download on the way into the diner, as Vercel sends it | 3.1 MB | 6.0 MB |
+| To download on the way into the diner, as Vercel sends it | 3.1 MB | 6.2 MB |
 
 **To change it**, edit the model and bake it again. The model is Python too, in `scripts/hall`.
 Inside: `shell.py` is the room, `counter.py`, `reactor.py`, `robot.py`, `tv.py`, `wall.py`, `lab.py` and

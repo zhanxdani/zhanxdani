@@ -68,7 +68,7 @@ export const CAMS: Record<ZoneId, CamPreset> = {
   chef: {
     wide: { eye: [1.2, 2.3, 4.8], look: [0.4, 1.75, -0.9], need: [0.9, 0.8] },
     tall: { eye: [1.1, 2.3, 3.9], look: [0.42, 2.1, -0.9], need: [0.55, 0.36] },
-    minDist: 2.5, maxDist: 7, minPolar: d2r(50), maxPolar: d2r(85), minAzimuth: -d2r(35), maxAzimuth: d2r(35),
+    minDist: 2.5, maxDist: 7, minPolar: d2r(50), maxPolar: d2r(88), minAzimuth: -d2r(35), maxAzimuth: d2r(35),
   },
   datalab: {
     wide: { eye: [-0.8, 2.3, 2.4], look: [3.3, 1.2, -1.0], need: [0.9, 0.8] },

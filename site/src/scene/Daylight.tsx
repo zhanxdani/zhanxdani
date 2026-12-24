@@ -3,11 +3,11 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { P } from '../lib/palette';
 import { useStore } from '../state/store';
-import { advance, day, greet } from './daylight';
+import { advance, alarm, day, greet } from './daylight';
 import { dustColor } from './dust';
 import { Sun } from './sun';
 
-const HAZE = new THREE.Color(P.haze);
+const HAZE = new THREE.Color(P.haze), RED = new THREE.Color(P.red);
 
 /**
  * Runs the clock and lights the scene by it: the sun (or the moon), the sky's bounce off the
@@ -28,6 +28,9 @@ export function Daylight() {
       hemi.current.color.copy(day.sky);
       hemi.current.groundColor.copy(day.ground);
       hemi.current.intensity = day.hemi;
+      // an alarm glows down on everything, whatever the hour
+      hemi.current.color.r += RED.r * alarm.value / day.hemi;
+      hemi.current.groundColor.r += RED.r * 0.4 * alarm.value / day.hemi;
     }
     // the two small fills follow the sky light: both are its colour, and fade with it
     if (amb.current) { amb.current.color.copy(day.sky); amb.current.intensity = 0.2 * day.hemi; }

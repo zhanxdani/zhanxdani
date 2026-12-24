@@ -311,7 +311,8 @@ device (twice the pixels with SMAA, or 2.5x held with 4x MSAA) and a readout of 
 frame rate; the first position is this ladder, and without `?proto` nothing changes. The sun casts real shadows, but the diorama barely moves, so its shadow map (2048 px)
 is drawn a handful of times while the scene settles and once more after a zone opens, then kept:
 `scene/sun.tsx` re-bakes it and marks every lit, solid mesh as a caster (`userData.noCast` opts
-out the terrain and whatever moves). `scene/Grounding.tsx` bakes a second, soft map from straight
+out the terrain and whatever moves). It also makes the map's target itself: three.js would give it a
+colour picture as well, which nothing ever reads, and 32 MB in place of 12. `scene/Grounding.tsx` bakes a second, soft map from straight
 below: the shade around the foot of everything on the lot, drawn four times as the scene settles.
 It is drawn into a cleared, transparent target. (drei's `ContactShadows` leaves the renderer's
 clear colour in its map, so with an opaque clear colour it laid a pale veil over the whole lot
@@ -329,27 +330,25 @@ phone; a held hour costs nothing. Day and night are one set of numbers in `scene
 everything else each frame, so no material or light is rebuilt as the hour changes. After dark the
 moon is the one shadow-casting light, strong and blue enough that the desert, the buttes and the
 far side of the diner still read, with the sky's own blue filling its shadows; the lot is lit by
-the same lamps as by day. About fifteen small point lights carry
-the lamp-light look; every festoon and the marquee's bulbs are instanced meshes with no light of
-their own, and the pools of light on the ground are additive decals. `LAMP_GAIN` in
-`scene/common.tsx` dims or brightens every lamp at once.
+the same lamps as by day. In the first diner about fifteen small point lights carry
+the lamp-light look, and the pools of light on the ground are additive decals; in the rebuilt one
+all of that is in the baked pictures and there is not one point light. Every festoon and the marquee's
+bulbs are instanced meshes with no light of their own. `LAMP_GAIN` in `scene/common.tsx` dims or
+brightens every lamp of the first diner at once, `LAMPS` in `hall/light.ts` and `front/light.ts`
+those of the rebuilt one.
 
 The desert is built to cost little: the sand is one mesh, the buttes are merged into one, and the
 cacti, rocks, sagebrush and telephone poles are one instanced mesh each, so the whole surroundings
 are about fifteen draw calls. Everything on the sand takes its height from `groundY` in
-`scene/terrain.ts`, and placement is seeded, so the desert is the same on every visit. Measured with
-Three.js DevTools at 1280×720 before the delivery car and the lot props were added, the scene was
-443 draw calls and about 81,000 triangles (499 before the cacti were instanced and the wall
-ornaments merged). The car and the props are built from separate small meshes: counted at the GL
-level, post-processing passes included, a frame went from 419 to 487 draw calls with them. Merging
-the car's chrome into one mesh is the first thing to do if that ever matters. Walk mode adds the
-courier, about twenty small meshes, and on desktop the sun's shadow map is drawn again on every
+`scene/terrain.ts`, and placement is seeded, so the desert is the same on every visit. What a frame of
+either diner takes is in the table under "The rebuilt hall". Guests, customers, the courier and the cat
+are made of dozens of small parts and cast in one piece when they come on (`scene/cast.tsx`): only a
+head that turns or a leg that walks stays a mesh of its own. Walk mode adds the courier, and on desktop the sun's shadow map is drawn again on every
 frame the courier moves, so walking costs roughly a second pass over the casters; on phones the
 courier gets a painted blob shadow instead and the map stays baked. The courier collides with
 circles and capsules listed by hand in `scene/walk/walk.ts`, not with the meshes: move a prop and
 its collider has to move with it. The delivery game draws at most a customer, two beams, a box
-and seven tumbleweeds, about twenty more small meshes while a shift runs, and its rules cost
-nothing to speak of: one distance check per tumbleweed per frame. What lives around the diner is
+and seven tumbleweeds while a shift runs, and its rules cost nothing to speak of: one distance check per tumbleweed per frame. What lives around the diner is
 kept as cheap: a vehicle on the highway is two merged meshes plus its lamps, and there are never
 more than two; the birds are two instanced meshes; the moths, the fireflies, the dust devil and
 the steam are small point clouds; the shimmer is one plane. Nothing that moves casts a shadow
@@ -357,33 +356,40 @@ the steam are small point clouds; the shimmer is one plane. Nothing that moves c
 tumbleweed runs instead of four. The golden files come from
 `content.ts` (stats, stories, products), so content published from the operator console shows up
 in the game without a code change; entries still marked TODO are left out. To retune the game,
-the numbers are at the top of `game/delivery.ts` and in `makeOrder` and `deliver` there. The open finding is
-texture memory: about 107 MB by the tool's estimate, because the WebP artwork is decoded to RGBA on
-the GPU. KTX2/Basis textures would cut that several times over and are the next step if phones
-struggle.
+the numbers are at the top of `game/delivery.ts` and in `makeOrder` and `deliver` there.
 
-The artwork in `public/art` is WebP, about 2.8 MB in total; the material sheets are 256 to 768 px
-and make up about 0.8 MB of it. Relief comes from `bumpMap` reusing each sheet's own colour image,
+What weighs most on the graphics card is pictures that are decoded to four bytes a pixel: the painted
+sky, the sand, the billboard and every canvas with lettering. The rebuilt diner's own colours, and most
+of its light, stay compressed there (KTX2), a quarter of the size or less. If phones struggle, the sheet
+with the posters and pizzas (`front/kiosk.ts`) and the sky are the first to make smaller.
+
+The artwork in `public/art` is WebP, about 2.8 MB in total; the material sheets are 192 to 1024 px
+and make up about 0.7 MB of it. Relief comes from `bumpMap` reusing each sheet's own colour image,
 so it costs no extra download. Reflections use one small painted panorama (`mat/env.webp`) as the
 scene environment, and its strength follows the power-on sequence.
 three.js and the scene are code-split: `/cv` never downloads them, and neither does the table
 before it is on screen. `vite.config.ts` files React (with the router and zustand) in a chunk of
 its own and three.js with everything 3D in another, with `includeDependenciesRecursively: false`:
 rolldown otherwise pulls a group's dependencies in with it, which put React inside the 3D chunk
-and made the first page wait for all of three.js (460 KB gzipped). The page fonts are WOFF2
+and made the first page wait for all of three.js (460 KB gzipped). The price of that setting is that
+two chunks can end up waiting for each other, and then a visitor gets the table in place of the diner
+without a word of why; `noCircles()` in the same file stops the build if it happens. (The dev server has
+no chunks: try such changes on `npm run build`.) What only one of the two diners needs, three's file
+loaders and the 3D text, stays out of the shared chunk. The page fonts are WOFF2
 (VT323 went from 147 KB to 31 KB); the TTF files stay beside them because the 3D text (troika)
 reads only TTF and OTF. `index.html` preloads the loader's backdrop only for a visit that opens
 straight into the diner. On Lighthouse's slow-4G profile (1.6 Mbit/s, 150 ms round trip, phone
 viewport, cold cache) the table went from 5.5 s and 894 KB to 2.0 s and 169 KB, and the diner
 behind it became ready at 12.4 s instead of 13.8 s.
 
-Where a frame's time goes, measured in December 2026 in headless Chromium with a software GPU, so
-the proportions count and the absolute numbers do not: about 79% is shading the lit materials,
+Where a frame of the first diner goes, measured in December 2026 in headless Chromium with a software
+GPU, so the proportions count and the absolute numbers do not: about 79% is shading the lit materials,
 12% the post-processing and 9% the geometry itself. Taking all seventeen point lights away made a
 frame about a third faster, the bump maps about 15%; the cached shadows cost almost nothing, and
 JavaScript, three.js's own render loop included, is 2 to 3% of the time. Removing a single lamp
-was within the noise, so the lamp light was left as it is. If phones struggle, fewer point lights
-is the lever, and the frame-rate ladder above already trades resolution for it meanwhile.
+was within the noise, so the lamp light was left as it is until the hall was rebuilt without any. There
+the dearest thing turned out to be a filter: noise that is soft anyway was looked up with 4× anisotropy
+three times for every pixel of the outside, and doing without took a third off the view from the lot.
 
 ## Artwork
 
@@ -421,7 +427,8 @@ and converted to WebP, except the product screenshots in `shots/`. No stock imag
 | `mat/tread.webp`, `mat/wheel.webp` | tyre tread (car, scooter, tyre stack, the robot's tracks); the car wheel's face: whitewall and chrome hub cap | Higgsfield |
 | `mat/card.webp`, `mat/boxlid.webp` | kraft cardboard and the printed lid of the pizza boxes in the delivery game | Higgsfield |
 | `mat/solar.webp` | the cells of the roof's solar panels | Higgsfield |
-| `../hall/*` | the rebuilt corner of the hall: its model, colours and light | Blender, by `scripts/hall` (the poster is `rain.webp` with its title set on it) |
+| `small/*.webp` | the product posters and pizzas once more, in the size the rebuilt menu stand shows them | the pictures above, by `scripts/hall/pack.py small`: run it again when one of them is replaced |
+| `../hall/*`, `../front/*` | the rebuilt diner, inside and outside: its model, colours and light | Blender, by `scripts/hall` (the poster in the lab is `rain.webp` with its title set on it) |
 
 The sheets are mapped in `src/scene/materials.tsx`. `useMat(name, repeatX, repeatY)` returns a
 tiling copy of a sheet (mirrored repeats hide the joins), and `TiledBox` lays a box's UVs out in
@@ -436,44 +443,75 @@ The operator console uploads both: it crops a poster to 1024×768 and a pizza to
 ## The rebuilt hall
 
 The diner was first put together in the browser, from boxes and cylinders, and lit by lamps that
-the graphics card works out again for every pixel of every frame. It is being rebuilt in Blender, a
-corner at a time: shapes that are modelled rather than stacked, in a few large meshes, with light
-that is worked out once and painted on. The Data Lab, the jukebox and the room around them are done.
-`/3d?corner=new` shows them. Without it the diner is as it was, and none of the new files are fetched.
+the graphics card works out again for every pixel of every frame. It has been rebuilt in Blender,
+inside and out: shapes that are modelled rather than stacked, in a few large meshes, with light
+that is worked out once and painted on. `/3d?corner=new` shows it. Without it the diner is as it
+was, and none of the new files are fetched.
 
-**The light.** The bake leaves three pictures of light for the room and three for the furniture:
-what the ceiling lamps give, what the corner's own lamps and screens give, and what comes in from
-the sky. `scene/hall/light.ts` adds them up by how strong each is at the moment, so the breaker and
-the hour change the room as they always did, for three texture reads and no lamp. The sun and the
-moon move, so they are not in the pictures: they stay live and keep their shadows. What polished
-things mirror is the room itself, photographed from its middle (`scene/hall/mirror.ts`). Parts that
-shine or move (the arch, the keys, the tape lamps, the reels, the clock's hands) are numbered in the
-bake and driven by `scene/hall/Hall.tsx`.
+**Inside**, everything is painted onto two sets of pictures: `props` (the Data Lab and the jukebox)
+and `kitchen` (the counter, the oven, the cook, the television and the back wall). The room and both
+sets have pictures of the light as well: what the ceiling lamps give, what the lab's own lamps and
+screens or the core of the oven give, and what comes in from the sky. `scene/hall/light.ts` adds
+them up by how strong each is at the moment, so the breaker, the oven and the hour change the room
+as they always did, for three texture reads and no lamp. When the reactor is overloaded it is the
+room's own lamps that turn red (`alarm` in `scene/daylight.ts`), coming and going slowly enough to be
+safe, and staying red for a visitor who asked for less motion. The sun and the moon move, so they are not
+in the pictures: they stay live and keep their shadows. What polished things mirror is the room
+itself, photographed from two places in it (`scene/hall/mirror.ts`).
 
-**What it costs so far**, in December 2026 and measured like the numbers in "Performance notes" (a
-software GPU, so only the proportions count). Standing in the corner, a frame takes a fifth to a
-quarter less time than with the old one, with half as many triangles again in the scene (165,000,
-from 105,000), 536 draw calls instead of 580 (406 instead of 444 on a phone) and 15 point lights
-instead of 17. The price, until the rest of the hall is done and the old sheets can go: 2.6 MB more
-to download (5.8 MB from 3.3) and 26 MB more on the graphics card (212 MB from 186, every texture and
-buffer counted as it is uploaded).
+**Outside** there is too much to paint: the building, the sign, the yard, the menu stand and the car.
+There every corner of a mesh carries the number of its paint (one of 52, in `scripts/hall/outmats.py`)
+and of its lamp. Two pictures say the rest: what light of the lamps falls on a place and how much of
+the sky it sees, and how deep in a corner or how near an edge it is. From these `scene/front/light.ts`
+works out the colour, the grime in the corners, the chipped edges and the dust on whatever faces up.
 
-**To change it**, edit the model and bake it again. The model is Python too: `scripts/hall/shell.py`
-is the room, `lab.py` and `juke.py` the furniture, `paint.py` the materials and their wear, `kit.py`
-the shapes everything is made from. It needs Python 3.13, the `ktx` tool from Khronos
+**What is not in the bake** is whatever moves and whatever `content.ts` or the operator console can
+change. The sign's letters are drawn in the page's own font, and their outline is given depth
+(`front/letters.ts`); all other lettering outside is on one sheet (`front/writing.ts`). The menu stand
+is a bay that repeats, for one to seven pizzas (`front/kiosk.ts`). Screens, chart paper and fuel rods follow the
+content, and the faces of the oven's gauges are drawn by themselves so that one can read them (`liftFaces` in
+`hall/load.ts`). All the moving parts of a set are one mesh hung on numbered hooks (`hall/hang.ts`), and lamps
+and lit parts are numbered too (`SLOT` in both `light.ts` files), so a component only turns hooks and
+sets strengths. Guests, the courier and the cat are not baked; they get the light of the same lamps
+from `hall/live.ts`.
+
+**On a phone** the panel covers the lower part of the screen, so in this diner every zone has a camera
+of its own there (`phone` in `scene/layout.ts`): closer, and with the picture moved up over the sheet.
+
+**What it costs**, against the first diner, in December 2026:
+
+| | first diner | rebuilt |
+| --- | --- | --- |
+| Draw calls a frame, post-processing included | 577 (440 on a phone) | 95 (84) |
+| Point lights | 16 | none |
+| Triangles in the scene | 113,000 | 322,000 |
+| Time for a frame, software GPU, so only the proportion counts | 1 | 0.94 from the lot, 0.91 in front of the counter, 0.86 at the oven, 0.77 in the Data Lab, 0.81 at the menu stand, 0.87 at the car |
+| On the graphics card, every texture and buffer counted | 152 MB | 128 MB |
+| To download on the way into the diner, as Vercel sends it | 3.1 MB | 5.9 MB |
+
+**To change it**, edit the model and bake it again. The model is Python too, in `scripts/hall`.
+Inside: `shell.py` is the room, `counter.py`, `reactor.py`, `robot.py`, `tv.py`, `wall.py`, `lab.py` and
+`juke.py` what stands in it, `hall.py` puts it together and `paint.py` and `maps.py` hold the materials.
+Outside: `facade.py`, `roof.py`, `kiosk.py`, `yard.py` and `car.py`, with `front.py` and `outmats.py`.
+`kit.py` has the shapes everything is made from. It needs Python 3.13, the `ktx` tool from Khronos
 ([KTX-Software](https://github.com/KhronosGroup/KTX-Software/releases)) and Node for glTF Transform:
 
 ```bash
 cd scripts/hall
 python3.13 -m venv .venv && .venv/bin/pip install bpy==5.3.1 pyoidn pillow    # Blender as a Python module
-PYTHON=.venv/bin/python KTX=/path/to/ktx ./all.sh quick     # three minutes on four cores, rough light
-PYTHON=.venv/bin/python KTX=/path/to/ktx ./all.sh           # the real thing, about twenty minutes
+PYTHON=.venv/bin/python KTX=/path/to/ktx ./all.sh quick     # about ten minutes on four cores, rough light
+PYTHON=.venv/bin/python KTX=/path/to/ktx ./all.sh           # the real thing, about an hour
+PYTHON=.venv/bin/python KTX=/path/to/ktx ./all.sh front     # only the outside (or `hall`), about ten minutes
 .venv/bin/python look.py /tmp/looks lab,desk                # only a look at the model, straight from Blender
 ```
 
-`all.sh` writes `public/hall/` and `src/scene/hall/baked.json`. Its first step also looks into the
-finished room half a million times at random and lists where one can see through it: the site draws
-only the front of each face, so a hole there does not show in Blender.
+`all.sh` writes `public/hall/` and `public/front/`, and next to the code that reads them
+`hall/baked.json` and `front/baked.json`. Before anything is painted, `sight.py` looks at the model from
+everywhere a visitor can stand: faces nobody can see are left out, and those one can walk up to get
+more of the picture than those far away. It also looks into the finished room half a million times at
+random and lists where one can see through it: the site draws only the front of each face, so a hole
+there does not show in Blender. A single step can be done again by itself; `bake.py`, `outside.py` and
+`pack.py` say at the top which steps there are.
 
 ## Sounds
 

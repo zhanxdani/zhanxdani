@@ -10,11 +10,11 @@ import { Hoverable } from '../common';
 import { Z } from '../layout';
 import { kitchen } from '../zones/kitchen';
 import { Cook } from './Cook';
-import { SLOT, setCore, setGlow } from './light';
+import { SLOT, bulb, setCore, setGlow } from './light';
 import type { HallParts } from './load';
 import { Touch } from './Touch';
 
-const WHITE = new THREE.Color('#ffffff'), LAMP = new THREE.Color(P.lamp), HOT = new THREE.Color('#ffd9a6'), GREEN = new THREE.Color(P.reactor);
+const WHITE = new THREE.Color('#ffffff'), LAMP = new THREE.Color(P.lamp), GREEN = new THREE.Color(P.reactor);
 
 /** How far a fuel rod goes down into its slot. */
 const SINK = 0.42;
@@ -46,10 +46,10 @@ export function Kitchen({ hall }: { hall: HallParts }) {
       n.touched[id] += ((s.hovered === id ? 1 : 0) - n.touched[id]) * Math.min(1, dt * 9);
       setGlow(id === 'reactor' ? SLOT.reactor : id === 'chef' ? SLOT.chef : SLOT.tv, LAMP, 0.5 * n.touched[id], 1);
     }
-    for (let i = 0; i < 3; i++) setGlow(SLOT.pendants + i, HOT, 9 * powerAt(s.powerT, 1.4 + i * 0.25, 0.8, still));
+    for (let i = 0; i < 3; i++) setGlow(SLOT.pendants + i, bulb, 9 * powerAt(s.powerT, 1.4 + i * 0.25, 0.8, still));
     const lamps = powerAt(s.powerT, 1.9, 0.8, still);
-    setGlow(SLOT.sconce, HOT, 6 * lamps);
-    setGlow(SLOT.shelf, HOT, 4 * lamps);
+    setGlow(SLOT.sconce, bulb, 6 * lamps);
+    setGlow(SLOT.shelf, bulb, 4 * lamps);
 
     // the core: it breathes, flares when somebody comes to look, and burns hotter with a pizza in there
     const open = s.zone === 'reactor';
@@ -58,8 +58,8 @@ export function Kitchen({ hall }: { hall: HallParts }) {
     const pulse = still ? 0.8 : 0.65 + 0.35 * Math.sin(t * 2.2);
     const burn = power * pulse * (open ? 1.4 + Math.max(0, 1 - n.oven) : 1) * (s.overload ? 1.8 : 1) * (1 + kitchen.bake * 0.9);
     setCore(burn);
-    setGlow(SLOT.core, GREEN, 2 * burn, 3);
-    setGlow(SLOT.electrons, GREEN, 2.4 * burn);
+    setGlow(SLOT.core, GREEN, 3.4 * burn, 3);
+    setGlow(SLOT.electrons, GREEN, 3 * burn);
     if (!still) {
       const fast = 1 + kitchen.bake * 2 + (s.overload ? 3 : 0);
       part('live_core').rotateY(dt * 0.35 * fast * power);

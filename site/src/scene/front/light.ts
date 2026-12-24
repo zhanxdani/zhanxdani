@@ -14,6 +14,8 @@ import notes from './baked.json';
 
 /** How bright the baked lamps are next to the scene's own lights: as in the hall. */
 export const LAMPS = 1.3;
+/** How much more of their light the bare ground sends back: at night the lot in front of the door is to look inviting, not only moonlit. */
+const LOT = 4;
 
 /** What shines, by the number it was given in the bake (SLOTS in outside.py). The letters of the sign have the last ones. */
 export const SLOT = {
@@ -383,7 +385,7 @@ export const lampLit = (before?: (s: THREE.WebGLProgramParametersWithUniforms) =
     vec2 rim = 1.0 - smoothstep( vec2( 0.44 ), vec2( 0.5 ), abs( vLot - 0.5 ) );
     // in the dark the eye hardly tells red dirt from grey: under a lamp it looks amber
     vec3 dirt = mix( diffuseColor.rgb, vec3( dot( diffuseColor.rgb, vec3( 0.3, 0.59, 0.11 ) ) ), 0.75 );
-    reflectedLight.indirectDiffuse += dirt * texture2D( tGround, vLot ).rgb * ( ${number(notes.ground * 1.6)} * uLampsNow * rim.x * rim.y );
+    reflectedLight.indirectDiffuse += dirt * texture2D( tGround, vLot ).rgb * ( ${number(notes.ground * LOT)} * uLampsNow * rim.x * rim.y );
   }`);
 };
 /** The lamps' light on the lot: black until it has come. */

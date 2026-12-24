@@ -11,7 +11,7 @@ import { Pizza } from '../common';
 import { useStore } from '../../state/store';
 import { ScooterModel } from '../zones/DeliveryScooter';
 import { moteTexture } from '../fx';
-import { day } from '../daylight';
+import { alarm, day } from '../daylight';
 import { groundY, rng } from '../terrain';
 
 /** The scooter that flies across the sky every so often, leaving a trail of embers. */
@@ -216,9 +216,9 @@ export function PizzaRain() {
   const dummy = useMemo(() => new THREE.Object3D(), []);
   const t0 = useRef(0);
   useFrame(({ clock }) => {
-    if (!inst.current || !light.current) return;
+    if (!inst.current) return;
     const t = clock.elapsedTime;
-    if (!over) { inst.current.visible = false; light.current.intensity = 0; t0.current = t; return; }
+    if (!over) { inst.current.visible = false; alarm.value = 0; if (light.current) light.current.intensity = 0; t0.current = t; return; }
     inst.current.visible = true;
     const e = t - t0.current;
     seeds.forEach(([x, y0, z, r], i) => {
@@ -229,8 +229,10 @@ export function PizzaRain() {
       inst.current!.setMatrixAt(i, dummy.matrix);
     });
     inst.current.instanceMatrix.needsUpdate = true;
-    // 1.5 Hz red flash: slow enough to be safe
-    light.current.intensity = Math.floor(t * 1.5) % 2 === 0 ? 6 : 0.5;
+    // the red comes and goes three times in four seconds: slow enough to be safe. In the rebuilt diner it is the lamps
+    // themselves that turn red (hall/light.ts), for a lamp more would not show on what is baked
+    if (light.current) light.current.intensity = Math.floor(t * 1.5) % 2 === 0 ? 6 : 0.5;
+    else alarm.value = useStore.getState().reducedMotion ? 0.7 : 0.5 + 0.5 * Math.sin(t * 1.5 * Math.PI);
   });
   return (
     <>
@@ -238,7 +240,7 @@ export function PizzaRain() {
         <cylinderGeometry args={[0.3, 0.3, 0.06, 12]} />
         <meshStandardMaterial color={P.mustard} emissive={P.reactor} emissiveIntensity={1.5} toneMapped={false} />
       </instancedMesh>
-      <pointLight ref={light} position={[0, 6, 4]} color={P.red} intensity={0} distance={30} decay={1.2} />
+      {!NEW_CORNER && <pointLight ref={light} position={[0, 6, 4]} color={P.red} intensity={0} distance={30} decay={1.2} />}
     </>
   );
 }

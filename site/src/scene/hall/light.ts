@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import notes from './baked.json';
-import { day } from '../daylight';
+import { alarm, day } from '../daylight';
 import { number, swap } from '../shader';
 import { lampPower } from './live';
 import { CHART } from './screens';
@@ -20,6 +20,8 @@ const OWN = 1.6;
 const CORE = 1.6;
 /** How much of the sky's light the room takes in: the lot in front of it is sunlit and throws a good deal inside. */
 const SKY = 1.6;
+/** How much brighter the lamps of the room burn than the scene's own light asks for: it is to be the warmest place in the picture, above all at night. */
+const WARM = 1.25;
 
 /**
  * What shines, by the number each part was given in the bake: see `glow` and `touch` in scripts/hall/bake.py.
@@ -35,7 +37,7 @@ export const TAPE_LAMPS = 12, JEWELS = 4, VOICE = 9, CHEST = 3;
 const glow = Array.from({ length: 64 }, () => new THREE.Vector4());
 
 const shared = {
-  uLamps: { value: 0 },
+  uLamps: { value: new THREE.Vector3() },
   uSky: { value: new THREE.Vector3() },
   /** Seconds, for what wanders by itself: the colours in the jukebox's arch. */
   uTime: { value: 0 },
@@ -44,12 +46,19 @@ const shared = {
 const own = { value: new THREE.Vector3() }, core = { value: new THREE.Vector3() };
 
 const c = new THREE.Color();
+/** What an alarm leaves of a lamp's light. */
+const RED = new THREE.Vector3(1, 0.09, 0.05);
+const HOT = new THREE.Color('#ffd9a6');
+/** The bulbs of the ceiling lamps, as bright things look: near white, and red while there is an alarm. */
+export const bulb = HOT.clone();
 
 /** Sets how much of each light there is this frame. Both powers run from 0 to 1; `time` stands still for those who asked for less motion. */
 export function setHall(lamps: number, lab: number, time: number) {
   shared.uTime.value = time;
-  shared.uLamps.value = LAMPS * lamps;
-  lampPower.value = lamps;
+  lampPower.value.set(1, 1, 1).lerp(RED, alarm.value);
+  bulb.setRGB(HOT.r * lampPower.value.x, HOT.g * lampPower.value.y, HOT.b * lampPower.value.z);
+  lampPower.value.multiplyScalar(WARM * lamps);
+  shared.uLamps.value.copy(lampPower.value).multiplyScalar(LAMPS);
   own.value.fromArray(notes['own-hue']).multiplyScalar(OWN * lab);
   // the room is open to the lot: what comes in is half sky and half the ground it lit
   c.copy(day.sky).lerp(day.ground, 0.5).multiplyScalar(day.hemi * SKY);
@@ -137,7 +146,7 @@ vBaked = baked;
 
 /** The room seen in a polished surface. Shared with the glass, which has no other light on it. */
 const MIRROR = /* glsl */ `
-uniform float uLamps;
+uniform vec3 uLamps;
 uniform vec3 uSky;
 uniform float uBlur;
 uniform samplerCube tRoom;
@@ -323,7 +332,7 @@ export function lightByBake(m: THREE.MeshStandardMaterial, lit: Lit, o: Options 
         // every facet sends the light somewhere else: each has a brightness of its own, and one or two flash
         vec3 facet = ( vec4( normalize( cross( dFdx( vViewPosition ), dFdy( vViewPosition ) ) ), 0.0 ) * viewMatrix ).xyz;
         float k = 0.5 + 0.5 * sin( dot( facet, vec3( 9.1, 5.3, 7.7 ) ) + 1.3 );
-        shine = vec3( 0.16 + 0.95 * k * k ) + 0.5 * smoothstep( 0.9, 1.0, k );
+        shine = vec3( 0.38 + 0.73 * k * k ) + 0.5 * smoothstep( 0.9, 1.0, k );
       } else if ( vGlow.w > 1.5 ) shine = lens * tube( ( ( vec4( - vViewPosition, 1.0 ) - viewMatrix[ 3 ] ) * viewMatrix ).xyz );
       totalEmissiveRadiance += vGlow.rgb * shine;`);
 
@@ -356,7 +365,7 @@ export function makeNotice(map: THREE.Texture) {
       void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4( position, 1.0 ); }`,
     fragmentShader: /* glsl */ `
       uniform sampler2D uMap;
-      uniform float uLamps;
+      uniform vec3 uLamps;
       uniform vec3 uSky;
       varying vec2 vUv;
       void main() {

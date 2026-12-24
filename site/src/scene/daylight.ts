@@ -125,6 +125,9 @@ export const day = {
   night: 0,
 };
 
+/** The red light of an alarm over the rebuilt diner, from 0 to 1: see PizzaRain in ambient/Ambient.tsx. (The first one has a lamp for it.) */
+export const alarm = { value: 0 };
+
 const ca = new THREE.Color(), cb = new THREE.Color();
 const mixHex = (out: THREE.Color, a: string, b: string, k: number) => out.copy(ca.set(a)).lerp(cb.set(b), k);
 

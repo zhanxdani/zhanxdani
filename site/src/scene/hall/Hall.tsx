@@ -11,7 +11,7 @@ import { Kitchen } from './Kitchen';
 import { Touch } from './Touch';
 import { walker } from '../walk/walk';
 import { changeRecord, useRecordKey } from '../zones/records';
-import { SLOT, TAPE_LAMPS, setGlow, setHall } from './light';
+import { SLOT, TAPE_LAMPS, bulb, setGlow, setHall } from './light';
 import { loadHall } from './load';
 import { CHART, EVERY } from './screens';
 
@@ -43,7 +43,7 @@ export function Hall() {
     const { part, turn, chart, pen, readings, terminal, scope } = hall;
 
     setHall(lamps, Math.max(own, juke * 0.4), still ? 0 : t);
-    setGlow(SLOT.pendant, HOT, 9 * lamps);
+    setGlow(SLOT.pendant, bulb, 9 * lamps);
     setGlow(SLOT.desk, HOT, 9 * own);
     setGlow(SLOT.strip, HOT, 5 * own);
     setGlow(SLOT.ruby, RUBY, 1.6 * own);

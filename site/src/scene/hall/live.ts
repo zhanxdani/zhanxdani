@@ -8,8 +8,8 @@ import { P } from '../../lib/palette';
  * Here only these few things pay for it.
  */
 
-/** How far the lamps are up: shared with the baked light (light.ts sets it). */
-export const lampPower = { value: 0 };
+/** How far the lamps are up, and what colour that leaves them: shared with the baked light (light.ts sets it). */
+export const lampPower = { value: new THREE.Vector3() };
 
 const v = (x: number, y: number, z: number, w: number) => `vec4( ${[x, y, z, w].map((n) => n.toFixed(3)).join(', ')} )`;
 const hue = new THREE.Color(P.lamp);
@@ -50,7 +50,7 @@ export function lightLive(m: THREE.Material) {
     before.call(m, s, gl);
     s.uniforms.uLampPower = lampPower;
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform float uLampPower;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uLampPower;')
       .replace('#include <lights_fragment_begin>', `#include <lights_fragment_begin>\n${LAMPS}`);
   };
   m.customProgramCacheKey = () => `${key} under the lamps`;

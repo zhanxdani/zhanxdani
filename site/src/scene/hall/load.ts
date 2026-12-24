@@ -4,7 +4,7 @@ import { fetchParts } from '../ktx';
 import { hang } from './hang';
 import { PLACES, lightByBake, makeGlass, makeLit, makeMirror, makeNotice } from './light';
 import { photograph } from './mirror';
-import { makeNotices, makeReadings, makeScope, makeTelevision, makeTerminal } from './screens';
+import { makeDials, makeNotices, makeReadings, makeScope, makeTelevision, makeTerminal } from './screens';
 
 /** Where the recorder's pen touches the paper: how far along it, and from where to where it can go across. */
 type Pen = { along: number; from: number; to: number };
@@ -47,6 +47,52 @@ function rule(paper: THREE.Mesh, pen: THREE.Object3D): Pen & { size: THREE.Vecto
   paper.geometry.setAttribute('uv', new THREE.BufferAttribute(metres, 2));
   const [a, b] = list[0].ends;
   return { along, from: a.z, to: b.z, size: new THREE.Vector2(a.distanceTo(b), list[list.length - 1].s) };
+}
+
+/**
+ * Lifts the faces of the oven's gauges out of the mesh they were baked with: in the picture that the whole kitchen
+ * shares a word on them is a dozen dots. They keep their place in the baked light, and get a layout for a picture
+ * with the three faces side by side. A face is the flat disc right behind its needle.
+ */
+function liftFaces(from: THREE.Mesh, needles: THREE.Object3D[]) {
+  const g = from.geometry, pos = g.getAttribute('position'), light = g.getAttribute('uv'), index = g.getIndex()!;
+  const hubs = needles.map((n) => n.getWorldPosition(new THREE.Vector3())), toNeedle = needles.map((n) => n.matrixWorld.clone().invert());
+  const p = new THREE.Vector3(), corners = new Map<number, { face: number; x: number; y: number; at: number[] }>(), size = needles.map(() => 0);
+  for (let i = 0; i < pos.count; i++) {
+    p.fromBufferAttribute(pos, i).applyMatrix4(from.matrixWorld);
+    const face = hubs.findIndex((hub) => hub.distanceToSquared(p) < 0.026);
+    if (face < 0) continue;
+    const at = p.toArray(), { x, y, z } = p.applyMatrix4(toNeedle[face]);
+    if (Math.abs(z + 0.007) > 0.002) continue;
+    corners.set(i, { face, x, y, at });
+    size[face] = Math.max(size[face], Math.hypot(x, y));
+  }
+  const kept = index.array.slice(), lifted: number[] = [], order = new Map<number, number>();
+  const at: number[] = [], uv: number[] = [], baked: number[] = [];
+  let n = 0;
+  for (let i = 0; i < index.count; i += 3) {
+    const a = index.getX(i), b = index.getX(i + 1), c = index.getX(i + 2);
+    if (!corners.has(a) || !corners.has(b) || !corners.has(c)) { kept[n++] = a; kept[n++] = b; kept[n++] = c; continue; }
+    for (const v of [a, b, c]) {
+      if (!order.has(v)) {
+        const { face, x, y, at: where } = corners.get(v)!;
+        order.set(v, order.size);
+        at.push(...where);
+        uv.push((face + 0.5 + x / size[face] / 2) / needles.length, 0.5 - y / size[face] / 2);
+        baked.push(light.getX(v), light.getY(v));
+      }
+      lifted.push(order.get(v)!);
+    }
+  }
+  if (!lifted.length) throw new Error('hall: the gauges have no faces');
+  g.setIndex(new THREE.BufferAttribute(kept.slice(0, n), 1));
+  const faces = new THREE.BufferGeometry();
+  faces.setAttribute('position', new THREE.Float32BufferAttribute(at, 3));
+  faces.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  faces.setAttribute('baked', new THREE.Float32BufferAttribute(baked, 2));
+  faces.setIndex(lifted);
+  faces.computeVertexNormals();
+  return faces;
 }
 
 /** What hangs on hooks, in the order it was numbered in: see `moves` in scripts/hall/bake.py. */
@@ -100,7 +146,7 @@ async function build(gl: THREE.WebGLRenderer) {
     if (axis === 'y') o.rotateY(angle); else if (axis === 'z') o.rotateZ(angle); else o.rotateX(angle);
   };
 
-  const readings = makeReadings(), terminal = makeTerminal(), scope = makeScope(), television = makeTelevision(), notices = makeNotices();
+  const readings = makeReadings(), terminal = makeTerminal(), scope = makeScope(), television = makeTelevision(), notices = makeNotices(), dials = makeDials();
   const pen = rule(part('live_paper'), part('live_pen'));
   const chart = { tSeries: { value: readings.tex }, uRun: { value: 0 }, uPen: { value: pen.along }, uPaper: { value: pen.size } };
 
@@ -146,6 +192,10 @@ async function build(gl: THREE.WebGLRenderer) {
     m.updateMatrix();
     m.matrixAutoUpdate = false;
   }
+  // before the needles are hung: they show where the faces are
+  const faces = new THREE.Mesh(liftFaces(part('kitchen'), [0, 1, 2].map((i) => part(`live_needle${i}`))), lightByBake(surface({ map: dials, roughness: 0.35 }), cook));
+  faces.userData.noCast = true;
+  scene.add(faces);
   for (const [set, hooks] of Object.entries(MOVES)) hang(part(`${set}_moving`), hooks.map(part));
 
   // one fuel rod was modelled: there is one for every name on the board

@@ -152,6 +152,64 @@ export function makeNotices() {
   };
 }
 
+/** The faces of the oven's three gauges, side by side: the bake knows the same scales (`dial` in scripts/hall/maps.py). */
+export function makeDials() {
+  const S = 320, INK = '#2a1a0c', GREEN = '#4f9a63', AMBER = '#dba63a', RED = '#c23a2f';
+  const faces: [string, [number, number, string][]][] = [
+    ['CORE', [[0, 0.6, GREEN], [0.6, 0.8, AMBER], [0.8, 1, RED]]],
+    ['TEMP', [[0, 0.35, AMBER], [0.35, 0.78, GREEN], [0.78, 1, RED]]],
+    ['CRUST', [[0, 0.3, '#e9d9ae'], [0.3, 0.7, AMBER], [0.7, 1, '#4a2a18']]],
+  ];
+  const { ctx, tex } = textCanvas(S * faces.length, S);
+  tex.flipY = false;
+  tex.anisotropy = 4;
+  tex.minFilter = THREE.LinearMipmapLinearFilter;
+  /** The scale runs from the lower left to the lower right. */
+  const at = (reading: number) => ((-90 - 126 + 252 * reading) * Math.PI) / 180;
+  const paint = () => {
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    faces.forEach(([label, zones], i) => {
+      ctx.save();
+      ctx.translate((i + 0.5) * S, S / 2);
+      // enamel, gone a little brown under the rim
+      const old = ctx.createRadialGradient(0, 0, S * 0.3, 0, 0, S * 0.5);
+      old.addColorStop(0, '#e6dabd');
+      old.addColorStop(0.75, '#dccda9');
+      old.addColorStop(1, '#a88f66');
+      ctx.fillStyle = old;
+      ctx.fillRect(-S / 2, -S / 2, S, S);
+      ctx.lineWidth = S * 0.062;
+      for (const [from, to, colour] of zones) {
+        ctx.strokeStyle = colour;
+        ctx.beginPath();
+        ctx.arc(0, 0, S * 0.4, at(from), at(to));
+        ctx.stroke();
+      }
+      ctx.strokeStyle = ctx.fillStyle = INK;
+      ctx.font = `${S * 0.074}px Righteous, sans-serif`;
+      for (let k = 0; k <= 20; k++) {
+        const long = k % 5 === 0, x = Math.cos(at(k / 20)), y = Math.sin(at(k / 20));
+        ctx.lineWidth = S * (long ? 0.016 : 0.008);
+        ctx.beginPath();
+        ctx.moveTo(x * S * (long ? 0.32 : 0.345), y * S * (long ? 0.32 : 0.345));
+        ctx.lineTo(x * S * 0.37, y * S * 0.37);
+        ctx.stroke();
+        if (long) ctx.fillText(String(k * 5), x * S * 0.255, y * S * 0.255);
+      }
+      ctx.fillStyle = '#a2281d';
+      ctx.font = `${S * 0.125}px Righteous, sans-serif`;
+      ctx.fillText(label, 0, S * 0.29);
+      ctx.restore();
+    });
+    tex.needsUpdate = true;
+  };
+  paint();
+  // the lettering may still be on its way
+  void document.fonts?.load('40px Righteous').then(paint);
+  return tex;
+}
+
 /** Metres of paper between two readings, and how much of its width the line may use. */
 export const CHART = { step: 0.052, low: 0.13, wide: 0.72 };
 

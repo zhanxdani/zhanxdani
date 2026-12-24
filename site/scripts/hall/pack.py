@@ -202,7 +202,8 @@ def color(notes, groups=None):
     for group in groups or ('props', 'kitchen', 'floor'):
         a = load(f'color-{group}')
         on = seen(a, group)
-        ktx(byte(srgb(fill(*grow(a[..., :3], on)))), group, True, 55)
+        # the kitchen is looked at from closer by, and has bricks and a name in it: at 55 their edges fall into steps
+        ktx(byte(srgb(fill(*grow(a[..., :3], on)))), group, True, 140 if group == 'kitchen' else 55)
         a = load(f'orm-{group}')
         on = seen(a, group)
         # occlusion was found by chance too: its grain would show in every reflection, and weigh as much as all the rest

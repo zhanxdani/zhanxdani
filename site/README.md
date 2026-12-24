@@ -47,7 +47,7 @@ that is empty or still marked `TODO` is left out.
 What lies between the sheets is only for the eye and the hand: cutlery, a plate, a coffee, a cola. It can
 be pushed about with the mouse, and the red phone leads to the napkin. "Follow Zhantonio" is the walk for
 those who would rather be shown round: a cursor goes from sheet to sheet in under a minute and says a line at
-each (`tableText.tour` in `content.ts`); whoever moves the table himself is let go. Keys: Tab from sheet to
+each (`tableText.tour` in `content.ts`); whoever moves the table is let go. Keys: Tab from sheet to
 sheet, arrows to move, `+` and `-` to zoom, `0` for the whole table, Esc to let go.
 
 **The 3D diner** is at `/3d`, behind the "See it in 3D" button at the top of the table. While the

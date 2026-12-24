@@ -1,5 +1,5 @@
 import { useEffect, type ReactNode } from 'react';
-import { about, aiWorkflow, cvFile, dataScience, education, experience, figure, person, products, real, stack, stats } from '../content';
+import { about, aiWorkflow, cvFile, dataScience, earlier, education, experience, figure, inUse, person, products, real, stack, stats } from '../content';
 import type { Product } from '../content';
 import './cv.css';
 
@@ -48,9 +48,6 @@ export function CvPage() {
   const [first, ...others] = products;
   // what a visitor can open comes before what only its owner can
   const rest = others.sort((a, b) => Number(!!b.url) - Number(!!a.url));
-  // the products say what is in use today; "Swift / iOS" is not an earlier skill while an app is written in Swift
-  const current = [...new Set([...stack.current, ...products.flatMap((p) => p.stack)])];
-  const earlier = stack.earlier.filter((s) => !s.split(' / ').some((t) => current.includes(t) || dataScience.tools.includes(t)));
   const jobs = experience.filter((j) => real(j.role));
 
   return (
@@ -164,7 +161,7 @@ export function CvPage() {
       <section className="cv-in cv-part">
         <h2>Skills</h2>
         <dl className="cv-skills">
-          <div><dt>Current stack</dt><dd>{current.join(', ')}</dd></div>
+          <div><dt>Current stack</dt><dd>{inUse.join(', ')}</dd></div>
           <div><dt>Data science</dt><dd>{dataScience.tools.join(', ')}</dd></div>
           <div><dt>Design</dt><dd>{stack.design.join(', ')}</dd></div>
           {earlier.length > 0 && <div><dt>Earlier</dt><dd>{earlier.join(', ')}</dd></div>}

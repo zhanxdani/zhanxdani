@@ -1,0 +1,336 @@
+import * as THREE from 'three';
+
+/**
+ * What goes on in the little worlds inside the pizzas (worlds.ts). Each tells what its product is about one thing at a
+ * time, and with every one of them something happens in it: at Tourricon the travellers walk on to the next stop. All
+ * lengths are shares of the pizza's radius, seen from its middle: x to the right, y up, z toward the visitor.
+ */
+export type Stage = {
+  /** Seconds that go by in the world. They stand still for those who asked for less motion. */
+  time: number;
+  dt: number;
+  /** Which of the things there are to tell is told just now, and for how many seconds. */
+  step: number;
+  since: number;
+  /** How much of the world has come up, from 0 to 1. */
+  grown: number;
+  still: boolean;
+  /** Places in it that have a name, and the way that somebody goes. */
+  marks: Record<string, THREE.Vector3>;
+  route: THREE.Vector3[];
+  /** Stands a loose part somewhere, turned about the vertical: 0 faces the visitor. At a `size` of 0 it is not there. */
+  put: (part: string, to: THREE.Vector3, turn: number, pitch?: number, roll?: number, size?: number) => void;
+  /** Where a loose part stood when its light was baked, and which way it was turned. */
+  home: (part: string) => { at: THREE.Vector3; turn: number };
+  /** The soft shade of something that moves. */
+  shade: (i: number, x: number, z: number, r: number, much: number) => void;
+  /** Lifts what stands on a spot. */
+  hop: (x: number, z: number, up: number, r?: number) => void;
+  /** The light of a fire that flickers after dark. */
+  fire: (x: number, z: number, r: number, much: number) => void;
+};
+export type Act = {
+  /** On the button that leads on to the next thing. */
+  next: string;
+  run: (s: Stage) => void;
+};
+
+const { lerp, smootherstep, clamp } = THREE.MathUtils, TURN = Math.PI * 2;
+/** From one angle toward another, by the shorter way round. */
+const toward = (a: number, b: number, k: number) => a + (b - a - Math.round((b - a) / TURN) * TURN) * k;
+/** A light that is never quite the same. */
+const flicker = (t: number) => 0.5 * Math.sin(t * 11.3) * Math.sin(t * 7.1) + 0.3 * Math.sin(t * 23.7) + 0.2 * Math.sin(t * 3.1);
+
+/** Travellers meet their guide by the yurt and walk up into the Tian Shan, from pin to pin; at the end they are back at the fire. */
+function tourricon(): Act {
+  const at = new THREE.Vector3(), ahead = new THREE.Vector3(), spot = new THREE.Vector3();
+  const pair = [{ way: 0, from: 0, to: 0, turn: 0, gone: 0 }, { way: 0, from: 0, to: 0, turn: 0, gone: 0 }];
+  /** How far along the way each stop is. */
+  let stops: number[] | null = null;
+  let step = 0;
+  const on = (route: THREE.Vector3[], share: number, out: THREE.Vector3) => {
+    const k = clamp(share, 0, 1) * (route.length - 1), i = Math.min(route.length - 2, Math.floor(k));
+    return out.lerpVectors(route[i], route[i + 1], k - i);
+  };
+  return {
+    next: 'Walk on',
+    run(s) {
+      const { route, marks, time } = s;
+      if (!stops) {
+        // a pin stands next to a point of the way: which one
+        const near = (p: THREE.Vector3) => { let best = 0; route.forEach((q, i) => { if (q.distanceToSquared(p) < route[best].distanceToSquared(p)) best = i; }); return best / (route.length - 1); };
+        stops = [0, near(marks.pin0), near(marks.pin1), near(marks.pin2)];
+      }
+      const goal = stops[s.step] ?? 0;
+      if (step !== s.step) {
+        step = s.step;
+        for (const h of pair) { h.from = h.way; h.to = goal; }
+      }
+      pair.forEach((h, i) => {
+        const home = s.home(`hiker${i}`), length = Math.abs(h.to - h.from);
+        // they set off one behind the other; the way back is all downhill
+        const takes = s.still ? 0 : (h.to < h.from ? 1.2 : 0.8) + length * (h.to < h.from ? 2.6 : 7.5), k = takes ? smootherstep((s.since - i * 0.22) / takes, 0, 1) : 1;
+        h.way = lerp(h.from, h.to, k);
+        // a stop is where the first of them stands; the other stays a little behind, and at the fire both are where they were
+        const camp = 1 - smootherstep(h.way, 0.0, 0.07), behind = h.way - 0.045 - i * 0.055;
+        on(route, behind, at);
+        on(route, behind + 0.02, ahead);
+        const going = k > 0 && k < 1 && length > 0;
+        let turn = Math.atan2(ahead.x - at.x, ahead.z - at.z) + (h.to < h.from ? Math.PI : 0);
+        // whoever has arrived turns round to the visitor
+        if (!going && h.way > 0.07) turn = 0.35 - i * 0.5;
+        at.lerp(home.at, camp);
+        turn = toward(turn, home.turn, !going ? camp : 0);
+        h.turn = s.still ? turn : toward(h.turn, turn, 1 - Math.exp(-s.dt * 9));
+        h.gone += s.dt * (going ? 1 : 0);
+        const stride = going && !s.still ? Math.sin(h.gone * 11 + i * 1.3) : 0;
+        at.y += Math.abs(stride) * 0.007;
+        s.put(`hiker${i}`, at, h.turn, 0, stride * 0.1);
+        s.shade(i, at.x, at.z, 0.036, 0.5);
+      });
+      // the pin they are at bobs up and down
+      const pin = marks[`pin${s.step - 1}`];
+      if (pin) s.hop(pin.x, pin.z, s.still ? 0 : 0.016 * Math.abs(Math.sin(time * 2.6)) * smootherstep(s.since, 0.4, 1)); else s.hop(9, 9, 0);
+
+      // an eagle goes round over the peaks, leaning into the turn
+      const a = time * 0.42 + 0.4, high = s.home('eagle').at.y;
+      spot.set(Math.sin(a) * 0.42 - 0.02, high + 0.03 * Math.sin(time * 0.7), Math.cos(a) * 0.34 - 0.06);
+      s.put('eagle', spot, a + Math.PI / 2, 0, -0.32 + 0.06 * Math.sin(time * 1.1));
+      s.shade(2, spot.x + 0.16, spot.z - 0.08, 0.10, 0.22);
+      for (let i = 0; i < 2; i++) {
+        const drift = Math.sin(time * 0.11 + i * 2.4) * 0.07, base = CLOUDS[i];
+        spot.set(drift, 0.008 * Math.sin(time * 0.5 + i), 0);
+        s.put(`cloud${i}`, spot, 0);
+        s.shade(3 + i, base[0] + drift + 0.32, base[1] - 0.17, 0.20, 0.22);
+      }
+      s.fire(marks.fire.x, marks.fire.z, 0.42, s.still ? 0 : 0.3 * flicker(time));
+    },
+  };
+}
+/** Where the clouds hang over Tourricon's land. */
+const CLOUDS = [[-0.5, -0.24], [0.44, -0.16]];
+
+/** The vault opens once it is all there. The robot takes a letter out of its crate and puts it through the slot: keys stir behind the round door, and at the desk somebody is signed in. */
+function jpass(): Act {
+  /** How long it takes to get a letter through, and to sit still until the next. */
+  const ROUND = 9, SWING = THREE.MathUtils.degToRad(118), LOW = 0.72;
+  const at = new THREE.Vector3(), axis = new THREE.Vector3(0, 1, 0), off = new THREE.Vector3();
+  let open = 0, clock = 0, step = 0, again = false;
+  return {
+    next: 'Next letter',
+    run(s) {
+      const { marks, still, time } = s;
+      if (s.grown < 0.9) { open = still ? 1 : 0; clock = 0; again = false; }
+      else open = still ? 1 : Math.min(1, open + s.dt / 3.4);
+      const ease = (from: number, to: number, v = clock) => smootherstep(v, from, to);
+
+      // the wheel is turned, the bolts let go, and the door swings out
+      const swing = SWING * smootherstep(open, 0.36, 1), out = 0.012 * smootherstep(open, 0.3, 0.42);
+      at.copy(marks.hinge);
+      at.z += out;
+      s.put('door', at, swing);
+      s.put('front', at, swing);
+      off.copy(marks.hub).sub(marks.hinge).applyAxisAngle(axis, swing).add(marks.hinge);
+      off.z += out;
+      s.put('wheel', off, swing, 0, -TURN * 1.25 * smootherstep(open, 0, 0.36));
+
+      if (step !== s.step) { step = s.step; if (s.step) again = true; }
+      if (open === 1 && !still) clock += s.dt;
+      // with every thing told a letter goes in: at once, unless one is on its way
+      if (clock > ROUND || (again && clock > 4.6)) { clock = 0; again = false; }
+      if (still) clock = 5;
+
+      const arm = s.home('arm'), letter = s.home('letter');
+      const lift = ease(0.5, 1.4) * (1 - ease(2.3, 3.0)), pitch = LOW * (1 - lift);
+      s.put('arm', arm.at, arm.turn, pitch);
+      // where the hand is, and how far it has let the letter go: through the slot, and up again from the bottom of the crate
+      off.copy(letter.at).sub(arm.at).applyAxisAngle(axis, -arm.turn).applyAxisAngle(RIGHT, pitch).applyAxisAngle(axis, arm.turn).add(arm.at);
+      const gone = clock > 2.9;
+      at.copy(off);
+      if (gone) at.y -= 0.078 * (1 - ease(3.4, 4.2)); else at.addScaledVector(off.set(Math.sin(arm.turn), 0, Math.cos(arm.turn)), 0.135 * ease(1.5, 2.2));
+      s.put('letter', at, letter.turn, gone ? pitch * ease(3.6, 4.4) : pitch);
+
+      // what comes of it
+      const ring = clock > 2.2 ? Math.exp(-(clock - 2.2) * 0.8) : 0, keys = s.home('keys');
+      s.put('keys', keys.at, 0, still ? 0 : 0.05 * Math.sin(time * 1.3) + 0.42 * ring * Math.sin((clock - 2.2) * 9));
+      const up = ease(2.7, 3.05) * (1 - ease(7.6, 8.0)), flag = s.home('flag');
+      at.copy(flag.at).y -= 0.112 * (1 - (still ? 1 : up * (1 + 0.18 * Math.sin(Math.min(1, Math.max(0, (clock - 2.7) / 0.7)) * Math.PI))));
+      s.put('flag', at, flag.turn);
+      // and those who wait move up a little
+      const line = s.home('line'), hop = still ? 0 : ease(2.4, 2.8) * (1 - ease(2.8, 3.2));
+      at.copy(line.at).y += 0.02 * hop;
+      s.put('line', at, line.turn, 0, still ? 0 : 0.035 * Math.sin(time * 2.2));
+      s.shade(0, line.at.x, line.at.z, 0.01, 0);
+      s.fire(marks.hub.x, marks.hub.z, 0.5, still ? 0 : 0.10 * ring * Math.abs(Math.sin(clock * 9)));
+    },
+  };
+}
+const RIGHT = new THREE.Vector3(1, 0, 0);
+
+/** Comes up a little too far and settles: for whatever pops into view. */
+const pop = (t: number) => { const k = clamp(t, 0, 1) - 1; return 1 + 2.7 * k * k * k + 1.7 * k * k; };
+
+/** A runner does laps, the athlete does her swings and the smoothie goes round. With every set one more tick is on the phone and one more weight on the pile. */
+function fitFresh(): Act {
+  const at = new THREE.Vector3();
+  let clock = 0, step = 0, lap = -0.5, ticks = 0;
+  return {
+    next: 'Next set',
+    run(s) {
+      const { still, time, dt } = s, tick = s.home('tick'), weight = s.home('weight'), swing = s.home('swing'), hand = s.home('hand');
+      if (s.grown < 0.9 || step !== s.step) { step = s.step; clock = 0; }
+      clock = still ? 9 : clock + dt;
+
+      s.put('drink', s.home('drink').at, still ? 0 : -time * 1.5);
+      // from between the knees to as high as the chest; she takes a breath between two sets
+      const set = still ? 0.62 : 0.5 - 0.5 * Math.cos(Math.min(clock, 40) * 4.1);
+      s.put('swing', swing.at, swing.turn, lerp(1.02, -0.62, set));
+
+      // two strides take turns, as in a flip-book
+      lap += dt * 0.42;
+      const r = s.marks.track.y, foot = Math.floor(time * 5.4) % 2;
+      for (let i = 0; i < 2; i++) {
+        at.set(Math.sin(lap) * r, s.home('run0').at.y + 0.012 * Math.abs(Math.sin(time * 5.4 * Math.PI)), Math.cos(lap) * r);
+        s.put(`run${i}`, at, lap + Math.PI / 2, 0.06, 0, (still ? 0 : foot) === i ? 1 : 0);
+      }
+      s.shade(0, Math.sin(lap) * r, Math.cos(lap) * r, 0.045, 0.5);
+
+      // the watch ticks, and whirls while a set is counted
+      ticks = still ? 5 : ticks + dt * (2 + 26 * smootherstep(clock, 0.1, 0.4) * (1 - smootherstep(clock, 0.7, 1.4)));
+      const whole = Math.floor(ticks);
+      s.put('hand', hand.at, hand.turn, 0, (-TURN / 24) * (whole + smootherstep(ticks - whole, 0.55, 1)));
+
+      s.put('tick', tick.at, tick.turn, 0, 0, clock < 0.5 ? 0 : pop((clock - 0.5) / 0.45));
+      const fall = clamp((clock - 0.7) / 0.5, 0, 1), after = Math.max(0, clock - 1.2);
+      at.copy(weight.at).y += 0.24 * (1 - fall * fall) + 0.03 * Math.abs(Math.sin(after * 9)) * Math.exp(-after * 5);
+      s.put('weight', at, weight.turn + (still ? 0 : time * 0.7), 0, 0, still ? 1 : pop(clock / 0.5));
+    },
+  };
+}
+
+/** A thought is sent from the phone: it flies out as a paper plane, comes in through the window, and the robot catches it and files it. What is done comes back to the phone with a tick. */
+function mobileJarvis(): Act {
+  /** Of one plane, in seconds: until it is caught, until it is thrown into the tray, and until it is in there. */
+  const CAUGHT = 5.2, THROWN = 6.3, FILED = 6.85, APART = 4.4, SOON = 3.1;
+  const at = new THREE.Vector3(), tip = new THREE.Vector3(), aim = new THREE.Vector3(), held = new THREE.Vector3(), up = new THREE.Vector3(0, 1, 0);
+  const sent = [-1, -1, -1];
+  let way: THREE.CatmullRomCurve3 | null = null, last = 9, step = 0, asked = false, look = 0, nod = 0, news = 9, lean = 0, gaze = 0, tilt = 0;
+  return {
+    next: 'Send another',
+    run(s) {
+      const { marks, still, time, dt } = s, arm = s.home('arm'), head = s.home('head'), done = s.home('done');
+      way ??= new THREE.CatmullRomCurve3([
+        marks.send, marks.send.clone().add(at.set(0.07, 0.15, 0.05)), new THREE.Vector3(0.72, 0.52, 0.02), new THREE.Vector3(0.74, 0.74, -0.3), new THREE.Vector3(0.58, 0.72, -0.58),
+        new THREE.Vector3(0.38, 0.54, -0.58), marks.window.clone(), marks.hand.clone().lerp(marks.window, 0.35).setY(marks.hand.y + 0.035), marks.hand.clone(),
+      ], false, 'centripetal');
+      if (s.grown < 0.95) { sent.fill(-1); last = 9; news = 9; asked = false; }
+      if (step !== s.step) { step = s.step; if (s.step) asked = true; }
+      if (still) { sent[0] = CAUGHT + 0.4; sent[1] = 3.9; sent[2] = 1.4; news = 1; } else {
+        last += dt; news += dt;
+        sent.forEach((t, i) => { if (t >= 0) { sent[i] = t + dt; if (t < FILED && sent[i] >= FILED) news = -0.5; if (sent[i] > 8) sent[i] = -1; } });
+        if (s.grown === 1 && last > (asked ? SOON : APART)) { const free = sent.indexOf(-1); if (free >= 0) { sent[free] = 0; last = 0; asked = false; } }
+      }
+
+      // the arm goes up to meet a plane, and comes down with it over the desk
+      let raise = 0, down = 0, watched = -1;
+      for (const t of sent) {
+        raise = Math.max(raise, smootherstep(t, CAUGHT - 1.1, CAUGHT - 0.2) * (1 - smootherstep(t, FILED + 0.1, FILED + 0.8)));
+        down = Math.max(down, smootherstep(t, CAUGHT + 0.45, THROWN) * (1 - smootherstep(t, FILED, FILED + 0.7)));
+        if (t > 1.6 && t < FILED) watched = Math.max(watched, t);
+      }
+      const pitch = lerp(0.62, 0, raise) + 1.05 * down;
+      s.put('arm', arm.at, arm.turn, pitch);
+
+      sent.forEach((t, i) => {
+        const part = `plane${i}`;
+        if (t < 0 || t > FILED) { s.put(part, marks.send, 0, 0, 0, 0); s.shade(i, 9, 9, 0.01, 0); return; }
+        const u = clamp(t / CAUGHT, 0, 1), k = u * (1.18 - 0.18 * u);
+        way!.getPointAt(Math.min(1, k), at);
+        way!.getTangentAt(Math.min(1, k), tip);
+        way!.getTangentAt(Math.min(1, k + 0.03), aim);
+        let turn = Math.atan2(tip.x, tip.z), nose = -Math.asin(clamp(tip.y, -1, 1)), roll = clamp(toward(0, Math.atan2(aim.x, aim.z) - turn, 1) * -2.2, -0.7, 0.7), size = pop(t / 0.4);
+        if (t > CAUGHT) {
+          // in its hand, and from there in a small arc into the tray
+          held.copy(marks.hand).sub(arm.at).applyAxisAngle(RIGHT, pitch).add(arm.at);
+          const thrown = smootherstep(t, THROWN, FILED);
+          at.lerpVectors(held, marks.tray, thrown).addScaledVector(up, 0.09 * Math.sin(Math.PI * thrown) - 0.05 * thrown * thrown);
+          turn = toward(turn, 0.5, smootherstep(t, CAUGHT, THROWN));
+          nose = lerp(nose, 0.5, smootherstep(t, CAUGHT, FILED));
+          roll *= 1 - smootherstep(t, CAUGHT, CAUGHT + 0.3);
+          size = 1 - 0.75 * smootherstep(t, THROWN + 0.2, FILED);
+        }
+        s.put(part, at, turn, nose, roll, size);
+        s.shade(i, at.x + 0.05, at.z - 0.02, 0.04, 0.3 * clamp(1 - (at.y - 0.1) * 1.4, 0, 1));
+      });
+
+      // it looks where the next one comes from, and otherwise at whoever has the pizza
+      let yaw = 0, bow = 0;
+      if (watched >= 0) {
+        if (watched > CAUGHT) at.copy(held); else way.getPointAt(Math.min(1, (watched / CAUGHT) * (1.18 - 0.18 * (watched / CAUGHT))), at);
+        at.sub(head.at);
+        yaw = clamp(Math.atan2(at.x, at.z), -1.15, 1.15);
+        bow = clamp(-Math.atan2(at.y - 0.03, Math.hypot(at.x, at.z)), -0.3, 0.42);
+      }
+      const ease = still ? 1 : 1 - Math.exp(-dt * 6);
+      look += (yaw - look) * ease; nod += (bow - nod) * ease; lean += ((watched >= 0 ? 0 : 0.10 * Math.sin(time * 1.3)) - lean) * ease;
+      s.put('head', head.at, look, nod, still ? 0 : lean);
+      // the cat on the rug does not take its eyes off them either
+      const cat = s.home('gaze');
+      let turn = 0, chin = 0;
+      if (watched >= 0) {
+        at.add(head.at).sub(cat.at);
+        turn = clamp(toward(0, Math.atan2(at.x, at.z) - cat.turn, 1), -1.35, 1.35);
+        chin = clamp(-Math.atan2(at.y, Math.hypot(at.x, at.z)), -0.6, 0.2);
+      }
+      const slow = still ? 1 : 1 - Math.exp(-dt * 9);
+      gaze += (turn - gaze) * slow; tilt += (chin - tilt) * slow;
+      s.put('gaze', cat.at, cat.turn + gaze, tilt);
+
+      // and what it did is on the phone
+      const size = news < 0 ? 0 : pop(news / 0.4) * (1 - smootherstep(news, 2.9, 3.2));
+      at.copy(done.at).y += still ? 0 : 0.008 * Math.sin(time * 2.4);
+      s.put('done', at, done.turn, 0, 0, size);
+      s.shade(3, 9, 9, 0.01, 0);
+    },
+  };
+}
+
+/** The dust sheets fly off, and from then on they are filming: the reels turn, the script is read line by line, and the board claps for every take. */
+function lefiria(): Act {
+  const at = new THREE.Vector3(), LINES = 6, LINE = 0.02;
+  let bare = 0, step = 0, clap = 9, wound = 0;
+  return {
+    next: 'Next take',
+    run(s) {
+      const { still, time, dt } = s;
+      if (s.grown < 0.96) { bare = 0; clap = 9; } else if (bare === 0) clap = -1.1;
+      if (still) { bare = 9; clap = 9; } else if (s.grown >= 0.96) bare += dt;
+      if (step !== s.step) { step = s.step; if (s.step) clap = 0; }
+      clap += dt;
+      for (let i = 0; i < 2; i++) {
+        const cloth = s.home(`sheet${i}`), k = smootherstep(bare, 0.15 + i * 0.45, 1.35 + i * 0.45);
+        at.copy(cloth.at).y += 0.44 * k * k;
+        at.x += (i ? 0.16 : -0.16) * k * k;
+        s.put(`sheet${i}`, at, cloth.turn + k * 1.6 * (i ? -1 : 1), -0.35 * k, (i ? -0.5 : 0.5) * k, k > 0.98 ? 0 : 1 - 0.8 * k * k * k);
+        s.shade(i, 9, 9, 0.01, 0);
+      }
+      wound += dt * 2.1 * smootherstep(bare, 1.2, 2.4);
+      for (let i = 0; i < 2; i++) { const reel = s.home(`reel${i}`); s.put(`reel${i}`, reel.at, reel.turn, wound * (i ? 1 : 0.86)); }
+
+      // up, a moment's silence, and down on the slate
+      const stick = s.home('stick'), open = clap < 0 || clap > 1.4 ? 0 : smootherstep(clap, 0, 0.3) * (1 - clamp((clap - 0.62) / 0.09, 0, 1)) + 0.10 * Math.abs(Math.sin((clap - 0.71) * 16)) * Math.exp(-(clap - 0.71) * 9) * (clap > 0.71 ? 1 : 0);
+      s.put('stick', stick.at, stick.turn, 0, 0.62 * open);
+
+      const mark = s.home('mark'), line = still ? 2 : (time / 1.25) % LINES, row = Math.floor(line);
+      at.copy(mark.at).y -= LINE * Math.min(LINES - 1, row + smootherstep(line - row, 0.86, 1));
+      s.put('mark', at, mark.turn);
+      const mic = s.home('mic');
+      s.put('mic', mic.at, mic.turn, still ? 0 : 0.035 * Math.sin(time * 1.7), still ? 0 : 0.05 * Math.sin(time * 2.6));
+      // somebody else's show goes on on the three sets
+      s.fire(0.43, -0.3, 0.3, still ? 0 : 0.35 * flicker(time * 0.8));
+    },
+  };
+}
+
+/** Whose world does what. `house` is for products that have none of their own. */
+export const ACTS: Record<string, (() => Act) | undefined> = { tourricon, jpass, lefiria, 'fit-fresh': fitFresh, 'mobile-jarvis': mobileJarvis };

@@ -8,7 +8,7 @@ import { powerAt } from '../../lib/power';
 import { allPizzasViewed, useStore } from '../../state/store';
 import { Hoverable } from '../common';
 import { Touch } from '../hall/Touch';
-import { ALL, HELD, LIES, MIDDLE, SHOWN, bayX, counter, scatter, type Held } from '../seat/counter';
+import { ALL, LIES, MIDDLE, SHOWN, bayX, counter, flagship, holds, scatter, type Held } from '../seat/counter';
 import { walker } from '../walk/walk';
 import { Wisps } from '../zones/Wisps';
 import notes from './baked.json';
@@ -20,6 +20,8 @@ const Z = notes.kiosk[2], REGULAR = products.filter((p) => !p.secret).map((p) =>
 const SHOW = 1.4, IDLE = 0.22;
 /** How far a dome is lifted: seen from the street, and by somebody who stands under it. */
 const LID = { street: 0.75, counter: 0.86 };
+/** How many seconds it takes a world to come up out of its pizza, and to go back. */
+const OPENS = 3, SHUTS = 0.8;
 const { clamp, smoothstep, damp } = THREE.MathUtils, TURN = Math.PI * 2;
 
 /** The poster that is looked at from close by. On the stand's own sheet of pictures each is a hand wide: this is the whole of it. */
@@ -51,9 +53,9 @@ export function Kiosk({ front }: { front: FrontParts }) {
   const viewPizza = useStore((s) => s.viewPizza);
   const unlocked = useStore((s) => allPizzasViewed(s.viewedPizzas, REGULAR));
   const read = useStore((s) => products.findIndex((p) => s.focus === `poster-${p.id}`));
-  const now = useRef(products.map(() => ({ ...LIES, dome: 0, round: 0, size: 1, light: 0, warm: 0, smoke: -1, still: false })));
-  const thrown = useRef({ of: -1, out: 0 }), steam = useRef<THREE.Group>(null), hot = useRef(0);
-  const { kiosk, pies, writing } = front;
+  const now = useRef(products.map(() => ({ ...LIES, dome: 0, round: 0, size: 1, light: 0, warm: 0, smoke: -1, open: 0, still: false })));
+  const thrown = useRef({ of: -1, out: 0 }), steam = useRef<THREE.Group>(null), hot = useRef(0), smoke = useRef<THREE.Group>(null), fire = useRef(0);
+  const { kiosk, pies, worlds, writing } = front;
 
   useEffect(() => {
     writing.show(CLASSIFIED, !unlocked);
@@ -68,6 +70,13 @@ export function Kiosk({ front }: { front: FrontParts }) {
     if (wanted) pies.load(coming ? clamp(Math.round((walker.pos.x - bayX(0)) / notes.bay), 0, products.length - 1) : (products.length - 1) / 2);
   }, [wanted, coming, pies]);
 
+  // what is inside of a pizza is fetched once it has been taken in hand; those who go easy on data have to ask for it
+  const held = useStore((s) => (s.zone === 'menu' && s.seat ? products.findIndex((p) => p.id === s.selectedPizza) : -1));
+  useEffect(() => { if (held >= 0 && !saving()) worlds.load(held); }, [held, worlds]);
+  // on the tour one pizza is held out and opened: it had better be here by then
+  const tour = useStore((s) => s.tour);
+  useEffect(() => { if (tour && !saving()) { pies.load(flagship, true); worlds.load(flagship); } }, [tour, pies, worlds]);
+
   useFrame(({ clock, camera }, delta) => {
     const s = useStore.getState(), dt = Math.min(delta, 0.1), k = Math.min(1, dt * 4), still = s.reducedMotion, seated = here && s.seat, time = performance.now();
     // a pizza in hand goes on turning the way it was turned last, ever slower
@@ -75,36 +84,54 @@ export function Kiosk({ front }: { front: FrontParts }) {
       counter.round += counter.spin * dt;
       counter.spin = still ? 0 : damp(counter.spin, counter.spin < 0 ? -IDLE : IDLE, 1.5, dt);
     }
-    hot.current = 0;
+    hot.current = fire.current = 0;
+    worlds.dim();
+    // whoever puts a pizza down has done with what is inside it
+    if (counter.world && counter.world.of !== counter.shown && !(seated && s.selectedPizza === products[counter.world.of].id)) counter.world = null;
+    if (counter.world && counter.worlds[counter.world.of] === 'far') worlds.load(counter.world.of);
+    if (counter.world && (counter.worlds[counter.world.of] === 'none' || counter.flat[counter.world.of])) {
+      counter.world = null;
+      if (seated) {
+        s.set({ said: s.said + 1 });
+        s.toast$('This one would not open. Try it again in a while.', 3200);
+      }
+    }
     products.forEach((p, i) => {
-      const n = now.current[i], picked = s.selectedPizza === p.id, locked = !!p.secret && !unlocked;
-      const to: Held = !picked ? LIES : seated ? HELD : SHOWN;
+      const n = now.current[i], shown = counter.shown === i, picked = shown || s.selectedPizza === p.id, near = shown || seated, locked = !!p.secret && !unlocked;
+      const to: Held = !picked ? LIES : near ? holds(i) : SHOWN, inside = counter.world?.of === i;
       // when the bell is struck the domes hop, one after the other
       const hop = still ? 0 : clamp(((time - counter.bell) / 1000 - (products.length - 1 - i) * 0.07) / 0.3, 0, 1);
-      const lid = picked ? (seated ? LID.counter : LID.street) : 0.05 * Math.sin(hop * Math.PI);
-      const busy = picked || n.size < 1 || (hop > 0 && hop < 1) || counter.bite?.of === i;
+      const lid = picked ? (near ? LID.counter : LID.street) : 0.05 * Math.sin(hop * Math.PI);
+      const busy = picked || n.open > 0 || n.size < 1 || (hop > 0 && hop < 1) || counter.bite?.of === i;
       if (busy || !n.still) {
         for (const what of ['up', 'out', 'lean'] as const) n[what] += (to[what] - n[what]) * k;
         n.dome = hop > 0 && hop < 1 && !picked ? lid : n.dome + (lid - n.dome) * k;
         // it is put back the way it lay
-        if (picked && seated) n.round = counter.round;
+        if (picked && near) n.round = counter.round;
         else if (picked && !still) n.round += dt * SHOW;
         else n.round = (n.round - Math.round(n.round / TURN) * TURN) * (1 - k);
         n.size = Math.min(1, n.size + dt * 2.6);
         n.still = !busy && n.dome < 1e-4 && Math.abs(n.round) < 1e-3;
       }
       if (picked && n.dome > 0.05) {
-        hot.current = still ? 0 : n.size < 1 ? 1 : 0.45;
+        hot.current = still ? 0 : n.size < 1 ? 1 : n.open > 0 ? 1 - smoothstep(n.open, 0.2, 0.5) : 0.45;
         steam.current?.position.set(bayX(i), MIDDLE + n.up, Z + n.out);
       }
       const light = locked ? 0.05 : powerAt(s.powerT, 3 + i * 0.18, 0.7, still) * (picked && !seated ? 1.25 : s.hovered === `thing-poster-${p.id}` ? 1.15 : 0.82);
       const warm = locked ? 0.03 : s.hovered === `pizza-${p.id}` || s.hovered === 'menu' ? 1.7 : s.hovered === `thing-pizza-${p.id}` && !picked ? 1.45 : 1;
       n.light += (light - n.light) * k;
       n.warm += (warm - n.warm) * Math.min(1, dt * 9);
-      const smoke = locked ? 1 : 0;
-      if (n.smoke < 0) n.smoke = smoke;
-      n.smoke += (smoke - n.smoke) * k;
-      pies.place(i, kiosk.serve(i, n, n.round, n.dome, counter.sliced[i]), 0.6 + 0.4 * smoothstep(n.size, 0, 1), n.warm);
+      const glass = locked ? 1 : 0;
+      if (n.smoke < 0) n.smoke = glass;
+      n.smoke += (glass - n.smoke) * k;
+      // light comes up between the slices as they part, then the middle goes down and a world comes up in it
+      const up = inside && counter.worlds[i] === 'here' && counter.sliced[i];
+      n.open = still ? (up ? 1 : 0) : clamp(n.open + (up ? dt / OPENS : -dt / SHUTS), 0, 1);
+      counter.grown[i] = n.open;
+      const part = up ? smoothstep(n.open, 0, 0.1) * (1 - smoothstep(n.open, 0.2, 0.36)) : 0, pose = kiosk.serve(i, n, n.round, n.dome, counter.sliced[i]);
+      pies.place(i, pose, 0.6 + 0.4 * smoothstep(n.size, 0, 1), n.warm, 0.075 * part, smoothstep(n.open, 0.1, 0.32));
+      const chimney = worlds.show(i, pose, clamp((n.open - 0.16) / 0.84, 0, 1), part, dt, still);
+      if (chimney) { smoke.current?.position.copy(chimney); fire.current = still ? 0 : 1; }
       kiosk.show(i, n.light, n.warm, n.smoke);
       // the last slice is gone: there is always another pizza
       if (counter.gone[i] === ALL && !counter.bite) {
@@ -128,6 +155,7 @@ export function Kiosk({ front }: { front: FrontParts }) {
       <primitive object={kiosk.group} />
       {read >= 0 && <Sharp key={read} url={products[read].art} place={kiosk.poster(read)} light={() => now.current[read].light} />}
       <group ref={steam}><Wisps position={[0, 0.05, 0]} power={() => hot.current} count={9} rise={0.42} spread={0.13} size={0.15} /></group>
+      <group ref={smoke}><Wisps position={[0, 0, 0]} power={() => fire.current} count={12} rise={0.085} spread={0.014} size={0.032} sway={0.004} /></group>
       <Hoverable
         hid="menu"
         disabled={here}

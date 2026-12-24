@@ -24,20 +24,32 @@ const LAMP = { y: 2.34, z: 3.48, off: 1.35 };
 const STRAIGHT = 0.72;
 /** How the picture lies on a pizza, and where in it the inside of a slice is painted, from the foot of the dough to its top: as in scripts/pizza/pack.py. */
 const REACH = 1.04, CUT = [0.7, 0.955, 0.99, 0.995], DEEP = 0.075, TALL = 0.28;
+/** How far the world inside a pizza reaches (scripts/world/ground.py): from there on it is crust. */
+const EDGE = 0.86;
 /** The colour of melted cheese. What is made of it has a 2 for `own`. */
 const CHEESE = [0.95, 0.63, 0.2];
+
+/** From one slice to the next. */
+const STEP = (Math.PI * 2) / SLICES;
 
 const AROUND = 'irradiance += ambientLightColor * share + PI * outLamps;';
 
 /** The light and the paint of a pizza. All of them share one shader, which is built with the rest of the scene, before there is any pizza to draw. */
 function dough(baked: Baked, lamp: THREE.Vector3, blank: THREE.Texture) {
-  const own = { tFace: { value: blank }, uLamp: { value: lamp }, uWarm: { value: 1 }, uBite: { value: new THREE.Vector3() }, uEye: { value: new THREE.Vector3() } };
+  const own = { tFace: { value: blank }, uOpen: { value: new THREE.Vector2() }, uLamp: { value: lamp }, uWarm: { value: 1 }, uBite: { value: new THREE.Vector3() }, uEye: { value: new THREE.Vector3() } };
   const m = outdoors(new THREE.MeshStandardMaterial({ map: blank, side: THREE.DoubleSide }), baked, { picture: true });
   const lit = m.onBeforeCompile;
   m.onBeforeCompile = (s, gl) => {
     lit.call(m, s, gl);
     Object.assign(s.uniforms, own);
-    s.vertexShader = swap(s.vertexShader, '#include <common>', '#include <common>\nattribute float own;\nvarying float vOwn;\nvarying vec3 vAt;');
+    s.vertexShader = swap(s.vertexShader, '#include <common>', '#include <common>\nattribute float own, slice;\nuniform vec2 uOpen;\nvarying float vOwn;\nvarying vec3 vAt;');
+    s.vertexShader = swap(s.vertexShader, '#include <begin_vertex>', /* glsl */ `#include <begin_vertex>
+      {
+        // to let out what is inside, the slices part and the middle goes down
+        float to = ( slice + 0.5 ) * ${number(STEP)};
+        transformed.xz += uOpen.x * vec2( cos( to ), - sin( to ) );
+        transformed.y *= 1.0 - 0.75 * uOpen.y * clamp( ( ${number(EDGE)} - length( position.xz ) ) / 0.06, 0.0, 1.0 );
+      }`);
     s.vertexShader = swap(s.vertexShader, '#include <uv_vertex>', '#include <uv_vertex>\nvOwn = own;\nvAt = position;');
     let f = s.fragmentShader;
     f = swap(f, '#include <common>', /* glsl */ `#include <common>
@@ -101,10 +113,10 @@ function whole(scene: THREE.Object3D, lit: number[]) {
     return m;
   });
   const n = slices.reduce((sum, m) => sum + m.geometry.attributes.position.count, 0), faces = slices.reduce((sum, m) => sum + m.geometry.index!.count, 0);
-  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), own = new Float32Array(n), baked = new Float32Array(n * 2);
+  const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), uv = new Float32Array(n * 2), own = new Float32Array(n), which = new Float32Array(n), baked = new Float32Array(n * 2);
   const index = new Uint16Array(faces), from = [0], v = new THREE.Vector3();
   let first = 0, next = 0;
-  for (const { geometry: g, matrixWorld } of slices) {
+  for (const [slice, { geometry: g, matrixWorld }] of slices.entries()) {
     const { position, normal, uv: at, _own: solid } = g.attributes as Record<string, THREE.BufferAttribute>, list = g.index!;
     for (let i = 0; i < position.count; i++) {
       const k = first + i;
@@ -113,6 +125,7 @@ function whole(scene: THREE.Object3D, lit: number[]) {
       v.fromBufferAttribute(normal, i).normalize().toArray(nor, k * 3);
       uv[k * 2] = at.getX(i); uv[k * 2 + 1] = at.getY(i);
       own[k] = solid.getX(i);
+      which[k] = slice;
       baked[k * 2] = lit[0]; baked[k * 2 + 1] = lit[1];
     }
     for (let i = 0; i < list.count; i++) index[next + i] = first + list.getX(i);
@@ -121,7 +134,7 @@ function whole(scene: THREE.Object3D, lit: number[]) {
     from.push(next);
     g.dispose();
   }
-  const attributes = { position: new THREE.BufferAttribute(pos, 3), normal: new THREE.BufferAttribute(nor, 3), uv: new THREE.BufferAttribute(uv, 2), own: new THREE.BufferAttribute(own, 1), baked: new THREE.BufferAttribute(baked, 2) };
+  const attributes = { position: new THREE.BufferAttribute(pos, 3), normal: new THREE.BufferAttribute(nor, 3), uv: new THREE.BufferAttribute(uv, 2), own: new THREE.BufferAttribute(own, 1), slice: new THREE.BufferAttribute(which, 1), baked: new THREE.BufferAttribute(baked, 2) };
   /** A mesh on these corners with a list of faces of its own. */
   const shape = (list: Uint16Array) => {
     const g = new THREE.BufferGeometry();
@@ -132,7 +145,6 @@ function whole(scene: THREE.Object3D, lit: number[]) {
 }
 type Whole = ReturnType<typeof whole> & { map: THREE.Texture; face: THREE.Texture };
 
-const STEP = (Math.PI * 2) / SLICES;
 /** The way from the middle of a pizza to the middle of a slice's crust. */
 const way = (slice: number, out: THREE.Vector3) => out.set(Math.cos((slice + 0.5) * STEP), 0, -Math.sin((slice + 0.5) * STEP));
 
@@ -215,16 +227,16 @@ export function makePies(gl: THREE.WebGLRenderer, lit: number[], baked: Baked) {
   slice.name = 'a slice';
   for (const m of [slice, strings.mesh]) { m.visible = m.matrixAutoUpdate = false; m.userData.noCast = true; group.add(m); }
 
-  let asked = false;
-  /** Fetches the models, the one in front of the visitor first. Whichever cannot be had stays the painting it was. */
-  const load = (near: number) => {
-    if (asked) return;
-    asked = true;
-    const order = products.map((_, i) => i).sort((a, b) => Math.abs(a - near) - Math.abs(b - near)), kept = new Map<string, Whole>();
+  const asked = new Set<number>(), kept = new Map<string, Whole>();
+  /** Fetches the models, the one in front of the visitor first, or `only` that one. Whichever cannot be had stays the painting it was. */
+  const load = (near: number, only = false) => {
+    const order = products.map((_, i) => i).filter((i) => !asked.has(i) && (!only || i === near)).sort((a, b) => Math.abs(a - near) - Math.abs(b - near));
+    if (!order.length) return;
+    for (const i of order) asked.add(i);
     void fetchParts(gl, '/pizza/', async ({ model, ktx }) => {
       for (const i of order) {
         const name = modelOf(products[i].pizza), pie = pies[i];
-        if (!name) continue;
+        if (!name) { counter.flat[i] = true; continue; }
         try {
           let made = kept.get(name);
           if (!made) {
@@ -240,9 +252,9 @@ export function makePies(gl: THREE.WebGLRenderer, lit: number[], baked: Baked) {
           pie.list = pie.mesh.geometry.index!.setUsage(THREE.DynamicDrawUsage) as THREE.BufferAttribute;
           pie.slice = made.shape(made.index);
           pie.mesh.visible = counter.sliced[i] = true;
-        } catch { /* the painting will do */ }
+        } catch { counter.flat[i] = true; /* the painting will do */ }
       }
-    });
+    }).catch(() => { for (const i of order) counter.flat[i] = !counter.sliced[i]; });
   };
 
   const lies = new THREE.Matrix4(), by = new THREE.Vector3(), here = new THREE.Vector3(), there = new THREE.Vector3(), size = new THREE.Vector3();
@@ -253,13 +265,14 @@ export function makePies(gl: THREE.WebGLRenderer, lit: number[], baked: Baked) {
   return {
     group,
     load,
-    /** Puts a pizza where it is just now, `share` of its full size, and with only those of its slices that are left. */
-    place(i: number, pose: THREE.Matrix4, share: number, warm: number) {
+    /** Puts a pizza where it is just now, `share` of its full size, and with only those of its slices that are left: `apart` is how far they are from one another, and `sunk` how far its middle has gone down. */
+    place(i: number, pose: THREE.Matrix4, share: number, warm: number, apart: number, sunk: number) {
       const pie = pies[i], { mesh, made, list } = pie;
       if (!made || !list) return;
       mesh.matrix.multiplyMatrices(pose, lies.makeScale(RADIUS * share, RADIUS * share, RADIUS * share).setPosition(0, -LOW, 0));
       mesh.matrixWorldNeedsUpdate = true;
       pie.material.own.uWarm.value = warm;
+      pie.material.own.uOpen.value.set(apart, sunk);
       if (pie.gone === counter.gone[i]) return;
       pie.gone = counter.gone[i];
       let n = 0;

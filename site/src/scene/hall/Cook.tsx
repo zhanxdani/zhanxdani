@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { aiWorkflow } from '../../content';
 import { P } from '../../lib/palette';
 import { powerAt } from '../../lib/power';
-import { useStore } from '../../state/store';
+import { looksAt, useStore } from '../../state/store';
 import { Z } from '../layout';
 import { useDisc } from '../materials';
 import { Pizza } from '../common';
@@ -29,9 +29,9 @@ const LIES = BOARD.y + 0.022;
 /**
  * What he says, in a bubble over his head, one letter after another. `onWord` hears whether he is still at it.
  * What is still to come is there unseen, so the bubble has its size from the start; it stands on its tail and
- * leans away from the panel beside him.
+ * leans away from the panel beside him. On the tour he only moves his mouth: there a card says it.
  */
-function Speech({ line, onWord }: { line: string; onWord: (talking: boolean) => void }) {
+function Speech({ line, onWord, mute }: { line: string; onWord: (talking: boolean) => void; mute: boolean }) {
   const [said, setSaid] = useState(0);
   useEffect(() => {
     let n = 0;
@@ -43,6 +43,7 @@ function Speech({ line, onWord }: { line: string; onWord: (talking: boolean) => 
     }, 1000 / 28);
     return () => { window.clearInterval(id); onWord(false); };
   }, [line, onWord]);
+  if (mute) return null;
   return (
     <Html position={[0.24, 2.6, 0.3]} distanceFactor={5} zIndexRange={[5, 0]} style={{ pointerEvents: 'none', transform: 'translate(calc(-100% + 88px), calc(-100% - 12px))' }}>
       <div className="bubble">{line.slice(0, said)}<span className="cursor">▌</span><span className="unsaid">{line.slice(said)}</span></div>
@@ -55,7 +56,7 @@ export function Cook({ part }: { part: HallParts['part'] }) {
   const all = useRef<THREE.Group>(null), pie = useRef<THREE.Group>(null), raw = useRef<THREE.Group>(null), sauce = useRef<THREE.Mesh>(null), dressed = useRef<THREE.Group>(null), plate = useRef<THREE.Group>(null);
   const from = useRef(new THREE.Vector3());
   const now = useRef({ talking: false, plated: false, turned: -0.35, glow: 0, pin: { z: 1, y: BOARD.y + PIN.r }, hands: hands(0) as [Hand, Hand], shut: 1 });
-  const active = useStore((s) => s.zone === 'chef');
+  const active = useStore(looksAt('chef')), tour = useStore((s) => s.tour);
   const pineapple = useStore((s) => s.pineapple);
   const reduced = useStore((s) => s.reducedMotion);
   const doughTop = useDisc('dough', 0.95);
@@ -193,7 +194,7 @@ export function Cook({ part }: { part: HallParts['part'] }) {
           <mesh position={[0, 0.07, 0]}><cylinderGeometry args={[0.07, 0.07, 0.03, 8]} /><meshStandardMaterial color="#ffd23f" /></mesh>
         </group>
       )}
-      {speaks && <Speech key={line} line={line} onWord={onWord} />}
+      {speaks && <Speech key={line} line={line} onWord={onWord} mute={tour} />}
     </group>
   );
 }

@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { play } from '../../audio/sound';
 import type { ZoneId } from '../../content';
 import { useStore } from '../../state/store';
+import { readShift, setShift } from '../shift';
 
 /**
  * First person. In some places the visitor can see the diner with the eyes of somebody who is there: from the chair in
@@ -15,8 +16,8 @@ export type Vec = [number, number, number];
 /** What is worth seeing of a thing from close by: its middle, how wide and high it is, and the side it is seen from. */
 export type Close = { at: Vec; wide: number; high: number; from: Vec };
 
-/** What the card at the foot of the picture says about a thing. A link with a `file` is one to be saved under that name. */
-export type Note = { title: string; small?: string; text?: string | string[]; aside?: string; tags?: string[]; link?: { label: string; url: string; file?: string } };
+/** What the card at the foot of the picture says about a thing. A link with a `file` is one to be saved under that name; `does` is a button for something that can be done with the thing. */
+export type Note = { title: string; small?: string; text?: string | string[]; aside?: string; tags?: string[]; link?: { label: string; url: string; file?: string }; does?: { label: string; act: () => void } };
 
 /** A box that takes the pointer for a thing: its middle and its size. */
 export type Box = [at: Vec, size: Vec];
@@ -42,6 +43,8 @@ export type Thing = {
   over?: (ray: THREE.Ray) => void;
   /** Something that is turned in the hand while it is looked at, and not the head: by drawing on it, or by so much with the keys. */
   hand?: { draw: (from: THREE.Ray, to: THREE.Ray) => void; turn: (by: number) => void };
+  /** A step back that it takes by itself, before anybody leans back from it: whether there was one. */
+  back?: () => boolean;
 };
 
 /** Somewhere to be in first person. */
@@ -73,8 +76,9 @@ const pose = () => ({
   pitch: 0,
   /** Degrees from the bottom of the picture to its top. */
   fov: LENS.desktop,
-  /** How far the picture is moved up, out of the way of the card at its foot: a share of its height. */
+  /** How far the picture is moved up, out of the way of the card at its foot: a share of its height. And how far to the side, as whoever had the camera before may have left it. */
   lift: 0,
+  slide: 0,
 });
 
 export const head = {
@@ -94,15 +98,15 @@ export const head = {
   /** The name that hangs on the thing under the pointer. */
   tag: null as HTMLElement | null,
 };
-type Pose = Pick<typeof head, 'eye' | 'yaw' | 'pitch' | 'fov' | 'lift'>;
+type Pose = Pick<typeof head, 'eye' | 'yaw' | 'pitch' | 'fov' | 'lift' | 'slide'>;
 
 const from: Pose = pose();
 /** The flight it is on: how many seconds are left of it, and whether it is not a flight at all but a jump. */
 const trip = { left: 0, takes: 1, jump: false };
-const copy = (a: Pose, b: Pose) => { a.eye.copy(b.eye); a.yaw = b.yaw; a.pitch = b.pitch; a.fov = b.fov; a.lift = b.lift; };
+const copy = (a: Pose, b: Pose) => { a.eye.copy(b.eye); a.yaw = b.yaw; a.pitch = b.pitch; a.fov = b.fov; a.lift = b.lift; a.slide = b.slide; };
 const blend = (a: Pose, b: Pose, k: number) => {
   head.eye.lerpVectors(a.eye, b.eye, k);
-  for (const what of ['yaw', 'pitch', 'fov', 'lift'] as const) head[what] = lerp(a[what], b[what], k);
+  for (const what of ['yaw', 'pitch', 'fov', 'lift', 'slide'] as const) head[what] = lerp(a[what], b[what], k);
 };
 
 /** The eyes see 60 degrees up and down; an upright phone needs more or it would look through a slit, and a very wide window less or its edges would be drawn out. */
@@ -130,9 +134,6 @@ function setOff(seconds: number) {
   trip.jump = useStore.getState().reducedMotion;
 }
 
-/** How far a camera's picture is moved up, as a share of its height. */
-export const raised = (camera: THREE.Camera) => { const v = (camera as THREE.PerspectiveCamera).view; return v?.enabled ? v.offsetY / v.fullHeight : 0; };
-
 /** The visitor has just taken the place: the head begins where the camera is. */
 export function arrive(place: Place, camera: THREE.PerspectiveCamera) {
   camera.getWorldDirection(dir);
@@ -140,7 +141,7 @@ export function arrive(place: Place, camera: THREE.PerspectiveCamera) {
   head.yaw = Math.atan2(-dir.x, -dir.z);
   head.pitch = Math.asin(clamp(dir.y, -1, 1));
   head.fov = camera.fov;
-  head.lift = raised(camera);
+  ({ x: head.slide, y: head.lift } = readShift(camera));
   head.zoom = head.keys.x = head.keys.y = 0;
   camera.near = NEAR;
   const { eye, look, upright } = place.start();
@@ -149,8 +150,12 @@ export function arrive(place: Place, camera: THREE.PerspectiveCamera) {
   setOff(1.5);
 }
 
-/** Leans in to a thing, or back from the one that was looked at. */
+/** What is looked at from close by. */
+let near: Thing | undefined;
+
+/** Leans in to a thing, or back from the one that was looked at; or goes along with one that is held in another way now. */
 export function attend(thing?: Thing, last?: Thing) {
+  near = thing;
   head.zoom = 0;
   head.stand = thing?.stand ?? head.stand;
   if (thing?.close) look(-thing.close.from[0], -thing.close.from[1], -thing.close.from[2]);
@@ -178,7 +183,7 @@ export function move(dt: number, camera: THREE.PerspectiveCamera, size: { width:
   if (!thing?.hand) turn(-head.keys.x * dt * 1.7, head.keys.y * dt * 1.2);
   else if (head.keys.x) thing.hand.turn(head.keys.x * dt * 1.7);
   to.fov = sight(aspect);
-  to.lift = 0;
+  to.lift = to.slide = 0;
   if (close) {
     // near enough for the thing to fill the part of the picture that the card leaves free
     to.fov *= NARROW;
@@ -208,8 +213,7 @@ export function move(dt: number, camera: THREE.PerspectiveCamera, size: { width:
   camera.position.copy(head.eye);
   camera.quaternion.setFromEuler(tilt.set(head.pitch, head.yaw, 0, 'YXZ'));
   camera.fov = head.fov;
-  if (head.lift > 1e-4) camera.setViewOffset(size.width, size.height, 0, head.lift * size.height, size.width, size.height);
-  else if (camera.view?.enabled) camera.clearViewOffset();
+  setShift(camera, size, { x: head.slide, y: head.lift });
   camera.updateProjectionMatrix();
   camera.updateMatrixWorld();
 }
@@ -238,7 +242,8 @@ export function press(thing: Thing, ray?: THREE.Ray) {
 /** One step back: from a thing to the room, or out of the place, to the walk that led here or the zone as it is seen from outside. */
 export function stepBack() {
   const s = useStore.getState();
-  if (s.focus) s.lean(null);
+  if (s.focus && near?.back?.()) s.set({ said: s.said + 1 });
+  else if (s.focus) s.lean(null);
   else if (s.walk) s.setZone(null);
   else s.set({ seat: false });
 }

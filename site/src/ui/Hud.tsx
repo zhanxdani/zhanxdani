@@ -12,6 +12,7 @@ import { LoyaltyUi } from './LoyaltyUi';
 import { PhoneBar } from './PhoneBar';
 import { ProtoSwitch } from './ProtoSwitch';
 import { SeatUi } from './SeatUi';
+import { Tour } from '../tour/Tour';
 import { PLACES } from '../scene/seat/places';
 import { stepBack } from '../scene/seat/head';
 
@@ -33,6 +34,7 @@ export function Hud() {
   const driving = useStore((s) => s.driving);
   const seat = useStore((s) => s.seat);
   const focus = useStore((s) => s.focus);
+  const tour = useStore((s) => s.tour);
   const [glitch, setGlitch] = useState(false);
 
   useEffect(() => {
@@ -55,7 +57,7 @@ export function Hud() {
   const title = zone ? zones.find((z) => z.id === zone)!.label : '';
 
   return (
-    <div className={`hud ${inScene ? 'show' : ''} ${mobile && zone ? 'sheet-open' : ''} ${walk && !zone ? 'walking' : ''} ${playing && !zone ? 'playing' : ''} ${driving && !zone ? 'driving' : ''} ${seat ? 'seated' : ''} ${mobile ? 'phone' : ''}`}>
+    <div className={`hud ${inScene ? 'show' : ''} ${mobile && zone ? 'sheet-open' : ''} ${walk && !zone ? 'walking' : ''} ${playing && !zone ? 'playing' : ''} ${driving && !zone ? 'driving' : ''} ${seat ? 'seated' : ''} ${tour ? 'touring' : ''} ${mobile ? 'phone' : ''}`}>
       <a className="skip" href="/cv">Skip to plain CV →</a>
       <a className="skip quick" href="/table">Quick view →</a>
       {/* first in the page, so every panel that opens lies over it */}
@@ -94,14 +96,15 @@ export function Hud() {
       <LoyaltyUi />
       {mobile && <PhoneBar />}
       <p className="hint">{playing && !zone
-        ? 'Pizza from the diner to the beam · Shift to run · Space to hop tumbleweeds · Esc to quit'
+        ? 'Take the pizza from the diner to the beam. Shift runs, Space hops over tumbleweeds, Esc quits.'
         : driving && !zone
-        ? 'W and S for gas and brake · A and D to steer · Space is the handbrake · H for the horn · F to get out'
+        ? 'W and S are gas and brake, A and D steer, Space is the handbrake, H the horn. F gets you out.'
         : seat
-        ? 'Drag to look around, or use the arrows · press anything with a dot · Esc to go back'
+        ? 'Drag to look around, or use the arrows. Press anything with a dot. Esc goes back.'
         : walk && !zone
-        ? 'WASD or arrows to walk · Shift to run · Space to hop · drag to look · E to open · F to drive the car · Esc to stop'
-        : 'Drag to look around · click the signpost · G to walk around · Esc to go back'}</p>
+        ? 'Walk with WASD or the arrows, drag to look. Shift runs, Space hops, E opens, F drives the car, Esc stops.'
+        : 'Drag to look around, or press the signpost. G walks around, and scrolling on takes the tour.'}</p>
+      <Tour />
     </div>
   );
 }

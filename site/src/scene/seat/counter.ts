@@ -4,7 +4,7 @@ import { cvFile, person, products, real, type Product } from '../../content';
 import { allPizzasViewed, useStore } from '../../state/store';
 import { Z } from '../layout';
 import { walker } from '../walk/walk';
-import type { Note, Place, Thing, Vec } from './head';
+import { attend, type Note, type Place, type Thing, type Vec } from './head';
 
 const N = products.length, { x: X, z: MID } = Z.menu, { lerp, clamp } = THREE.MathUtils;
 
@@ -20,8 +20,8 @@ export const CARTONS = X + END + 0.2;
 
 /** Where a pizza is: how far it is lifted off its dish, how far it comes forward, and how far it leans toward whoever looks. */
 export type Held = { up: number; out: number; lean: number };
-/** On its dish; held up to be seen from the street; and in the hands of somebody who stands in front of it. */
-export const LIES: Held = { up: 0, out: 0, lean: LEAN }, SHOWN: Held = { up: 0.35, out: 0, lean: LEAN + 0.26 }, HELD: Held = { up: 0.24, out: 0.2, lean: 0.82 };
+/** On its dish; held up to be seen from the street; in the hands of somebody who stands in front of it; and held flat, for what comes up in its middle. */
+export const LIES: Held = { up: 0, out: 0, lean: LEAN }, SHOWN: Held = { up: 0.35, out: 0, lean: LEAN + 0.26 }, HELD: Held = { up: 0.24, out: 0.2, lean: 0.82 }, OPEN: Held = { up: 0.22, out: 0.24, lean: 0.1 };
 
 /** How many slices a pizza is cut into, and all of them as bits. */
 export const SLICES = 8, ALL = (1 << SLICES) - 1;
@@ -35,13 +35,22 @@ export const counter = {
   spin: 0,
   /** When a hand last turned it, in milliseconds. */
   turned: -1e9,
-  /** Which pizzas are there as models, to be taken apart: a painted one is only turned. */
+  /** Which pizzas are there as models, to be taken apart: a painted one is only turned. And which ones will stay paintings, since they could not be had. */
   sliced: products.map(() => false),
+  flat: products.map(() => false),
   /** Which slices of each are gone, a bit for each; and how many have been eaten in all. */
   gone: products.map(() => 0),
   eaten: products.map(() => 0),
   /** The slice that is on its way to the mouth: of which pizza, which one, and since when. */
   bite: null as { of: number; slice: number; at: number } | null,
+  /** The pizza whose inside is looked at, and which of the things it tells is on (front/worlds.ts). */
+  world: null as { of: number; step: number } | null,
+  /** Whether there is such a world in each: not fetched yet, on its way, or here. How much of it has come up, from 0 to 1. And what the button says that leads on in it. */
+  worlds: products.map((): 'none' | 'far' | 'coming' | 'here' => 'none'),
+  grown: products.map(() => 0),
+  leads: products.map(() => ''),
+  /** The pizza that is held out to somebody on the tour (tour/tour.ts), who has no hands of their own; or none, which is -1. */
+  shown: -1,
   /** When the bell was last struck, and when somebody last put a hand through the pizza made of light. */
   bell: -1e9,
   holo: -1e9,
@@ -54,15 +63,21 @@ export function scatter() {
 }
 
 const REGULAR = products.filter((p) => !p.secret).map((p) => p.id);
+/** The first one on the menu: the one that the tour opens. */
+export const flagship = Math.max(0, products.findIndex((p) => !p.secret));
 /** The one that is not on the menu stays under smoked glass until all the others have been tasted. */
 const open = (p: Product) => !p.secret || allPizzasViewed(useStore.getState().viewedPizzas, REGULAR);
 
-const ACROSS = new THREE.Vector3(1, 0, 0), UP = new THREE.Vector3(0, 1, 0), face = new THREE.Vector3(0, Math.cos(HELD.lean), Math.sin(HELD.lean));
+/** How somebody at the counter holds a pizza: flat, once they look into it. */
+export const holds = (i: number) => (counter.world?.of === i ? OPEN : HELD);
+
+const ACROSS = new THREE.Vector3(1, 0, 0), UP = new THREE.Vector3(0, 1, 0), face = new THREE.Vector3();
 const plane = new THREE.Plane(), middle = new THREE.Vector3();
 /** Where on the pizza in hand a ray goes: x is to the right of its middle and z toward the visitor, as if it had not been turned. */
 function spot(ray: THREE.Ray, i: number, out: THREE.Vector3) {
-  plane.setFromNormalAndCoplanarPoint(face, middle.set(bayX(i), MIDDLE + HELD.up, MID + HELD.out));
-  return ray.intersectPlane(plane, out)?.sub(middle).applyAxisAngle(ACROSS, -HELD.lean);
+  const { up, out: forward, lean } = holds(i);
+  plane.setFromNormalAndCoplanarPoint(face.set(0, Math.cos(lean), Math.sin(lean)), middle.set(bayX(i), MIDDLE + up, MID + forward));
+  return ray.intersectPlane(plane, out)?.sub(middle).applyAxisAngle(ACROSS, -lean);
 }
 
 const a = new THREE.Vector3(), b = new THREE.Vector3(), TURN = Math.PI * 2;
@@ -106,6 +121,38 @@ function classified() {
   useStore.getState().toast$('Classified. Taste every pizza on the menu, and it opens.', 3600);
 }
 
+/** What a world has to tell about its product: as much of this as there is, and no more than a visitor stays for. */
+export const story = (p: Product) => [
+  ['what it is', p.blurb], ['what I am proud of', p.proud], ...(p.highlights ?? []).map((text) => ['what else', text]), ['what I did', p.role], ['made with', p.stack.join(', ')],
+].filter(([, text]) => real(text)).slice(0, 5);
+
+/** Leads on to the next thing a world has to tell; after the last it begins again. */
+function on(p: Product) {
+  const w = counter.world;
+  if (!w) return;
+  w.step = (w.step + 1) % story(p).length;
+  play('pop', 0.9 + 0.08 * w.step);
+}
+
+/** Opens a pizza, whole, for what is in it. */
+function unfold(i: number) {
+  counter.world = { of: i, step: 0 };
+  counter.gone[i] = 0;
+  counter.round = counter.spin = 0;
+  play('chime');
+}
+
+/** Whether there is anything in it to be seen. */
+export const holding = (id: string) => { const i = products.findIndex((p) => p.id === id); return i >= 0 && counter.worlds[i] !== 'none' && !counter.flat[i]; };
+
+/** From the menu's panel straight up to the counter, and into a pizza. */
+export function lookInto(id: string) {
+  const i = products.findIndex((p) => p.id === id);
+  if (i < 0) return;
+  unfold(i);
+  useStore.setState({ zone: 'menu', seat: true, focus: `pizza-${id}`, selectedPizza: id });
+}
+
 const STATUS = { live: 'live', demo: 'demo, by invitation', idea: 'an idea so far' };
 function aside(i: number) {
   if (!counter.sliced[i]) return 'Turn it by hand.';
@@ -120,24 +167,42 @@ const before = (i: number): Vec => [bayX(i), 1.62, 4.62];
 function pizza(p: Product, i: number): Thing {
   const x = bayX(i), up = MIDDLE + HELD.up, out = MID + HELD.out;
   const close = { at: [x, up + 0.02, out] as Vec, wide: 0.62, high: 0.5, from: [0, 0.64, 1] as Vec };
-  return {
+  // what comes up in it is looked at from lower down, like a landscape
+  const inside = { at: [x, MIDDLE + OPEN.up + 0.055, MID + OPEN.out] as Vec, wide: 0.6, high: 0.4, from: [0, 0.6, 1] as Vec };
+  const opened = () => counter.world?.of === i;
+  const look = (yes: boolean) => {
+    if (yes) unfold(i); else { counter.world = null; play('pop', 0.7); }
+    attend(thing, thing);
+  };
+  const thing: Thing = {
     id: `pizza-${p.id}`,
     get label() { return open(p) ? p.name : 'Classified'; },
     boxes: [[[x, 1.275, MID], [0.68, 0.49, 0.74]]],
     held: [[[x, up + 0.02, out + 0.02], [0.58, 0.46, 0.46]]],
     dot: [x, DISH + 0.43, MID],
     stand: before(i),
-    get close() { return open(p) ? close : undefined; },
-    note: () => ({
-      title: p.name,
-      small: `${p.kind}, ${STATUS[p.status]}`,
-      text: [p.blurb, real(p.role) ? `My role: ${p.role}` : ''].filter(Boolean),
-      tags: p.stack,
-      aside: aside(i),
-      link: p.url ? { label: `Open ${p.url.replace(/^\w+:\/\/(www\.)?/, '').split('/')[0] || p.name}`, url: p.url } : undefined,
-    }),
+    get close() { return !open(p) ? undefined : opened() ? inside : close; },
+    note: () => {
+      const link = p.url ? { label: `Open ${p.url.replace(/^\w+:\/\/(www\.)?/, '').split('/')[0] || p.name}`, url: p.url } : undefined;
+      if (opened()) {
+        const told = story(p), { step } = counter.world!, [small, text] = told[step] ?? told[0];
+        return { title: p.name, small, text, link, does: told.length > 1 ? { label: step < told.length - 1 ? counter.leads[i] : 'Once more', act: () => on(p) } : undefined, aside: 'Turn it by hand.' };
+      }
+      return {
+        title: p.name,
+        small: `${p.kind}, ${STATUS[p.status]}`,
+        text: [p.blurb, real(p.role) ? `My role: ${p.role}` : ''].filter(Boolean),
+        tags: p.stack,
+        aside: aside(i),
+        link,
+        // (a painting cannot be opened)
+        does: counter.sliced[i] && counter.worlds[i] !== 'none' ? { label: 'Look inside', act: () => look(true) } : undefined,
+      };
+    },
+    back: () => { const was = opened(); if (was) look(false); return was; },
     act: (near, ray) => {
       if (!open(p)) return classified();
+      if (near && opened()) return on(p);
       if (near) return take(i, ray);
       const s = useStore.getState(), closed = !allPizzasViewed(s.viewedPizzas, REGULAR);
       counter.round = 0;
@@ -148,6 +213,7 @@ function pizza(p: Product, i: number): Thing {
     },
     hand: { draw: (from, to) => draw(i, from, to), turn },
   };
+  return thing;
 }
 
 function poster(p: Product, i: number): Thing {

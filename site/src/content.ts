@@ -309,6 +309,11 @@ export const dataScience = {
   series: dataScienceRaw.series.length >= 2 ? dataScienceRaw.series : [3, 5, 4, 8, 7, 11, 9, 14],
 };
 
+/** What is in use today: the stack, and whatever else a product is made with. */
+export const inUse = [...new Set([...stack.current, ...products.flatMap((p) => p.stack)])];
+/** What no longer is: "Swift / iOS" is not an earlier skill while an app is written in Swift, nor Python while the data projects are. */
+export const earlier = stack.earlier.filter((s) => !s.split(' / ').some((t) => inUse.includes(t) || dataScience.tools.includes(t)));
+
 export const about = pick('about', {
   headline: 'From pixels to production.',
   paragraphs: [
@@ -410,5 +415,22 @@ export const tableText = pick('tableText', {
   ],
 });
 
+/** What the one-minute tour of the diner says besides the facts themselves (src/tour): its invitation, and for each stop its name on the road, the heading of its card and the way into the place. */
+export const tourText = pick('tourText', {
+  invite: 'The whole résumé in one minute',
+  inviteText: 'Scroll, and the camera walks you through the diner.',
+  begin: 'Take the tour',
+  resume: 'Go on with the tour',
+  sign: { name: 'Hello', way: 'Read it on one page instead' },
+  front: { name: 'Numbers', heading: 'Served so far', text: 'All of it is Tourricon, my tour marketplace.', way: 'Walk around here' },
+  stand: { name: 'Products', heading: 'Every pizza is a product', text: 'There is one more, under smoked glass.', way: 'Open the menu' },
+  world: { name: 'Inside one', way: 'Look inside it yourself' },
+  oven: { name: 'Stack', heading: 'What I cook with', way: 'Open the oven' },
+  cook: { name: 'AI agents', way: 'Talk to the cook' },
+  lab: { name: 'Data', heading: 'The data side of it', way: 'Go into the lab' },
+  tv: { name: 'Work', heading: 'Where I worked and studied', way: 'Switch on the TV' },
+  contact: { name: 'Contact', heading: "Let's talk", way: 'Look round yourself' },
+});
+
 /** What the operator console edits: the current value of every section. */
-export const EDITABLE = { person, products, stats, stack, fuelRods, aiWorkflow, dataScience, about, experience, education, tableText, sceneText };
+export const EDITABLE = { person, products, stats, stack, fuelRods, aiWorkflow, dataScience, about, experience, education, tableText, tourText, sceneText };

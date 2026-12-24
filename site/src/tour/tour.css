@@ -1,0 +1,188 @@
+/* The one-minute tour (Tour.tsx): a page as long as the way through the diner, with a stage that stays where it is. */
+
+/* ---------- what the rest of the screen does meanwhile ---------- */
+.hud.touring .card, .hud.touring .nav, .hud.touring .time, .hud.touring .walk-toggle, .hud.touring .game-start, .hud.touring .card-toggle, .hud.touring .hint, .hud.touring .pb { display: none; }
+.hud.touring .skip:not(:focus-visible) { clip-path: inset(50%); width: 1px; height: 1px; padding: 0; overflow: hidden; white-space: nowrap; }
+.hud.touring .corner { z-index: 2; }
+.hud:has(.tour-invite) .hint { display: none; }
+
+.tour, .tour-invite {
+  --paper: #fbf1d8; --red: #b5302a; --teal: #1c5f5c; --brown: #3a1f12;
+  /* teeth along the foot of a paper torn off a roll */
+  --torn: conic-gradient(from -45deg at bottom, transparent, #000 1deg 89deg, transparent 90deg) 50% 0 / 14px 100%;
+  color: var(--brown); font: 400 15px/1.42 'IBM Plex Mono', ui-monospace, monospace;
+}
+.tour { --top: 1.7em; --side: 1.9em; --foot: 1.35em; position: fixed; inset: 0; z-index: 1; font-size: clamp(12.5px, min(1.2vw, 2.1vh), 18px); }
+.tour-scroll { position: absolute; inset: 0; overflow: hidden auto; overscroll-behavior: contain; scrollbar-width: none; outline: none; -webkit-tap-highlight-color: transparent; }
+.tour-scroll::-webkit-scrollbar { display: none; }
+.tour-track { --step: clamp(260px, 50vh, 560px); position: relative; height: calc(100% + var(--n) * var(--step)); }
+.tour-snap { position: absolute; left: 0; top: calc(var(--i) * var(--step)); width: 1px; height: 1px; scroll-snap-align: start; scroll-snap-stop: always; }
+/* a finger's flick leads one stop on; a wheel and a trackpad are brought to a stop by scroll.ts */
+@media (pointer: coarse) { .tour-scroll { scroll-snap-type: y mandatory; } }
+/* (clip, for nothing to be scrolled in it when a link in a card that is still off to the side gets the focus) */
+.tour-stage { --strip: 104px; position: sticky; top: 0; height: 100vh; height: 100dvh; overflow: hidden; overflow: clip; }
+
+/* ---------- the papers ---------- */
+.tour-card {
+  --way: -1; --turn: -1.2deg; --off: calc(1 - var(--on, 0));
+  position: absolute; top: calc((100% - var(--strip)) / 2 + 6px); translate: 0 -50%; width: min(27em, 42vw); padding: var(--top) var(--side) var(--foot); isolation: isolate;
+  opacity: var(--on, 0); pointer-events: none; transform: translateX(calc(var(--way) * var(--off) * 5em)) rotate(calc(var(--turn) + var(--way) * var(--off) * 5deg));
+  filter: drop-shadow(2px 3px 2px rgba(12,6,2,0.34)) drop-shadow(8px 14px 16px rgba(12,6,2,0.42));
+}
+.tour-card.left { left: clamp(18px, 5.5vw, 110px); }
+.tour-card.right { --way: 1; --turn: 1deg; right: clamp(18px, 5.5vw, 110px); }
+.tour-card.on { pointer-events: auto; }
+.tour-card::before { content: ''; position: absolute; inset: 0; z-index: -1; background: var(--paper); }
+.tour-card h2 { margin: 0 0 0.5em; font: 400 1.9em/1.12 'Righteous', sans-serif; color: var(--red); text-wrap: balance; }
+.tour-card p { margin: 0 0 0.75em; text-wrap: pretty; }
+.tour-card ul, .tour-card ol, .tour-card dl { list-style: none; margin: 0 0 0.9em; padding: 0; }
+.tour-card a { color: var(--teal); font-weight: 600; text-underline-offset: 3px; }
+.tour-card a:hover { color: var(--red); }
+.tour-card :focus-visible { outline-color: var(--teal); }
+.tour-card .slip-small { font-size: 0.88em; color: #6d4c38; }
+.tour-card .tour-way { display: inline-block; margin: 0 0 0 -0.2em; padding: 0.5em 0.2em; border: 0; background: none; font: inherit; font-weight: 600; color: var(--red); text-align: left; text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; cursor: pointer; }
+.tour-card .tour-way:hover { color: var(--teal); }
+
+/* a placemat, with its scalloped edge */
+.slip-sign { --top: 2.7em; --side: 2.7em; --foot: 2em; }
+.slip-sign::before { -webkit-mask: radial-gradient(circle closest-side, #000 96%, transparent) 0 0 / 18px 18px round, linear-gradient(#000 0 0) center / calc(100% - 18px) calc(100% - 18px) no-repeat; mask: radial-gradient(circle closest-side, #000 96%, transparent) 0 0 / 18px 18px round, linear-gradient(#000 0 0) center / calc(100% - 18px) calc(100% - 18px) no-repeat; }
+.slip-sign::after { content: ''; position: absolute; inset: 15px; z-index: -1; border: 2.5px solid var(--red); border-radius: 8px; box-shadow: inset 0 0 0 3px var(--paper), inset 0 0 0 4.5px var(--teal); }
+.slip-sign h2 { margin-bottom: 0.15em; font-size: 3.3em; line-height: 1; letter-spacing: -0.01em; white-space: nowrap; }
+.slip-sign .slip-role { font-size: 1.12em; font-weight: 600; color: var(--teal); }
+
+/* a guest check: ruled, and torn off its pad */
+.slip-front { --foot: 2.1em; }
+.slip-front::before { background: linear-gradient(rgba(58,31,18,0.16), transparent 22px), #e6efd6; -webkit-mask: var(--torn); mask: var(--torn); }
+.slip-bill { border-top: 1.5px solid #9db489; }
+.slip-bill div { display: flex; align-items: baseline; justify-content: space-between; gap: 1em; padding: 0.28em 0; border-bottom: 1.5px solid #9db489; }
+.slip-bill dt { font-size: 1.05em; }
+.slip-bill dd { margin: 0; font: 400 2.15em/1.1 'Righteous', sans-serif; color: var(--red); }
+
+/* the menu */
+.slip-stand::after, .slip-world::after { content: ''; position: absolute; inset: 9px; z-index: -1; border: 1.5px solid var(--red); border-radius: 5px; }
+.slip-menu li { display: grid; grid-template-columns: 3.3em 1fr; column-gap: 0.9em; align-content: center; min-height: 3.3em; margin-bottom: 0.45em; line-height: 1.25; }
+.slip-menu img { grid-row: 1 / 3; width: 3.3em; height: 3.3em; border-radius: 50%; }
+.slip-menu b { align-self: end; }
+.slip-menu span { font-size: 0.92em; color: #6d4c38; }
+
+/* what is in the bag */
+.slip-oven { --top: 2.4em; }
+.slip-oven::before { background: linear-gradient(90deg, rgba(58,31,18,0.12), transparent 8% 92%, rgba(58,31,18,0.14)), #dfc194; -webkit-mask: conic-gradient(from 135deg at top, transparent, #000 1deg 89deg, transparent 90deg) 50% 0 / 14px 100%; mask: conic-gradient(from 135deg at top, transparent, #000 1deg 89deg, transparent 90deg) 50% 0 / 14px 100%; }
+.slip-oven h2 { color: #8f2019; }
+.slip-oven .tour-way { color: #8f2019; }
+.tour-card .slip-tags { display: flex; flex-wrap: wrap; gap: 0.42em; }
+.slip-tags li { padding: 0.16em 0.7em 0.2em; border-radius: 3px; background: var(--brown); color: #f7e3bd; font-weight: 600; }
+
+/* an order for the kitchen */
+.slip-cook { --foot: 2.1em; }
+.slip-cook::before { background: linear-gradient(rgba(58,31,18,0.2), transparent 26px), #ffe59a; -webkit-mask: var(--torn); mask: var(--torn); }
+.slip-steps li { padding: 0.36em 0; border-bottom: 1px dashed rgba(58,31,18,0.45); line-height: 1.34; }
+.slip-steps b, .slip-oven p b { color: #8f2019; }
+
+/* what comes out of the lab's printer */
+.slip-lab { --side: 3.1em; }
+.slip-lab::before { background: radial-gradient(circle at center, rgba(26,16,11,0.55) 3.4px, transparent 4px) 0 0 / 1.9em 1.42em repeat-y, radial-gradient(circle at center, rgba(26,16,11,0.55) 3.4px, transparent 4px) 100% 0 / 1.9em 1.42em repeat-y, repeating-linear-gradient(#f7f8ee 0 1.42em, #dcebd3 1.42em 2.84em); }
+.slip-list li { margin-bottom: 0.62em; line-height: 1.3; }
+.slip-list b { font-weight: 600; }
+.slip-list i { font-style: normal; font-size: 0.92em; color: #6d4c38; white-space: nowrap; }
+.slip-list span { display: block; font-size: 0.92em; color: #6d4c38; }
+
+/* tonight's programme */
+.slip-tv { width: min(30em, 44vw); }
+.slip-tv::before { background: linear-gradient(90deg, transparent 49.8%, rgba(80,70,50,0.13) 50%, transparent 51%), #f5eedd; }
+.slip-tv .slip-list li { display: grid; grid-template-columns: 1fr auto; column-gap: 1.2em; }
+.slip-tv .slip-list span { grid-column: 1 / 3; }
+.slip-tv .slip-list + .slip-list { padding-top: 0.8em; border-top: 2px solid var(--teal); }
+
+/* a postcard by air */
+.slip-contact { --top: 2.3em; --side: 2.4em; --foot: 1.7em; }
+.slip-contact::before { background: linear-gradient(var(--paper) 0 0) center / calc(100% - 18px) calc(100% - 18px) no-repeat, repeating-linear-gradient(-45deg, var(--red) 0 13px, var(--paper) 13px 26px, #24557f 26px 39px, var(--paper) 39px 52px); }
+.slip-mail { font-size: 1.16em; }
+.slip-links { display: flex; flex-wrap: wrap; gap: 0.2em 1.4em; }
+.slip-contact p + .slip-open { margin-top: -0.4em; }
+.slip-open li { margin-bottom: 0.4em; padding-left: 1.1em; text-indent: -1.1em; font-size: 0.92em; line-height: 1.34; }
+.slip-open li::before { content: ''; display: inline-block; width: 0.5em; height: 0.5em; margin-right: 0.6em; border-radius: 50%; background: var(--red); vertical-align: 0.08em; }
+
+/* ---------- the road ---------- */
+.tour-road { position: absolute; left: 50%; bottom: 14px; translate: -50% 0; display: flex; align-items: center; gap: 14px; width: min(920px, calc(100% - 290px)); padding: 10px 14px 8px; border: 1px solid rgba(184,137,63,0.5); border-radius: 18px; background: rgba(26,16,11,0.82); }
+.tour-play, .tour-leave { flex: none; display: grid; place-items: center; width: 40px; height: 40px; padding: 0; border: 1px solid rgba(184,137,63,0.6); border-radius: 50%; background: none; color: var(--cream); cursor: pointer; }
+.tour-play svg, .tour-leave svg { width: 17px; height: 17px; }
+.tour-play path { fill: currentColor; }
+.tour-play { border-color: var(--tomato); background: var(--tomato); }
+.tour-play:hover { background: #e55a4e; }
+.tour-leave:hover { border-color: var(--lamp-hot); color: var(--lamp-hot); }
+.road { position: relative; flex: 1; height: 60px; }
+.road::before { content: ''; position: absolute; left: 0; right: 0; top: 17px; height: 19px; border-radius: 10px; background: repeating-linear-gradient(90deg, #ffd98a 0 11px, transparent 11px 20px) center / calc(100% - 24px) 2px no-repeat, #56504a; box-shadow: inset 0 1px 0 rgba(255,240,210,0.16); }
+.tour-scroll:focus-visible .road::before { box-shadow: 0 0 0 2px var(--lamp-hot); }
+.road-lane { position: absolute; inset: 0 42px; }
+.road ol { list-style: none; margin: 0; padding: 0; }
+.road li { position: absolute; left: calc(var(--i) * 100%); top: 0; }
+.road li button { position: absolute; left: -26px; top: 0; width: 52px; height: 60px; padding: 0; border: 0; background: none; color: #d6c3a3; font: 400 18px/1 'VT323', monospace; cursor: pointer; }
+.road li button::before { content: ''; position: absolute; left: 50%; top: 26.5px; translate: -50% -50%; width: 15px; height: 15px; border: 4px solid var(--tomato); border-radius: 50%; background: var(--paper); transition: scale 0.15s; }
+.road li:last-child button::before { background: #ffcf4d; }
+.road li button:hover::before { scale: 1.3; }
+.road li span { position: absolute; left: 50%; top: 42px; translate: -50% 0; white-space: nowrap; }
+.road li button:hover, .road li button.on { color: var(--lamp-hot); }
+.road-car { --at: 0; position: absolute; left: calc(var(--at) * 100%); top: -1px; width: 80px; margin-left: -40px; cursor: grab; touch-action: none; }
+.road-car:active { cursor: grabbing; }
+.road-car.back .car { scale: -1 1; }
+.car { display: block; width: 100%; overflow: visible; pointer-events: none; filter: drop-shadow(0 1.5px 1px rgba(0,0,0,0.5)); }
+.road-car { pointer-events: auto; }
+.car-beam { opacity: var(--dark, 0); }
+.car-wheel { transform: rotate(calc(var(--at, 0) * 9000deg)); }
+.tour-said { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* where there is no room for all the names, the road says only where one is */
+@media (max-width: 1120px) {
+  .road li span { opacity: 0; }
+  .road li .on span, .road li button:hover span, .road li button:focus-visible span { opacity: 1; }
+  .road li button:hover span, .road li button:focus-visible span { padding: 0 5px; background: var(--espresso); z-index: 1; }
+}
+
+/* ---------- the way in ---------- */
+.pill.tour-start { position: fixed; right: 14px; bottom: 154px; border-color: var(--lamp); color: var(--lamp-hot); }
+.hud:has(.tour-start) .card-toggle { bottom: 200px; }
+.tour-invite { position: fixed; left: 20px; bottom: 20px; width: 296px; padding: 20px 22px 26px; isolation: isolate; rotate: -1.6deg; transform-origin: 0 100%; filter: drop-shadow(2px 3px 2px rgba(12,6,2,0.34)) drop-shadow(7px 12px 14px rgba(12,6,2,0.42)); animation: tour-invite 0.6s cubic-bezier(0.2, 0.9, 0.3, 1) 1.6s backwards; }
+.tour-invite::before { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(rgba(58,31,18,0.18), transparent 24px), var(--paper); -webkit-mask: var(--torn); mask: var(--torn); }
+.tour-invite h2 { margin: 0 26px 8px 0; font: 400 24px/1.12 'Righteous', sans-serif; color: var(--red); text-wrap: balance; }
+.tour-invite p { margin: 0 0 14px; font-size: 14.5px; line-height: 1.4; }
+.tour-go { display: flex; align-items: center; justify-content: center; gap: 12px; width: 100%; height: 46px; padding: 0 16px; border: 0; border-radius: 99px; background: var(--red); color: #fff6dc; font: 400 18px/1 'Righteous', sans-serif; cursor: pointer; }
+.tour-go .car { flex: none; width: 50px; }
+.tour-go:hover { background: #cb3b33; }
+.tour-go:hover .car-wheel { animation: car-wheel 0.5s linear infinite; }
+.tour-no { position: absolute; right: 10px; top: 12px; display: grid; place-items: center; width: 32px; height: 32px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--brown); cursor: pointer; }
+.tour-no svg { width: 13px; height: 13px; }
+.tour-no:hover { background: rgba(58,31,18,0.12); }
+.tour-invite :focus-visible { outline-color: var(--teal); }
+@keyframes tour-invite { from { opacity: 0; transform: translateY(40px) rotate(-5deg); } }
+@keyframes car-wheel { to { transform: rotate(360deg); } }
+@media (max-width: 1240px) { .tour-invite { bottom: 84px; } }
+
+/* ---------- where there is little room ---------- */
+/* (Tour.tsx says when: `small` in a low window and on a phone, `tall` on a phone that is held upright) */
+.tour.small .tour-stage { --strip: 62px; }
+.tour.small .tour-road { bottom: 6px; gap: 8px; width: min(620px, calc(100% - 250px)); padding: 5px 8px; border-radius: 99px; }
+.tour.small .road { height: 42px; }
+.tour.small .road::before { top: 13px; height: 17px; }
+.tour.small .road-lane { inset: 0 31px; }
+.tour.small .road li button { left: -14px; width: 28px; height: 42px; }
+.tour.small .road li button::before { top: 21.5px; width: 12px; height: 12px; border-width: 3px; }
+.tour.small .road li span { opacity: 0; }
+.tour.small .road-car { top: 1px; width: 58px; margin-left: -29px; }
+.tour.small:not(.tall) { --top: 1.2em; --side: 1.7em; --foot: 0.6em; font-size: clamp(11.5px, min(1.5vw, 3.05vh), 15px); }
+.tour.small:not(.tall) .tour-card { width: min(37em, 56vw); }
+.tour.small:not(.tall) :is(.slip-stand, .slip-world) { --foot: 1.1em; }
+.tour.small:not(.tall) .slip-small { display: none; }
+
+.tour.tall { --top: 1.5em; --side: 1.6em; --foot: 0.8em; font-size: clamp(12.5px, min(3.75vw, 1.85vh), 17px); }
+.tour.tall .tour-card { --turn: 0deg; top: auto; bottom: max(10px, env(safe-area-inset-bottom)); left: 10px; right: 10px; translate: none; width: auto; max-width: 36em; margin: 0 auto; }
+.tour.tall .tour-card .tour-way { padding: 0.75em 0.2em; }
+.tour.tall .tour-road { top: max(8px, env(safe-area-inset-top)); bottom: auto; width: calc(100% - 16px); padding: 6px 8px; }
+
+.hud.phone .tour-invite { left: 10px; right: 10px; bottom: calc(max(10px, env(safe-area-inset-bottom)) + 62px); width: auto; max-width: 420px; padding: 16px 18px 22px; rotate: -0.8deg; }
+
+@media (prefers-reduced-motion: reduce) {
+  .tour-card { transform: rotate(var(--turn)); }
+  .car-wheel { transform: none; }
+  .tour-invite { animation: none; }
+  .tour-go:hover .car-wheel { animation: none; }
+}

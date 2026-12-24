@@ -45,6 +45,10 @@ type State = {
   /** How often something was pressed in first person: what there is to say about it may be something else by now. */
   said: number;
   hovered: string | null;
+  /** On the tour (src/tour): the camera follows the scroll from one stop to the next. `stop` is the nearest one, or the one where the visitor last left it; `stage` is the zone that is on show there without being open. */
+  tour: boolean;
+  stop: number;
+  stage: ZoneId | null;
   soundOn: boolean;
   reducedMotion: boolean;
   mobile: boolean;
@@ -105,6 +109,9 @@ export const useStore = create<State>((set, get) => ({
   focus: null,
   said: 0,
   hovered: null,
+  tour: false,
+  stop: 0,
+  stage: null,
   soundOn: false,
   reducedMotion: reduced,
   mobile,
@@ -142,6 +149,9 @@ export const useStore = create<State>((set, get) => ({
     toastTimer = window.setTimeout(() => set({ toast: null }), ms);
   },
 }));
+
+/** Whether somebody is looking at a zone: it is open, or the tour has stopped there. */
+export const looksAt = (z: ZoneId) => (s: Pick<State, 'zone' | 'stage'>) => s.zone === z || s.stage === z;
 
 export const allPizzasViewed = (viewed: string[], ids: string[]) => ids.every((id) => viewed.includes(id));
 

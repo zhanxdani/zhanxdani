@@ -23,8 +23,9 @@ function Card({ note }: { note: Note }) {
       <h2>{note.title}{note.small && <small>{note.small}</small>}</h2>
       {[note.text ?? []].flat().map((t) => <p key={t}>{t}</p>)}
       {note.tags && note.tags.length > 0 && <p className="tags">{note.tags.map((t) => <span key={t}>{t}</span>)}</p>}
-      {(note.aside || note.link) && (
+      {(note.aside || note.link || note.does) && (
         <p className="foot">
+          {note.does && <button className="btn" onClick={() => { note.does!.act(); const { set, said } = useStore.getState(); set({ said: said + 1 }); }}>{note.does.label}</button>}
           {note.link && <a className="btn" href={note.link.url} {...(note.link.file ? { download: note.link.file } : { target: '_blank', rel: 'noreferrer' })}>{note.link.label}</a>}
           {note.aside && <span className="dim">{note.aside}</span>}
         </p>

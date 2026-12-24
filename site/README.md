@@ -215,6 +215,9 @@ src/
                            letters.ts (the sign's letters, cut from the font), writing.ts (all other lettering), bulbs.ts,
                            cells.ts (posters and pizzas on one sheet), pies.ts (the pizzas as models, and a slice on its way to the
                            mouth), glass.ts, load.ts, baked.json (written by the bake)
+                           worlds.ts (the little world inside each pizza, and how it comes up), acts.ts (what moves in each, step by
+                           step), worlds.json (written by their bake)
+    shift.ts               moves the middle of the picture aside, where a card needs the room
     seat/                  first person: head.ts (where the eyes are, and how they get to a thing), Seat.tsx (turning the head by hand,
                            what can be pressed), places.ts (where one can take a seat or step up), desk.ts (the things on the lab's
                            bench and what each does), computer.ts (the lab's computer: pages, commands, screen), Balls.tsx (paper for the
@@ -227,6 +230,9 @@ src/
     ambient/Birds.tsx      birds on the telephone wire that take off when a truck goes by, and a few circling by day
     ambient/Mirage.tsx     heat shimmer over the asphalt (a shader on one plane)
     ambient/NightLife.tsx  moths round the lamps and fireflies at the rim of the lot
+  tour/                    the one-minute tour: stops.ts (where each stop is seen from, and at what hour), tour.ts (the camera's way
+                           between them), scroll.ts (a page that scrolls by stops), Tour.tsx (road, invitation, keys), Cards.tsx (what the
+                           papers say), Guide.tsx (its place in the scene, and the wheel that leads into it), tour.css
   ui/
     Loader.tsx             the breaker panel: a gauge, a counter with tenths and a lever that is pulled down (unlocks audio)
     Counter.tsx, loader.css  the counter's drums, and the panel's look
@@ -276,6 +282,12 @@ GSAP (camera flights) · Web Audio (sound) · lil-gui (`#debug`) · zustand · r
   arrows to walk, `Shift` to run, `Space` to hop, drag to turn the camera, scroll or pinch to move it
   in and out. Walk up to a zone and press `E` (or tap the prompt) to open it; `Esc` closes the zone,
   and once more leaves walk mode. On touch screens a thumb stick and a jump button appear.
+- **The one-minute tour**: "Take the tour", or simply scroll on once you have landed. The visitor scrolls and the camera walks
+  through the diner in nine stops, from the sign to the car, with a paper about the résumé at each; the sun goes down on the way.
+  One turn of the wheel, one flick of the finger or one press of an arrow key leads one stop on. The red car on the road at the
+  foot of the screen shows how far it is, and can be driven by hand; the ▶ button lets the tour go by itself, in sixty seconds.
+  Every paper has a way into the place it is about, and "Go on with the tour" leads back to where one left. `Esc` leaves it,
+  `?tour` opens the scene with it.
 - **The chair in the Data Lab**: walk up to the lab and press `E`, or open the zone and click the chair (or "Sit down at the
   computer" in its panel). From there you see the lab through your own eyes: drag or use the arrows to look round, scroll or
   pinch to look closer, press anything with a dot. The computer works: press a line on its screen, or type `help`; it opens the
@@ -286,7 +298,8 @@ GSAP (camera flights) · Web Audio (sound) · lil-gui (`#debug`) · zustand · r
 - **The counter with the pizzas**: walk up to the menu stand and press `E`, or open the zone and press "Step up to the counter".
   Every product is a pizza of its own under a glass dome. Press one and it is lifted out and held up to you, with a card about
   the product; drag it (or use the arrows) and it turns; press it again and a slice is torn off and eaten. After the eighth
-  there is a fresh pizza. The posters say what I am proud of, the cartons hold the CV as a PDF, the napkins take a message, and
+  there is a fresh pizza. "Look inside" opens a pizza: its slices move apart and a little world comes up between them that shows
+  what the product does, step by step. The posters say what I am proud of, the cartons hold the CV as a PDF, the napkins take a message, and
   the bell is a bell.
 - "Play delivery", or `E` on the glowing spot in front of the diner while walking: **Half-Life
   Delivery**. Take a pizza from the spot, run it to the customer under the beam, come back for the
@@ -329,6 +342,8 @@ GSAP (camera flights) · Web Audio (sound) · lil-gui (`#debug`) · zustand · r
 - `Skip to plain CV` is always visible; `/cv` has no effects and works without JavaScript-heavy features.
 - No WebGL, ≤2 CPU cores or ≤2 GB device memory: the visitor gets the table without the "See it in 3D" sign; `/3d` shows the table too.
 - `prefers-reduced-motion`: no flicker, grain, glitch or camera shake; flights are short and linear; ambient objects stay put, the dust hangs still and the mast's beacon is steady. The day does not run by itself: the scene goes straight to the visitor's hour and stays there, and picking another changes it at once, with no sweep of the shadows. The highway is empty, the birds stay on their wire, there is no dust devil or shimmer, the moths and fireflies hold still, and the cook only rolls the dough.
+- On the tour `Tab` goes through the links of all papers, and each paper comes up with its links. With `prefers-reduced-motion` the
+  camera cuts from stop to stop. All of its text is in the page from the start.
 - In first person `Tab` goes from thing to thing: the head turns to each, and `Enter` presses it. The computer's screen is in the page as text too.
 - Lamp flicker, the marquee chase, the critical lamp and the overload flash all stay at or below 3 Hz.
 - Phones (a narrow or upright screen): the camera pulls back far enough to hold the whole sign, zone info opens as a bottom sheet, touch orbit works.
@@ -443,6 +458,7 @@ and converted to WebP, except the product screenshots in `shots/`. No stock imag
 | `shots/*.webp` | `/cv` | screenshots of the products themselves, December 2026 (Mobile Jarvis and Fit-Fresh are filled with invented data) |
 | `pizza-*.webp` | painted tops of the pizzas: under the cloches as seen from the street, in the boxes on the table | Higgsfield |
 | `../pizza/*` | the same pizzas as models, for the counter in first person | Blender, by `scripts/pizza` |
+| `../world/*` | the little worlds inside the pizzas: a model each, and its light by day and by night | Blender, by `scripts/world` |
 | `rain.webp`, `postcard.webp`, `wallpaper.webp` | Data Lab poster, framed postcard, diner wallpaper | Higgsfield |
 | `testcard.webp` | idle picture on the About television | Higgsfield |
 | `table/*.webp` | what lies on the table: cutlery, plate, cups, phone, the stereo viewer and its reel | Blender, by `scripts/table/things.py` |
@@ -541,6 +557,19 @@ that, with one picture for the colour and one for the light. Modelling and bakin
 ```bash
 cd scripts/pizza
 ../hall/.venv/bin/python bake.py jpass && KTX=/path/to/ktx ../hall/.venv/bin/python pack.py jpass
+```
+
+The little worlds inside the pizzas are in `scripts/world`, a file for each product, named after its `id` with underscores.
+One unit there is the way from the middle of a pizza to its rim. A thing that moves is one of at most eight movers with a
+pivot of its own; what they do is not in the model but in `src/scene/front/acts.ts`, so it can be changed without a bake.
+`look.py` shows a world straight from Blender in some twenty seconds, inside the pizza that `scripts/pizza` has made, `bake.py` paints its light by day and by night, and `pack.py`
+writes `public/world/` and `src/scene/front/worlds.json`. A product without a world has no "Look inside".
+
+```bash
+cd scripts/world
+../hall/.venv/bin/python look.py jpass night                # only a look
+../hall/.venv/bin/python bake.py draft jpass                # half a minute, rough light; without `draft` about five minutes
+KTX=/path/to/ktx GLTF="npx @gltf-transform/cli" ../hall/.venv/bin/python pack.py jpass
 ```
 
 `all.sh` writes `public/hall/` and `public/front/`, and next to the code that reads them

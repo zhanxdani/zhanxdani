@@ -1,12 +1,13 @@
 import { useState } from 'react';
 import { useStore } from '../state/store';
-import { cvFile, person } from '../content';
+import { cvFile, person, tourText } from '../content';
 import { toggleMute } from '../audio/sound';
 import { start } from '../game/delivery';
 import { PHASES, useDay } from '../scene/daylight';
 import { STAMPS, count } from '../loyalty/card';
 import { PLACES } from '../scene/seat/places';
 import { stepBack } from '../scene/seat/head';
+import { begin } from '../tour/tour';
 import './phone.css';
 
 /**
@@ -25,6 +26,7 @@ export function PhoneBar() {
   const soundOn = useStore((s) => s.soundOn);
   const game = useStore((s) => s.game.status);
   const stamps = useStore((s) => s.stamps);
+  const stop = useStore((s) => s.stop);
   const phase = useDay((s) => s.phase);
   const pick = useDay((s) => s.pick);
   const [open, setOpen] = useState(false);
@@ -66,6 +68,7 @@ export function PhoneBar() {
       </div>
       {shown && (
         <div className="pb-drop">
+          <button className="pb-row" onClick={act(() => begin())}><i aria-hidden>🚗</i>{stop ? tourText.resume : tourText.begin}<small>1 min</small></button>
           <button className="pb-row" onClick={toggleWalk}><i aria-hidden>{walk ? '✕' : '🚶'}</i>{walk ? 'Stop walking' : 'Walk around'}</button>
           <button className="pb-row" onClick={act(start)}><i aria-hidden>🍕</i>Play delivery</button>
           <button className="pb-row" onClick={act(() => set({ cardOpen: true }))}><i aria-hidden>🎟</i>Loyalty card<small>{count(stamps, STAMPS)}/{STAMPS.length}</small></button>

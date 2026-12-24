@@ -1,5 +1,6 @@
 import { useStore } from '../../state/store';
 import { products, cvFile, fuelRods, stack, aiWorkflow, stats, dataScience, about, person, experience, real } from '../../content';
+import { holding, lookInto } from '../../scene/seat/counter';
 import { PLACES } from '../../scene/seat/places';
 import type { ZoneId } from '../../content';
 import { Typed, CountUp } from './Crt';
@@ -58,7 +59,8 @@ export function MenuContent() {
       {real(p.proud) && <p><b>Proud of:</b> {p.proud}</p>}
       {p.stack.length > 0 && <p className="tags">{p.stack.map((s) => <span key={s}>{s}</span>)}</p>}
       <p className="row">
-        {p.url && <a className="btn" href={p.url} target="_blank" rel="noreferrer">OPEN ↗</a>}
+        {holding(p.id) && <button className="btn" onClick={() => lookInto(p.id)}>Look inside</button>}
+        {p.url && <a className={`btn ${holding(p.id) ? 'ghost' : ''}`} href={p.url} target="_blank" rel="noreferrer">OPEN ↗</a>}
         <button className="btn ghost" onClick={() => viewPizza(null)}>ALL PIZZAS</button>
       </p>
     </>

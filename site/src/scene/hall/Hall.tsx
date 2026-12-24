@@ -6,7 +6,7 @@ import { RECORDS, jukebox } from '../../audio/jukebox';
 import { dataScience, figure } from '../../content';
 import { P } from '../../lib/palette';
 import { powerAt } from '../../lib/power';
-import { useStore } from '../../state/store';
+import { looksAt, useStore } from '../../state/store';
 import { Hoverable } from '../common';
 import { Kitchen } from './Kitchen';
 import { Touch } from './Touch';
@@ -34,7 +34,7 @@ const chance = (n: number) => { const x = Math.sin(n * 12.9898) * 43758.5453; re
 export function Hall() {
   const gl = useThree((s) => s.gl);
   const hall = use(loadHall(gl));
-  const lab = useStore((s) => s.zone === 'datalab');
+  const lab = useStore(looksAt('datalab'));
   const setZone = useStore((s) => s.setZone), sit = useStore((s) => s.sit);
   const now = useRef({ drawn: -1, second: -1, tape: 0, open: 0, arm: 0, lit: new Float32Array(TAPE_LAMPS), touched: { datalab: 0, jukebox: 0 }, desk: 1 });
   useRecordKey();

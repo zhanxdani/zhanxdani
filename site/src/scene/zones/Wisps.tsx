@@ -6,9 +6,9 @@ import { moteTexture } from '../fx';
 
 /**
  * Steam: a few soft puffs that rise from a point, spread and thin away. `power` is read every
- * frame (0 = none): puffs already in the air finish their climb, no new ones start.
+ * frame (0 = none): puffs already in the air finish their climb, no new ones start. `sway` is how far they swing.
  */
-export function Wisps({ position, power, count = 14, rise = 1.1, spread = 0.22, size = 0.2, color = '#fff1dc' }: { position: [number, number, number]; power: () => number; count?: number; rise?: number; spread?: number; size?: number; color?: string }) {
+export function Wisps({ position, power, count = 14, rise = 1.1, spread = 0.22, size = 0.2, sway = 0.04, color = '#fff1dc' }: { position: [number, number, number]; power: () => number; count?: number; rise?: number; spread?: number; size?: number; sway?: number; color?: string }) {
   const pts = useRef<THREE.Points>(null);
   const reduced = useStore((s) => s.reducedMotion);
   const tex = useMemo(() => moteTexture(), []);
@@ -42,7 +42,7 @@ export function Wisps({ position, power, count = 14, rise = 1.1, spread = 0.22, 
       if (life[i] >= 1) { life[i] = -1; col[i * 3] = col[i * 3 + 1] = col[i * 3 + 2] = 0; continue; }
       any = true;
       const l = life[i], a = seed[i * 2] * 6.283;
-      pos[i * 3] = Math.cos(a) * spread * l + Math.sin(l * 6 + a) * 0.04;
+      pos[i * 3] = Math.cos(a) * spread * l + Math.sin(l * 6 + a) * sway;
       pos[i * 3 + 1] = l * rise;
       pos[i * 3 + 2] = Math.sin(a) * spread * l;
       // in quickly, out slowly

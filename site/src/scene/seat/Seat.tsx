@@ -7,7 +7,7 @@ import { DRAG, Hoverable } from '../common';
 import { Touch } from '../hall/Touch';
 import { setTouch } from '../hall/light';
 import { Balls } from './Balls';
-import { LENS, arrive, attend, head, letGo, move, press, turn, type Place, type Thing } from './head';
+import { LENS, arrive, attend, head, letGo, move, press, stepBack, turn, type Place, type Thing } from './head';
 import { PLACES } from './places';
 
 const { clamp, degToRad } = THREE.MathUtils;
@@ -60,7 +60,7 @@ function useHands(on: boolean, inHand?: Thing['hand']) {
     };
     const wheel = (e: WheelEvent) => { head.zoom = clamp(head.zoom - e.deltaY * 0.0016, 0, 1); };
     const click = (e: MouseEvent) => {
-      if (e.target === dom && !met && gone <= DRAG && useStore.getState().focus) useStore.getState().lean(null);
+      if (e.target === dom && !met && gone <= DRAG && useStore.getState().focus) stepBack();
       met = false;
     };
     const key = (e: KeyboardEvent) => {

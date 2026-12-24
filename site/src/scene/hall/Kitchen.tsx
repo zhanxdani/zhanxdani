@@ -5,7 +5,7 @@ import { fuelRods } from '../../content';
 import { play } from '../../audio/sound';
 import { P } from '../../lib/palette';
 import { powerAt } from '../../lib/power';
-import { useStore } from '../../state/store';
+import { looksAt, useStore } from '../../state/store';
 import { Hoverable } from '../common';
 import { Z } from '../layout';
 import { kitchen } from '../zones/kitchen';
@@ -52,7 +52,7 @@ export function Kitchen({ hall }: { hall: HallParts }) {
     setGlow(SLOT.shelf, bulb, 4 * lamps);
 
     // the core: it breathes, flares when somebody comes to look, and burns hotter with a pizza in there
-    const open = s.zone === 'reactor';
+    const open = looksAt('reactor')(s);
     n.oven = open ? n.oven + dt : 0;
     const power = powerAt(s.powerT, 0.3, 1.4, still);
     const pulse = still ? 0.8 : 0.65 + 0.35 * Math.sin(t * 2.2);
@@ -96,7 +96,7 @@ export function Kitchen({ hall }: { hall: HallParts }) {
     notices.draw(lit);
 
     // the television: a station card, until somebody switches it on
-    const on = s.zone === 'about';
+    const on = looksAt('about')(s);
     n.tv = on ? n.tv + dt : 0;
     const { uTime, uPower, uLine } = television.mat.uniforms;
     const warm = n.tv / WARM_UP;

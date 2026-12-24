@@ -11,13 +11,14 @@ import { play } from '../audio/sound';
 import { walker } from '../scene/walk/walk';
 import { quit } from '../game/delivery';
 import { leaveCar } from '../scene/drive/drive';
-import { ahead, raised, stepBack } from '../scene/seat/head';
+import { ahead, stepBack } from '../scene/seat/head';
+import { readShift, setShift } from '../scene/shift';
 
 /**
  * Owns the camera: the intro flight after the lever is pulled, the GSAP flights
  * between zones, and the per-zone orbit limits. The visitor can always orbit.
  * In walk mode, with no zone open, it stands down and scene/walk/Walker.tsx flies the camera; in first
- * person scene/seat/Seat.tsx does.
+ * person scene/seat/Seat.tsx does, and on the tour tour/Guide.tsx.
  */
 export function CameraRig() {
   const controls = useRef<OrbitControlsImpl>(null);
@@ -38,13 +39,9 @@ export function CameraRig() {
     c.maxAzimuthAngle = p.maxAzimuth;
   };
 
-  /** The picture moved up over a phone's sheet, by a share of its height. */
-  const lift = useRef(0);
-  const raise = () => {
-    const cam = camera as THREE.PerspectiveCamera, { width: w, height: h } = size;
-    if (lift.current > 0) cam.setViewOffset(w, h, 0, lift.current * h, w, h);
-    else if (cam.view?.enabled) cam.clearViewOffset();
-  };
+  /** The picture moved up over a phone's sheet; whoever had the camera before may have left it moved aside too. */
+  const shift = useRef({ x: 0, y: 0 });
+  const move = () => setShift(camera as THREE.PerspectiveCamera, size, shift.current);
 
   /** Portrait phones see the same framing from further back. */
   const fit = (p: CamPreset): [number, number, number] => {
@@ -74,7 +71,7 @@ export function CameraRig() {
     const tg = fitTarget(p);
     tl.to(c.target, { x: tg[0], y: tg[1], z: tg[2], duration: d, ease }, 0);
     const up = mobile && p.phone ? p.phone.lift : 0;
-    if (up !== lift.current) tl.to(lift, { current: up, duration: d, ease, onUpdate: raise }, 0);
+    if (up !== shift.current.y || shift.current.x) tl.to(shift.current, { x: 0, y: up, duration: d, ease, onUpdate: move }, 0);
     tween.current = tl;
   };
 
@@ -92,31 +89,33 @@ export function CameraRig() {
   const zone = useStore((s) => s.zone);
   const walk = useStore((s) => s.walk);
   const seat = useStore((s) => s.seat);
+  const tour = useStore((s) => s.tour);
   const first = useRef(true);
-  const following = useRef(false), seated = useRef(false);
+  const following = useRef(false), seated = useRef(false), touring = useRef(false);
   useEffect(() => {
     if (first.current) { first.current = false; return; }
     const c = controls.current;
     if (!c) return;
-    if (seat) {
+    if (seat || tour) {
       tween.current?.kill();
       c.enabled = false;
       following.current = false;
-      seated.current = true;
+      seated.current = seat;
+      touring.current = tour;
       return;
     }
-    if (seated.current) {
+    if (seated.current || touring.current) {
       // whoever takes over looks where the visitor looked last
-      ahead(c.target);
-      lift.current = raised(camera);
-      seated.current = false;
+      if (seated.current) ahead(c.target); else camera.getWorldDirection(c.target).multiplyScalar(6).add(camera.position);
+      Object.assign(shift.current, readShift(camera));
+      seated.current = touring.current = false;
     }
     if (walk && !zone) {
       // the follow camera picks up from wherever this one was looking
       tween.current?.kill();
       c.enabled = false;
-      lift.current = 0;
-      raise();
+      shift.current.x = shift.current.y = 0;
+      move();
       if (!following.current) walker.look.copy(c.target);
       following.current = true;
       return;
@@ -128,7 +127,7 @@ export function CameraRig() {
       if (zone) useStore.getState().set({ glitchAt: performance.now() });
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [zone, walk, seat]);
+  }, [zone, walk, seat, tour]);
 
   // Escape = back: the loyalty card first, then from a thing to the room and up from the chair, out of a zone, a delivery shift, the car, and walk mode
   useEffect(() => {

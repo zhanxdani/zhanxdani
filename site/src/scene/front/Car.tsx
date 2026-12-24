@@ -2,7 +2,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { play } from '../../audio/sound';
-import { useStore } from '../../state/store';
+import { looksAt, useStore } from '../../state/store';
 import { Hoverable } from '../common';
 import { AtTheWheel } from '../drive/AtTheWheel';
 import { HOME, atHome, car } from '../drive/drive';
@@ -19,7 +19,7 @@ const RED = new THREE.Color('#b3201a'), GOLD = new THREE.Color('#d9a326');
  * driven (scene/drive), and this draws it wherever the driving has left it.
  */
 export function Car({ front }: { front: FrontParts }) {
-  const active = useStore((s) => s.zone === 'delivery');
+  const active = useStore(looksAt('delivery'));
   const driving = useStore((s) => s.driving);
   const gold = useStore((s) => s.goldCar);
   const mobile = useStore((s) => s.mobile);

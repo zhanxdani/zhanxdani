@@ -1,13 +1,15 @@
 import { useSeen } from './park';
-import { Suspense, useEffect, useMemo, useState } from 'react';
-import { Canvas, events } from '@react-three/fiber';
+import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Canvas, events, useFrame } from '@react-three/fiber';
 import { EffectComposer, Bloom, Vignette, Noise, ChromaticAberration, ToneMapping, SMAA } from '@react-three/postprocessing';
-import { ToneMappingMode } from 'postprocessing';
+import { ToneMappingMode, type VignetteEffect } from 'postprocessing';
 import * as THREE from 'three';
 import { useStore } from '../state/store';
 import { Pizzeria } from '../scene/Pizzeria';
 import { CameraRig } from './CameraRig';
+import { Guide } from '../tour/Guide';
 import { P } from '../lib/palette';
+import { counter } from '../scene/seat/counter';
 import { LENS } from '../scene/seat/head';
 import { DebugPanel } from '../easter/DebugPanel';
 import { GFX, useProto } from '../ui/proto';
@@ -35,12 +37,15 @@ function Effects({ msaa }: { msaa: number }) {
   const reduced = useStore((s) => s.reducedMotion);
   const fx = useStore((s) => s.fx);
   const smaa = !!GFX[useProto((s) => s.gfx)]?.smaa;
+  const corners = useRef<VignetteEffect>(null);
+  // the corners of the picture go dark while somebody looks into a pizza
+  useFrame(() => { if (corners.current) corners.current.darkness = 0.5 + 0.22 * Math.max(...counter.grown); });
   return (
     <EffectComposer key={`${msaa}${smaa}`} multisampling={msaa} enableNormalPass={false}>
       <Bloom luminanceThreshold={fx.bloomThreshold} luminanceSmoothing={0.3} intensity={fx.bloom} mipmapBlur radius={0.6} />
       {/* the sunlit dirt and the bulbs are both brighter than white: roll them off like film */}
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
-      <Vignette offset={0.3} darkness={0.5} />
+      <Vignette ref={corners} offset={0.3} darkness={0.5} />
       {reduced || !fx.grain ? <></> : <Noise opacity={0.055} premultiply />}
       {mobile || reduced || !fx.aberration ? <></> : <ChromaticAberration offset={new THREE.Vector2(0.0009, 0.0006)} radialModulation modulationOffset={0.3} />}
       {/* edge smoothing works on the finished picture, so it goes last */}
@@ -88,6 +93,7 @@ export function Experience() {
     >
       {adapt && <Pace key={gfx} top={rungs.length - 1} start={start} onRung={(r) => setAt({ gfx, rung: r })} />}
       <Suspense fallback={null}>
+        <Guide />
         <Pizzeria />
         <CameraRig />
         <Effects msaa={msaa} />

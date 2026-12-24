@@ -128,7 +128,7 @@ const productsDefault: Product[] = [
     proud:
       'Change the pace of work and the finish date moves at once: the same Rust code runs on the server and, as WebAssembly, in the browser.',
     highlights: [
-      'It checks the 3D model of a house against the Kyrgyz earthquake code, right in the browser, and names the clause. A first look, not a replacement for an engineer.',
+      'It checks the 3D model of a house against the Kyrgyz earthquake code and Eurocode 8, right in the browser, and marks where the two disagree. A first look, not a replacement for an engineer.',
     ],
     stack: ['Rust', 'WebAssembly', 'Postgres', 'React', 'TypeScript', 'Three.js'],
     toppings: ['Rust', 'WebAssembly', 'Postgres', 'Three.js'],
@@ -201,6 +201,7 @@ const productsDefault: Product[] = [
     proud:
       'Nothing is published before a human presses Approve. If something is off, one button sends the video back to the scissors.',
     highlights: [
+      'It checks its script against the article the topic came from: every claim gets an exact quote, or a mark that the source does not say so.',
       'The editing never leaves the laptop: Whisper, ffmpeg and a local model cut the pauses and the retakes, add subtitles and a cover, and make Shorts that follow the face.',
     ],
     stack: ['Node.js', 'ffmpeg', 'Whisper', 'Gemma', 'Ollama', 'YouTube API'],

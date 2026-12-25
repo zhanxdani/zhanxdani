@@ -1,6 +1,6 @@
 import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
-import { canRun3D, saving } from './lib/capability';
+import { canRun3D, draws3D, saving } from './lib/capability';
 import { usePark } from './experience/park';
 import { calm } from './lib/calm';
 import { begin, type DinerState } from './lib/wait';
@@ -31,7 +31,8 @@ export function Home() {
   const { pathname, search } = useLocation();
   const navigate = useNavigate();
   const [lost, setLost] = useState(false);
-  const able = useMemo(() => canRun3D(), []), can = able && !lost;
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  const able = useMemo(() => canRun3D() && (pathname !== '/3d' || draws3D()), []), can = able && !lost;
   const diner = can && pathname === '/3d';
 
   // each view is mounted from the first time it is wanted
@@ -54,6 +55,7 @@ export function Home() {
     let off = () => {};
     let dead = false;
     const go = () => {
+      if (!draws3D()) { setLost(true); return; }
       begin();
       loadDiner().then(async (m) => {
         await calm();

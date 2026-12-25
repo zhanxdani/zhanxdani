@@ -14,8 +14,13 @@ export const t = <T,>(en: T, ru: T): T => (lang === 'ru' ? ru : en);
 /** Letters out of every file a typeface has for this language, for `document.fonts.load`: a canvas does not ask for them by itself. */
 export const LETTERS = t('A', 'AЖ');
 
+/** A number the way English writes it, unless told otherwise. By hand, since the browser takes a moment to look up how, and the first page waits for it. */
+export const written = (n: number, thousands = ',', point = '.') => {
+  const [whole, part] = String(Math.round(n * 1000) / 1000).split('.');
+  return whole.replace(/\B(?=(\d{3})+$)/g, thousands) + (part ? point + part : '');
+};
 /** A number the way this language writes it: 1,470 or 1 470. */
-export const count = (n: number) => n.toLocaleString(t('en-US', 'ru-RU'));
+export const count = (n: number) => written(n, t(',', '\u00a0'), t('.', ','));
 
 /** The Russian for a number of things has three forms: 1 кусок, 2 куска, 5 кусков. */
 export const some = (n: number, one: string, few: string, many: string) => {

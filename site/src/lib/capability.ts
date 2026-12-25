@@ -7,15 +7,18 @@ export const saving = () => {
   return !!line?.saveData || /[23]g$/.test(line?.effectiveType ?? '');
 };
 
+/** Whether the browser draws in 3D at all. It has to start up the drawing for the answer, and draws nothing else meanwhile: not a question for before the table is there. */
+export function draws3D(): boolean {
+  try {
+    const c = document.createElement('canvas');
+    return !!(c.getContext('webgl2') || c.getContext('webgl'));
+  } catch { return false; }
+}
+
 /** True when the device can reasonably run the 3D scene; otherwise the visitor gets the table alone. */
 export function canRun3D(): boolean {
   if (typeof window === 'undefined') return false;
   if (new URLSearchParams(window.location.search).has('force3d')) return true;
-  try {
-    const c = document.createElement('canvas');
-    const gl = c.getContext('webgl2') || c.getContext('webgl');
-    if (!gl) return false;
-  } catch { return false; }
   const nav = navigator as Navigator & { deviceMemory?: number };
   if ((nav.hardwareConcurrency ?? 4) <= 2) return false;
   if ((nav.deviceMemory ?? 4) <= 2) return false;

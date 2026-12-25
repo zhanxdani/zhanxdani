@@ -10,7 +10,7 @@
  * here changes it there too, and `npm run ru` says what has been forgotten.
  */
 import { inRussian, pick } from './content-overrides';
-import { count, t } from './lang';
+import { count, t, written } from './lang';
 
 /** False for an empty field and for a placeholder somebody still has to fill in: a visitor sees neither. */
 export const real = (v?: string): v is string => !!v?.trim() && !v.includes('TODO');
@@ -295,7 +295,7 @@ const statsRaw = pick('stats', [
 /** Every stat has an id: lists are keyed by it. */
 export const stats = statsRaw.map((s, i) => ({ ...s, id: s.id || `stat-${i + 1}` }));
 /** The same number wherever a text repeats it, so that no copy goes stale. The texts are English at this point, and so is the number. */
-const said = (id: string, fallback: string) => { const s = stats.find((v) => v.id === id); return s ? `${s.value.toLocaleString('en-US')}${s.suffix}` : fallback; };
+const said = (id: string, fallback: string) => { const s = stats.find((v) => v.id === id); return s ? `${written(s.value)}${s.suffix}` : fallback; };
 const TESTS = said('tests', 'Hundreds of'), BY_AI = said('ai', 'most');
 
 export const stack = pick('stack', {

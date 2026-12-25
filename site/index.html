@@ -40,16 +40,22 @@
         }
       }
     </script>
-    <link rel="preload" href="/fonts/VT323.woff2" as="font" type="font/woff2" crossorigin />
+    <!-- the letters of every page. The low ones make room for the scripts: without a script there is nothing to write -->
     <link rel="preload" href="/fonts/Righteous.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/IBMPlexMono.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low" />
+    <link rel="preload" href="/fonts/IBMPlexMono-SemiBold.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low" />
     <script>
       (function () {
         function soon(as, type, href) {
           var l = document.createElement('link');
-          l.rel = 'preload'; l.as = as; l.type = type; l.href = href;
-          if (as === 'font') l.crossOrigin = '';
+          l.rel = type ? 'preload' : 'modulepreload'; l.as = as; l.type = type; l.href = href;
+          if (as === 'font') { l.crossOrigin = ''; l.fetchPriority = 'low'; }
           document.head.appendChild(l);
         }
+        function letters(name) { soon('font', 'font/woff2', '/fonts/' + name + '.woff2'); }
+
+        // what the operator console has published: src/content-overrides.ts waits for it before anything can be drawn
+        if (window.fetch) (window.published = fetch('/content.json', { cache: 'no-cache' })).catch(function () { /* the defaults stand */ });
 
         // The language of this visit, before anything is drawn; src/lang.ts reads it from here. It is what the address asks
         // for, else what was chosen here before, else the first of the browser's languages that the site speaks. Whoever
@@ -65,15 +71,17 @@
         if (lang === 'ru') {
           var title = document.querySelector('title[data-ru]');
           if (title) document.title = title.getAttribute('data-ru');
-          soon('font', 'font/woff2', '/fonts/terminal-cyrillic.woff2');
-          soon('font', 'font/woff2', '/fonts/deco-cyrillic.woff2');
+          letters('deco-cyrillic');
+          soon('script', '', '/src/content.ru.ts'); // the build puts the name of its own file here
         }
 
-        // the loader's pictures are only for a visit that opens straight into the diner: anywhere
+        // the loader's letters and pictures are only for a visit that opens straight into the diner: anywhere
         // else they would take bandwidth from the table
         if (/^\/3d\b/.test(location.pathname) || /[?&](force3d|hq|proto|gfx|time)\b/.test(location.search)) {
+          letters('VT323');
+          if (lang === 'ru') letters('terminal-cyrillic');
           ['breaker-panel', 'breaker-handle', innerWidth < innerHeight ? 'hero-portrait' : 'hero'].forEach(function (name) { soon('image', 'image/webp', '/art/' + name + '.webp'); });
-        }
+        } else if (!/^\/cv\b/.test(location.pathname)) letters(lang === 'ru' ? 'hand-cyrillic' : 'Kalam');
       })();
     </script>
     <script>

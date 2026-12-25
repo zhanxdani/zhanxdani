@@ -71,13 +71,11 @@ export async function loadOverrides() {
   // without its dictionary the page still comes, with the content in English
   const ru = lang === 'ru' ? import('./content.ru').then((m) => m.RU, (): Words => ({})) : null;
   try {
-    const ctl = new AbortController();
-    const timer = window.setTimeout(() => ctl.abort(), 2500);
-    const r = await fetch('/content.json', { cache: 'no-cache', signal: ctl.signal });
-    window.clearTimeout(timer);
+    // index.html has asked for it already, so that it comes along with the scripts
+    const asked = (window as { published?: Promise<Response> }).published ?? fetch('/content.json', { cache: 'no-cache' });
     // hosts that rewrite every path to index.html answer 200 with HTML: parse() turns that into null
-    if (r.ok) live = parse(await r.text());
-  } catch { /* offline, blocked or slow: the defaults stand */ }
+    live = await Promise.race([asked.then(async (r) => (r.ok ? parse(await r.text()) : null)), new Promise<null>((none) => window.setTimeout(none, 2500, null))]);
+  } catch { /* offline or blocked: the defaults stand */ }
   liveRev = live?.rev ?? 0;
   let draft = readDraft();
   // a draft that was published is only needed until the hosting has caught up with it

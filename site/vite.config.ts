@@ -35,6 +35,31 @@ function noCircles(): Plugin {
   };
 }
 
+/**
+ * Names in the page what every visit needs before anything can be drawn, so that it comes along with the first script.
+ * The app is imported only once the published content is known, and a browser would hear of its files no sooner than that.
+ */
+function allAtOnce(): Plugin {
+  return {
+    name: 'all-at-once',
+    transformIndexHtml: {
+      order: 'post',
+      handler(html, { bundle }) {
+        if (!bundle) return;
+        const parts = Object.values(bundle).filter((f) => f.type === 'chunk'), withFile = (file: string) => parts.find((p) => p.moduleIds.some((id) => id.endsWith(file)));
+        const app = withFile('/src/App.tsx'), russian = withFile('/src/content.ru.ts');
+        if (!app || !russian || !html.includes("'/src/content.ru.ts'")) throw new Error('all-at-once: there is no part with the app or with its Russian texts, or index.html does not ask for them');
+        const files = [app.fileName, ...app.imports].filter((name) => !html.includes(`/${name}"`));
+        const ask = (name: string, attrs: Record<string, string>) => ({ tag: 'link', attrs: { ...attrs, crossorigin: true, href: `/${name}` }, injectTo: 'head' as const });
+        return {
+          html: html.replace("'/src/content.ru.ts'", `'/${russian.fileName}'`),
+          tags: [...files.map((name) => ask(name, { rel: 'modulepreload' })), ...[...app.viteMetadata!.importedCss].map((name) => ask(name, { rel: 'preload', as: 'style' }))],
+        };
+      },
+    },
+  };
+}
+
 /** The page once more with its Russian texts in place, for /ru: whatever makes a preview of a link reads the page as it was sent. */
 function russianDoor(): Plugin {
   return {
@@ -56,7 +81,7 @@ function russianDoor(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), noCircles(), russianDoor()],
+  plugins: [react(), noCircles(), allAtOnce(), russianDoor()],
   define: { __CONTENT_BRANCH__: JSON.stringify(contentBranch()) },
   build: {
     target: 'es2020',

@@ -500,8 +500,16 @@ without a word of why; `noCircles()` in the same file stops the build if it happ
 no chunks: try such changes on `npm run build`.) What only the building needs, three's file
 loaders, stays out of the shared chunk. The page fonts are WOFF2
 (VT323 went from 147 KB to 31 KB); the TTF files stay beside them for browsers without WOFF2 and for the
-model scripts, which read only those. `index.html` preloads the loader's backdrop only for a visit that opens
-straight into the diner. On Lighthouse's slow-4G profile (1.6 Mbit/s, 150 ms round trip, phone
+model scripts, which read only those. `index.html` preloads the loader's letters and backdrop only for a visit that opens
+straight into the diner.
+
+What every visit needs before anything can be drawn is named in the page itself, so that it all comes in one go: the published
+content, the typefaces, the app with its styles and, for a visit in Russian, the Russian texts (`allAtOnce()` in `vite.config.ts`
+puts in the names that change with every build). Otherwise each of these files tells of the next one, and the visitor waits
+for four trips to the server in a row. Whether the browser draws in 3D at all is asked only when the table is there (`draws3D()`), for
+nothing else is drawn until that is answered.
+
+On Lighthouse's slow-4G profile (1.6 Mbit/s, 150 ms round trip, phone
 viewport, cold cache) the table went from 5.5 s and 894 KB to 2.0 s and 169 KB, and the diner
 behind it became ready at 12.4 s instead of 13.8 s.
 

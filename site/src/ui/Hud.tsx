@@ -32,16 +32,16 @@ const HINTS = TOUCH
   ? {
       play: t('Take the pizza from the diner to the beam before it gets cold.', 'Отнесите пиццу из пиццерии к лучу, пока не остыла.'),
       drive: t('The stick steers, and the round button is the horn.', 'Стик рулит, круглая кнопка гудит.'),
-      seat: t('Drag to look around, and press anything with a dot.', 'Осматривайтесь пальцем и нажимайте на всё, что с точкой.'),
-      walk: t('The stick walks, and dragging looks around.', 'Стиком ходят, пальцем осматриваются.'),
-      free: t('Drag to look around, or press the signpost.', 'Осмотритесь пальцем или нажмите на указатель.'),
+      seat: t('Drag to look around, and press anything with a dot.', 'Ведите пальцем, чтобы осмотреться, и нажимайте на всё, что с точкой.'),
+      walk: t('The stick walks, and dragging looks around.', 'Ходите стиком, ведите пальцем, чтобы осмотреться.'),
+      free: t('Drag to look around, or press the signpost.', 'Проведите пальцем, чтобы осмотреться, или нажмите на указатель.'),
     }
   : {
-      play: t('Take the pizza from the diner to the beam. Shift runs, Space hops over tumbleweeds, Esc quits.', 'Отнесите пиццу из пиццерии к лучу. Shift: бег, пробел: прыжок через перекати-поле, Esc: закончить.'),
-      drive: t('W and S are gas and brake, A and D steer, Space is the handbrake, H the horn. F gets you out.', 'W и S: газ и тормоз, A и D: руль, пробел: ручник, H: гудок, F: выйти.'),
-      seat: t('Drag to look around, or use the arrows. Press anything with a dot. Esc goes back.', 'Осматривайтесь мышью или стрелками, нажимайте на всё, что с точкой. Esc: назад.'),
-      walk: t('Walk with WASD or the arrows, drag to look. Shift runs, Space hops, E opens, F drives the car, Esc stops.', 'Ходьба: WASD или стрелки, взгляд: мышь. Shift: бег, пробел: прыжок, E: открыть, F: за руль, Esc: хватит.'),
-      free: t('Drag to look around, or press the signpost. G walks around, and scrolling on takes the tour.', 'Осмотритесь мышью или нажмите на указатель. G: прогулка, прокрутка дальше: экскурсия.'),
+      play: t('Take the pizza from the diner to the beam. Shift runs, Space hops over tumbleweeds, Esc quits.', 'Отнесите пиццу из пиццерии к лучу. Shift — бег, пробел — прыжок через перекати-поле, Esc — закончить.'),
+      drive: t('W and S are gas and brake, A and D steer, Space is the handbrake, H the horn. F gets you out.', 'W и S — газ и тормоз, A и D — руль, пробел — ручник, H — гудок, F — выйти.'),
+      seat: t('Drag to look around, or use the arrows. Press anything with a dot. Esc goes back.', 'Осматривайтесь мышью или стрелками, нажимайте на всё, что с точкой. Esc — назад.'),
+      walk: t('Walk with WASD or the arrows, drag to look. Shift runs, Space hops, E opens, F drives the car, Esc stops.', 'WASD или стрелки — ходьба, мышь — обзор, Shift — бег, пробел — прыжок, E — открыть, F — за руль, Esc — закончить.'),
+      free: t('Drag to look around, or press the signpost. G walks around, and scrolling on takes the tour.', 'Осмотритесь мышью или нажмите на указатель. G — прогулка, прокрутка дальше — экскурсия.'),
     };
 
 /** A button that was pressed with the mouse would keep the focus, and with it the next Enter, which is meant for the place one has walked up to. */
@@ -101,7 +101,8 @@ export function Hud() {
       <div className="ways">
         <a className="skip" href="/cv">{t('Plain CV', 'Обычное резюме')}</a>
         <a className="skip quick" href="/table">{t('Quick view', 'Быстрый просмотр')}</a>
-        {!phone && <LangSwitch />}
+        {/* the page is opened anew for it: not in the middle of a shift, a panel open or none */}
+        {!phone && game !== 'playing' && <LangSwitch />}
       </div>
       {/* early in the page, so every panel that opens lies over it */}
       <ProtoSwitch />
@@ -124,7 +125,7 @@ export function Hud() {
         </div>
       )}
       <div className="foot">
-        {!phone && !tour && <p className="hint">{HINTS[playing ? 'play' : driving ? 'drive' : seat ? 'seat' : walk ? 'walk' : 'free']}</p>}
+        {!phone && !tour && <p className="hint">{HINTS[playing ? 'play' : driving ? 'drive' : seat ? 'seat' : walk ? 'walk' : 'free'].replace(/ (?=—)/g, '\u00a0')}</p>}
         {places && (
           <nav className="nav" aria-label={t('Zones', 'Зоны')}>
             {zones.map((z) => (
@@ -138,7 +139,7 @@ export function Hud() {
         <ZoneSheet />
         {!phone && scene && (
           <div className="corner">
-            {seat && <button className="pill" onClick={stepBack}><Icon name="back" />{focus ? t('Lean back', 'Откинуться') : PLACES[zone!]!.leave}</button>}
+            {seat && <button className="pill" onClick={stepBack}><Icon name="back" />{focus ? t('Lean back', 'Отодвинуться') : PLACES[zone!]!.leave}</button>}
             <div className="plate">
               {!zone && !quiet && game === 'idle' && <div className="doings"><Doings /></div>}
               <div className="plate-line">

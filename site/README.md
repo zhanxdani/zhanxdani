@@ -504,9 +504,9 @@ model scripts, which read only those. `index.html` preloads the loader's letters
 straight into the diner.
 
 What every visit needs before anything can be drawn is named in the page itself, so that it all comes in one go: the published
-content, the typefaces, the app with its styles and, for a visit in Russian, the Russian texts (`allAtOnce()` in `vite.config.ts`
+content, the app with its styles and, for a visit in Russian, the Russian texts (`allAtOnce()` in `vite.config.ts`
 puts in the names that change with every build). Otherwise each of these files tells of the next one, and the visitor waits
-for four trips to the server in a row. Whether the browser draws in 3D at all is asked only when the table is there (`draws3D()`), for
+for four trips to the server in a row. The typefaces follow while the page is being put together (`main.tsx`). Whether the browser draws in 3D at all is asked only when the table is there (`draws3D()`), for
 nothing else is drawn until that is answered.
 
 On Lighthouse's slow-4G profile (1.6 Mbit/s, 150 ms round trip, phone

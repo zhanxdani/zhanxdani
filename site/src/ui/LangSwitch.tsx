@@ -21,7 +21,7 @@ export function LangSwitch({ className = '' }: { className?: string }) {
   return (
     <button
       type="button" className={`lang-switch ${to} ${className}`} onClick={flip}
-      title={t('По-русски', 'In English')} aria-label={t('По-русски (switch to Russian)', 'In English (переключить на английский)')}
+      title={t('По-русски', 'In English')} aria-label={t('EN RU: по-русски (switch to Russian)', 'EN RU: in English (переключить на английский)')}
     >
       <span>EN</span><i aria-hidden><b /></i><span>RU</span>
     </button>

@@ -20,7 +20,7 @@
     <meta property="og:image" content="https://zhanxdani.vercel.app/og.jpg?v=4" data-ru="https://zhanxdani.vercel.app/og-ru.jpg?v=1" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="A paper card that says Zhantai Dan, Full-stack / AI Product Engineer, in front of Zhantonio's Pizza, an atomic-age diner in the desert at dusk with its neon sign lit" data-ru="Бумажная карточка с именем Zhantai Dan перед пиццерией Zhantonio's Pizza: закусочная атомного века в пустыне, сумерки, горит неоновая вывеска" />
+    <meta property="og:image:alt" content="A paper card that says Zhantai Dan, Full-stack / AI Product Engineer, in front of Zhantonio's Pizza, an atomic-age diner in the desert at dusk with its neon sign lit" data-ru="Бумажная карточка с надписью «Zhantai Dan, fullstack-разработчик ИИ-продуктов» перед пиццерией Zhantonio's Pizza: закусочная атомного века в пустыне, сумерки, горит неоновая вывеска" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://zhanxdani.vercel.app/og.jpg?v=4" data-ru="https://zhanxdani.vercel.app/og-ru.jpg?v=1" />
     <!-- whom the page is about, for search engines: the same as src/content.ts says -->
@@ -40,19 +40,15 @@
         }
       }
     </script>
-    <!-- the letters of every page. The low ones make room for the scripts: without a script there is nothing to write -->
+    <!-- the big letters of every page; main.tsx sees to the others -->
     <link rel="preload" href="/fonts/Righteous.woff2" as="font" type="font/woff2" crossorigin />
-    <link rel="preload" href="/fonts/IBMPlexMono.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low" />
-    <link rel="preload" href="/fonts/IBMPlexMono-SemiBold.woff2" as="font" type="font/woff2" crossorigin fetchpriority="low" />
     <script>
       (function () {
         function soon(as, type, href) {
           var l = document.createElement('link');
           l.rel = type ? 'preload' : 'modulepreload'; l.as = as; l.type = type; l.href = href;
-          if (as === 'font') { l.crossOrigin = ''; l.fetchPriority = 'low'; }
           document.head.appendChild(l);
         }
-        function letters(name) { soon('font', 'font/woff2', '/fonts/' + name + '.woff2'); }
 
         // what the operator console has published: src/content-overrides.ts waits for it before anything can be drawn
         if (window.fetch) (window.published = fetch('/content.json', { cache: 'no-cache' })).catch(function () { /* the defaults stand */ });
@@ -71,17 +67,14 @@
         if (lang === 'ru') {
           var title = document.querySelector('title[data-ru]');
           if (title) document.title = title.getAttribute('data-ru');
-          letters('deco-cyrillic');
           soon('script', '', '/src/content.ru.ts'); // the build puts the name of its own file here
         }
 
-        // the loader's letters and pictures are only for a visit that opens straight into the diner: anywhere
+        // the loader's pictures are only for a visit that opens straight into the diner: anywhere
         // else they would take bandwidth from the table
         if (/^\/3d\b/.test(location.pathname) || /[?&](force3d|hq|proto|gfx|time)\b/.test(location.search)) {
-          letters('VT323');
-          if (lang === 'ru') letters('terminal-cyrillic');
           ['breaker-panel', 'breaker-handle', innerWidth < innerHeight ? 'hero-portrait' : 'hero'].forEach(function (name) { soon('image', 'image/webp', '/art/' + name + '.webp'); });
-        } else if (!/^\/cv\b/.test(location.pathname)) letters(lang === 'ru' ? 'hand-cyrillic' : 'Kalam');
+        }
       })();
     </script>
     <script>

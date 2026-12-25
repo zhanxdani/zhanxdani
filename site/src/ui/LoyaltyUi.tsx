@@ -21,7 +21,7 @@ function Coupon() {
       <b>{t('One free conversation', 'Один бесплатный разговор')}</b>
       <p>{t(`Good for one talk with ${person.name} about your product, your team, or your pizza order.`, `Даёт право на один разговор с ${person.name} о вашем продукте, вашей команде или вашей пицце.`)}</p>
       <div className="coupon-links">
-        {real(person.email) && <a className="btn-go" href={`mailto:${person.email}?subject=${encodeURIComponent(t('Redeeming my loyalty coupon', 'Купон с карты гостя'))}`}>{t('Redeem by email', 'Получить по почте')}</a>}
+        {real(person.email) && <a className="btn-go" href={`mailto:${person.email}?subject=${encodeURIComponent(t('Redeeming my loyalty coupon', 'Купон с карты гостя'))}`}>{t('Redeem by email', 'Предъявить по почте')}</a>}
         {real(person.links.linkedin) && <a href={person.links.linkedin} target="_blank" rel="noreferrer">LinkedIn</a>}
         <a href={person.links.github} target="_blank" rel="noreferrer">GitHub</a>
         <a href={person.links.cvPdf} download={cvFile}>{t('CV (PDF)', 'Резюме (PDF)')}</a>
@@ -95,7 +95,7 @@ export function LoyaltyUi() {
         </ul>
         {goldEarned(stamps)
           ? <label className="loyalty-gold"><input type="checkbox" checked={gold} onChange={(e) => setGold(e.target.checked)} /> {t('Regular’s gold paint on the car', 'Золотая краска на машине, как у завсегдатая')}</label>
-          : <p className="loyalty-gold">{t(`Find ${SECRETS_FOR_GOLD} of them and the car gets a new coat of paint.`, `Найдите из них ${SECRETS_FOR_GOLD}, и машину перекрасят.`)}</p>}
+          : <p className="loyalty-gold">{t(`Find ${SECRETS_FOR_GOLD} of them and the car gets a new coat of paint.`, `Найдите ${SECRETS_FOR_GOLD} из них, и машину перекрасят.`)}</p>}
       </Dialog>
     </div>
   );

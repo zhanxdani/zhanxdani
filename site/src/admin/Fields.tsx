@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { blank, conform, needsRussian } from '../content-overrides';
+import { blank, conform } from '../content-overrides';
 import { numbers } from '../lib/numbers';
 import { FIELDS, IMAGES, LONG, SAME } from './labels';
 import { texts } from './russian';
@@ -17,6 +17,8 @@ export type Desk = {
     fallback: (en: string) => string;
     /** The Russian the text had before its English was changed here. */
     before: (en: string) => string;
+    /** Whether a visitor would read this text in English though it should be Russian, and how many of those there are. */
+    lacks: (en: string) => boolean;
     lacking: (content: unknown) => number;
     onChange: (en: string, ru: string) => void;
   };
@@ -65,7 +67,7 @@ function NumberList({ value, onChange }: { value: number[]; onChange: (v: number
 
 /** One text in Russian, below the English it stands for. */
 function Phrase({ en, long, russian }: { en: string; long: boolean; russian: NonNullable<Desk['russian']> }) {
-  const ru = russian.typed(en), fallback = russian.fallback(en), lacks = !ru && !fallback && needsRussian(en), before = lacks ? russian.before(en) : '';
+  const ru = russian.typed(en), fallback = russian.fallback(en), lacks = russian.lacks(en), before = lacks ? russian.before(en) : '';
   const box = {
     value: ru, lang: 'ru', 'aria-label': `По-русски: ${en}`, placeholder: fallback || (lacks ? 'Перевода нет: посетитель увидит английский текст' : en),
     onChange: (e: { target: { value: string } }) => russian.onChange(en, e.target.value),

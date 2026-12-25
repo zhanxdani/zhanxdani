@@ -1,5 +1,6 @@
 import { useStore } from './state/store';
 import { setMuted, startAudio } from './audio/sound';
+import './state/resume';
 
 export { default } from './Pizzeria3D';
 

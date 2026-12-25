@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { about, figure, person, products, real, stats } from '../content';
 import { useStore, type Fact, type Game } from '../state/store';
-import { t } from '../lang';
+import { t, within } from '../lang';
 import { play } from '../audio/sound';
 import { BUTTES, SPEED, indoors, resolve, walker } from '../scene/walk/walk';
 import { leaveCar } from '../scene/drive/drive';
@@ -65,7 +65,7 @@ export const FACTS: Fact[] = [
   ...stats.map((s) => ({ id: `stat-${s.id}`, title: figure(s.value, s.suffix), text: s.label })),
   ...about.stories.map((s, i) => ({ id: `story-${i}`, title: s.title, text: s.text })),
   { id: 'pitch', title: person.title, text: person.pitch },
-  { id: 'path', title: t('The road here', 'Дорога сюда'), text: person.path.join(t(', then ', ', потом ')) },
+  { id: 'path', title: t('The road here', 'Дорога сюда'), text: person.path.map((p, i) => (i ? within(p) : p)).join(t(', then ', ', потом ')) },
   ...products.filter((p) => !p.secret).map((p) => ({ id: `product-${p.id}`, title: p.name, text: p.blurb })),
 ].filter((f) => real(f.title) && real(f.text));
 
@@ -240,7 +240,7 @@ export function tick(dt: number) {
       w.cool = 1.6;
       walker.stun = 0.8;
       if (run.carrying) run.heat = Math.max(0, run.heat - o.hot * 0.25);
-      flash(run.carrying ? t('Tumbleweed!  pizza cooling', 'Перекати-поле!  пицца остывает') : t('Tumbleweed!', 'Перекати-поле!'), 'bad');
+      flash(run.carrying ? t('Tumbleweed! Pizza cooling', 'Перекати-поле! Пицца остывает') : t('Tumbleweed!', 'Перекати-поле!'), 'bad');
     }
   }
 }

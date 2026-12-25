@@ -26,6 +26,9 @@ let overrides: Record<string, unknown> = {};
 let source: Source = 'built-in';
 /** The Russian of this visit; empty when it is in English. */
 let words = new Map<string, string>();
+let own: Words = {};
+/** The Russian that the console has added, whatever the language of this visit. A draft from before there was any has nothing to say about it. */
+export const ownWords = () => own;
 /** The revision of `/content.json` as served with this build. */
 let liveRev = 0;
 
@@ -41,7 +44,7 @@ function parse(text: string): Bundle | null {
   try {
     const j: unknown = JSON.parse(text);
     if (!isObject(j) || !isObject(j.data)) return null;
-    return { rev: typeof j.rev === 'number' ? j.rev : 0, published: j.published === true, data: j.data, ru: onlyWords(j.ru) };
+    return { rev: typeof j.rev === 'number' ? j.rev : 0, published: j.published === true, data: j.data, ru: isObject(j.ru) ? onlyWords(j.ru) : undefined };
   } catch {
     return null;
   }
@@ -87,7 +90,8 @@ export async function loadOverrides() {
     overrides = live.data;
     source = 'published';
   }
-  if (ru) words = new Map(Object.entries({ ...await ru, ...(draft ?? live)?.ru }));
+  own = draft?.ru ?? live?.ru ?? {};
+  if (ru) words = new Map(Object.entries({ ...await ru, ...own }));
 }
 
 /** A text with a `#` where its first number stands, and that number as Russian writes it. */
@@ -102,8 +106,11 @@ export function russianFor(text: string, from: { get(en: string): string | undef
   return bare ? from.get(bare[0])?.replace('#', bare[1]) : whole || undefined;
 }
 
-/** Names stay as they are in every language, so Russian is missed only where a text reads like a phrase: several words, one of them in small letters. */
-export const needsRussian = (text: string) => /\s/.test(text) && /(^|\s)[a-z]{2,}/.test(text);
+/** Names stay as they are in every language, so Russian is missed only where a text reads like a phrase, several words with one of them in small letters, or starts with a month. */
+export const needsRussian = (text: string) => /\s/.test(text) && /(^|\s)[a-z]{2,}|^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]*\.? \d/.test(text);
+
+/** Fields that are the same in every language. */
+export const SAME = new Set(['id', 'status', 'at', 'timeZone', 'email', 'url', 'art', 'pizza', 'shot', 'shotPhone']);
 
 /**
  * The last step of `content.ts`: puts the Russian, on a visit in Russian, in the place of every text that has one. The
@@ -114,7 +121,9 @@ export function inRussian<T extends object>(content: T): T {
   const before = JSON.parse(JSON.stringify(content)) as T;
   const go = (v: Record<string, unknown>) => {
     for (const [k, x] of Object.entries(v)) {
-      if (typeof x === 'string') v[k] = russianFor(x) ?? x;
+      if (SAME.has(k)) continue;
+      // (no line starts with a dash)
+      if (typeof x === 'string') v[k] = (russianFor(x) ?? x).replace(/ (?=[—–] )/g, '\u00a0');
       else if (x && typeof x === 'object') go(x as Record<string, unknown>);
     }
   };

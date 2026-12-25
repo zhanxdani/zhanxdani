@@ -51,7 +51,7 @@ export function PhoneBar() {
   return (
     <div className="pb">
       {shown && <div className="pb-veil" onClick={() => setOpen(false)} />}
-      {seat && zone && <button className="pb-stop" onClick={stepBack}><Icon name="back" />{focus ? t('Lean back', 'Откинуться') : PLACES[zone]!.leave}</button>}
+      {seat && zone && <button className="pb-stop" onClick={stepBack}><Icon name="back" />{focus ? t('Lean back', 'Отодвинуться') : PLACES[zone]!.leave}</button>}
       {free && (walk
         ? <button className="pb-stop" onClick={() => set({ walk: false })}><Icon name="close" />{t('Stop walking', 'Хватит гулять')}</button>
         : (

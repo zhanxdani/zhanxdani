@@ -125,7 +125,7 @@ function take(i: number, ray?: THREE.Ray) {
 
 function classified() {
   play('switch', 0.7);
-  useStore.getState().toast$(t('Classified. Taste every pizza on the menu, and it opens.', 'Секретно. Попробуйте все пиццы из меню, и она откроется.'), 3600);
+  useStore.getState().toast$(t('Classified. Taste every pizza on the menu, and it opens.', 'Секретно. Попробуйте все пиццы из меню, и эта откроется.'), 3600);
 }
 
 const PROUD = t('what I am proud of', 'чем горжусь');
@@ -260,7 +260,7 @@ const things: (Thing | false)[] = [
     id: 'cartons', label: t('To go', 'С собой'), boxes: [[[CARTONS, 1.135, 3.4], [0.46, 0.24, 0.46]]], dot: [CARTONS, 1.26, 3.44],
     stand: [X + END - 0.2, 1.62, 4.5],
     close: { at: [CARTONS, 1.13, 3.42], wide: 0.62, high: 0.4, from: [-0.3, 0.6, 1] },
-    note: () => ({ title: t('To go', 'С собой'), text: t('My CV, packed for the road.', 'Моё резюме, упаковано в дорогу.'), link: { label: t('Download the PDF', 'Скачать PDF'), url: person.links.cvPdf, file: cvFile } }),
+    note: () => ({ title: t('To go', 'С собой'), text: t('My CV, packed for the road.', 'Моё резюме, упакованное в дорогу.'), link: { label: t('Download the PDF', 'Скачать PDF'), url: person.links.cvPdf, file: cvFile } }),
   },
   {
     id: 'hologram', label: t('Pizza made of light', 'Пицца из света'), boxes: [[[CARTONS, 1.7, 3.4], [0.62, 0.56, 0.4]]], dot: [CARTONS, 1.72, 3.44],

@@ -1,4 +1,5 @@
 import { MAX_PRODUCTS } from '../content';
+import { SAME as ALIKE } from '../content-overrides';
 
 /** Russian captions for the operator console. Anything not listed is shown under its own key. */
 export const SECTIONS: Record<string, string> = {
@@ -6,9 +7,9 @@ export const SECTIONS: Record<string, string> = {
   products: 'Проекты (меню пицц)',
   stats: 'Цифры',
   stack: 'Стек',
-  fuelRods: 'Reactor Oven: стержни',
-  aiWorkflow: 'AI Chef',
-  dataScience: 'Data Lab',
+  fuelRods: 'Печь-реактор: стержни',
+  aiWorkflow: 'ИИ-повар',
+  dataScience: 'Лаборатория данных',
   about: 'О себе',
   experience: 'Опыт',
   education: 'Образование',
@@ -42,17 +43,17 @@ export const LONG = new Set(['blurb', 'proud', 'text', 'pitch', 'intro', 'artAlt
 /** Fields that hold a picture. */
 export const IMAGES: Record<string, [number, number]> = { art: [1024, 768], pizza: [512, 512], shot: [1520, 784], shotPhone: [460, 920] };
 
-/** Fields that are the same in every language. */
-export const SAME = new Set(['id', 'status', 'at', 'timeZone', 'email', 'links', 'url', ...Object.keys(IMAGES)]);
+/** Fields that are the same in every language. (One of the links is not: the résumé to download is another file. The site sees to that.) */
+export const SAME = new Set([...ALIKE, 'links']);
 
 /** A line of guidance under a section's title. */
 export const HINTS: Record<string, string> = {
-  person: 'Имя, контакты и ссылки: их показывают Delivery, About и страница /cv.',
+  person: 'Имя, контакты и ссылки: их показывают «Доставка», «Обо мне» и страница /cv.',
   products: `Каждый проект: пицца под колпаком в киоске и карточка в меню. В киоске помещается до ${MAX_PRODUCTS}. На странице /cv первый проект показан крупно, остальные списком.`,
-  stats: 'Крупные цифры: AI Chef, стол и страница /cv.',
+  stats: 'Крупные цифры: ИИ-повар, стол и страница /cv.',
   fuelRods: 'Стержни в печи: от 1 до 12, по одному на технологию.',
   aiWorkflow: 'Шаги процесса и реплики робота-повара.',
-  dataScience: 'Терминал Data Lab: проекты, инструменты, крупные цифры и числа, которые рисует самописец.',
+  dataScience: 'Терминал лаборатории: проекты, инструменты, крупные цифры и числа, которые рисует самописец.',
   tableText: 'Стол на главной странице. Экскурсия: остановки по порядку. «Куда»: placemat, tickets, notes, menu, check, receipt, datalab, napkin, viewer, ID проекта, boxes (все коробки) или box (первая). Незнакомое место пропускается.',
   tourText: 'Экскурсия на минуту: камера идёт за прокруткой. Факты на карточках берутся из других разделов, здесь только названия остановок на дороге, заголовки и ссылки.',
   sceneText: 'Надписи на вывеске, знаках и экранах. Вывеска: последнее слово идёт второй строкой крупно, остальное первой. В подписи дорожного знака перенос строки сохраняется.',

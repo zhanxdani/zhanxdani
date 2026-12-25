@@ -1,5 +1,5 @@
 import { zones } from '../content';
-import { t } from '../lang';
+import { t, within } from '../lang';
 import { useStore } from '../state/store';
 import type { Sign } from '../ui/Icon';
 
@@ -12,7 +12,7 @@ export type Stamp = { id: string; label: string; hint: string };
 export type Secret = Stamp & { sign: Sign };
 
 export const STAMPS: Stamp[] = [
-  ...zones.map((z) => ({ id: `zone-${z.id}`, label: z.label, hint: `${t(`Open ${z.label}`, `Откройте «${z.label}»`)}: ${z.hint.replace(/^[A-ZА-Я](?=[a-zа-я ])/, (c) => c.toLowerCase())}` })),
+  ...zones.map((z) => ({ id: `zone-${z.id}`, label: z.label, hint: `${t(`Open ${z.label}`, `Откройте раздел «${z.label}»`)}: ${within(z.hint)}` })),
   { id: 'walk', label: t('Leg stretcher', 'Размять ноги'), hint: t('Walk around the lot', 'Пройдитесь по площадке') },
   { id: 'drive', label: t('Sunday driver', 'Воскресный водитель'), hint: t('Take the car for a spin', 'Прокатитесь на машине') },
   { id: 'deliver', label: t('First delivery', 'Первая доставка'), hint: t('Deliver a pizza', 'Доставьте пиццу') },

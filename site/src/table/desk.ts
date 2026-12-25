@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { products } from '../content';
+import { found } from '../lang';
 import type { View } from './useCanvas';
 
 /** What goes on on the table: shared by the sheets on it, the list beside them and the marks drawn over both. */
@@ -16,18 +17,9 @@ type Desk = {
 
 type Spot = { x: number; y: number };
 /** The table as somebody has left it, for the page that comes up in the other language to go on from there. */
-export type Left = { view: View; fitted: boolean; phone: boolean; picked: string | null; open: string[]; moved: [string, Spot][] };
-
-const KEPT = 'zp.table';
-export const leave = (as: Left) => sessionStorage.setItem(KEPT, JSON.stringify(as));
-/** How it was left, if it was: known once, and forgotten in the storage. */
-export const left: Left | null = (() => {
-  try {
-    const as = sessionStorage.getItem(KEPT);
-    sessionStorage.removeItem(KEPT);
-    return as && JSON.parse(as);
-  } catch { return null; }
-})();
+export type Left = { view: View; fitted: boolean; phone: boolean; picked: string | null; open: string[]; moved: [string, Spot][]; taken: [string, number[]][] };
+export const TABLE = 'zp.table';
+export const left = found<Left>(TABLE);
 
 /** The sheet an address names after its "#". */
 export const named = () => { try { return decodeURIComponent(location.hash.slice(1)); } catch { return ''; } };
@@ -42,6 +34,8 @@ export const useDesk = create<Desk>(() => ({
 
 /** Where a visitor has put a thing that was in the way. */
 export const moved = new Map<string, Spot>(left?.moved);
+/** The slices that are out of a box, the one that is being read last. */
+export const taken = new Map<string, number[]>(left?.taken);
 
 /** Somebody comes close to these boxes. */
 export const near = (...ids: string[]) => useDesk.setState((s) => { const more = ids.filter((id) => !s.near.includes(id)); return more.length ? { near: [...s.near, ...more] } : s; });

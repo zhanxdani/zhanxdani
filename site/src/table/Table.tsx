@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { person, products, tableText } from '../content';
 import type { DinerState } from '../lib/wait';
-import { keepers, t } from '../lang';
+import { keep, t } from '../lang';
 import { TOUCH } from '../lib/capability';
-import { leave, left, type Left, moved, named, near, openBox, shutBox, useDesk } from './desk';
+import { left, type Left, moved, named, near, openBox, shutBox, TABLE, taken, useDesk } from './desk';
 import { LangSwitch } from '../ui/LangSwitch';
 import { Layers } from './Layers';
 import { BOX, layOut, type Frame } from './layout';
@@ -153,9 +153,7 @@ export default function Table({ active = true, diner = 'none', onDiner }: Props)
   useLayoutEffect(() => { begin.current = start; });
   useLayoutEffect(() => { begin.current(before.current); before.current = null; }, [phone]);
   useEffect(() => {
-    const keep = () => { const { picked, open } = useDesk.getState(); leave({ view: view.current, fitted: fitted.current, phone, picked, open, moved: [...moved] }); };
-    keepers.add(keep);
-    return () => { keepers.delete(keep); };
+    keep(TABLE, (): Left => { const { picked, open } = useDesk.getState(); return { view: view.current, fitted: fitted.current, phone, picked, open, moved: [...moved], taken: [...taken] }; });
   }, [phone, view]);
   useEffect(() => {
     const size = () => { if (fitted.current) showAll({ instant: true }); }, hash = () => { if (named()) goTo(named()); };
@@ -207,8 +205,8 @@ export default function Table({ active = true, diner = 'none', onDiner }: Props)
   // back from the diner, the table lies as it was left
   useLayoutEffect(() => {
     if (!active) { setDiving(false); return; }
-    if (back.current) { jump(back.current); back.current = null; } else if (fitted.current) begin.current();
-  }, [active, jump]);
+    if (back.current) { jump(back.current); back.current = null; } else if (fitted.current) showAll({ instant: true });
+  }, [active, jump, showAll]);
 
   // says once that the 3D is there, and is gone again by itself
   const [note, setNote] = useState(false), [held, setHeld] = useState(false), was = useRef(diner);
@@ -316,7 +314,7 @@ export default function Table({ active = true, diner = 'none', onDiner }: Props)
           <div className="tb-toast" onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
             <i aria-hidden />
             <p><b>{tableText.ready}</b> <span>{tableText.readyText}</span></p>
-            <button type="button" className="tb-toast-go" onClick={enter}>{t('Step inside', 'Войти')}</button>
+            <button type="button" className="tb-toast-go" onClick={enter}>{t('Step inside', 'Зайти')}</button>
             <button type="button" className="tb-toast-shut" onClick={() => { setNote(false); setHeld(false); }} aria-label={t('Close', 'Закрыть')}>×</button>
           </div>
         )}
@@ -345,8 +343,8 @@ export default function Table({ active = true, diner = 'none', onDiner }: Props)
         {stop !== null
           ? t(`You are following ${person.nickname}. Move the table to stop.`, `Вы идёте за ${person.nickname}. Сдвиньте стол, чтобы остановиться.`)
           : TOUCH
-            ? t('Drag to move, pinch to zoom', 'Двигайте пальцем, масштаб двумя пальцами')
-            : t('Drag to move, scroll to pan, Ctrl or ⌘ and scroll to zoom', 'Двигайте мышью или колесом, масштаб: Ctrl или ⌘ и колесо')}
+            ? t('Drag to move, pinch to zoom', 'Двигайте одним пальцем, масштаб меняйте двумя')
+            : t('Drag to move, scroll to pan, Ctrl or ⌘ and scroll to zoom', 'Двигайте мышью или колесом, масштаб меняйте колесом с Ctrl или ⌘')}
       </p>
     </div>
   );

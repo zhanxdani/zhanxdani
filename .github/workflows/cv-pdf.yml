@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
   push:
     branches: [main]
-    paths: ["site/src/content*.ts", "site/public/content.json", "site/src/cv/**", "site/scripts/gen-cv-pdf.mjs", ".github/workflows/cv-pdf.yml"]
+    paths: ["site/src/content*.ts", "site/src/lang.ts", "site/public/content.json", "site/src/cv/**", "site/scripts/gen-cv-pdf.mjs", ".github/workflows/cv-pdf.yml"]
 
 permissions:
   contents: write

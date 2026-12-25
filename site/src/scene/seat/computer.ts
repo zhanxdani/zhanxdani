@@ -2,7 +2,7 @@ import * as THREE from 'three';
 import { create } from 'zustand';
 import { play } from '../../audio/sound';
 import { dataScience, person } from '../../content';
-import { LETTERS, t as tr } from '../../lang';
+import { LETTERS, count, t as tr } from '../../lang';
 import { P } from '../../lib/palette';
 import { useStore } from '../../state/store';
 import { makeCrtMaterial, textCanvas } from '../CrtMaterial';
@@ -37,24 +37,24 @@ export function say(page: Page): Line[] {
   if (page === 'home') return [
     { text: tr('Data Lab', 'Лаборатория данных'), kind: 'title' }, { text: intro, kind: 'dim' }, gap,
     ...projects.map((p, i) => ({ text: p.name, does: `open ${i + 1}` })),
-    { text: tr('Rain, event by event', 'Дождь, событие за событием'), does: 'rain' }, { text: WITH, does: 'tools' }, { text: tr('Operator console', 'Консоль оператора'), does: 'operator' },
+    { text: tr('Rain, event by event', 'Дождь за дождём'), does: 'rain' }, { text: WITH, does: 'tools' }, { text: tr('Operator console', 'Консоль оператора'), does: 'operator' },
   ];
   if (page === 'tools') return [{ text: WITH, kind: 'title' }, gap, ...tools.map((t) => ({ text: `- ${t}` })), gap, BACK];
-  if (page === 'rain') return [{ text: tr('Rain per event, millimetres', 'Дождь по событиям, миллиметры'), kind: 'title' }];
+  if (page === 'rain') return [{ text: tr('Rain per event, millimetres', 'Осадки за каждый дождь, мм'), kind: 'title' }];
   const p = projects[Number(page.slice(8)) - 1];
   return [{ text: p.name, kind: 'title' }, gap, { text: p.text }, gap, ...(p.tools.length ? [{ text: `${tr('Built with', 'Сделано на:')} ${p.tools.join(', ')}`, kind: 'dim' } as const, gap] : []), { text: tr('open the repository', 'открыть репозиторий'), does: 'visit' }, BACK];
 }
 /** The chart's reading for the bar that is chosen. */
 export const reading = (at: number) => (at < series.length
-  ? tr(`Event ${at + 1} of ${series.length}: ${series[at]} mm`, `Событие ${at + 1} из ${series.length}: ${series[at]} мм`)
-  : tr(`${series.length} events, the wettest ${most} mm`, `Событий: ${series.length}, самое дождливое: ${most} мм`));
+  ? tr(`Event ${at + 1} of ${series.length}: ${count(series[at])} mm`, `Дождь ${at + 1} из ${series.length}: ${count(series[at])} мм`)
+  : tr(`${series.length} events, the wettest ${count(most)} mm`, `Дождей: ${series.length}, самый обильный: ${count(most)} мм`));
 
 const go = (page: Page, at = 0) => useComputer.setState({ page, at, answer: '' });
 const open = (n: number) => { if (!projects[n - 1]) return tr(`There are ${projects.length} projects: open 1 shows the first.`, `Проектов: ${projects.length}. Команда «открыть 1» покажет первый.`); go(`project ${n}`); };
 
 /** What it understands. What a command returns is the answer. */
 const COMMANDS: Record<string, (rest: string) => string | void> = {
-  help: () => tr('ls, open 1, rain, tools, whoami, date, clear, operator, exit', 'домой, открыть 1, дождь, инструменты, кто, дата, консоль, выход'),
+  help: () => tr('ls, open 1, rain, tools, whoami, date, clear, operator, exit', 'домой, открыть 1, дождь, инструменты, кто, дата, очистить, консоль, выход'),
   ls: () => go('home'),
   open: (n) => open(Number(n) || 1),
   rain: () => go('rain', series.indexOf(most)),

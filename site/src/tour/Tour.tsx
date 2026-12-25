@@ -5,6 +5,7 @@ import { notOurs, usePark } from '../experience/park';
 import { pressed, t } from '../lang';
 import { pressing } from '../lib/typing';
 import { day } from '../scene/daylight';
+import { resumed } from '../state/resume';
 import { useStore } from '../state/store';
 import { Card } from './Cards';
 import { makeScroll, within, type Scroll } from './scroll';
@@ -20,8 +21,8 @@ const KEY = 'zp.tour';
 /** Nobody is asked twice. Where nothing can be kept, they are asked again on the next visit. */
 const asked = () => { try { return localStorage.getItem(KEY) !== null; } catch { return false; } };
 const remember = () => { try { localStorage.setItem(KEY, '1'); } catch { /* see above */ } };
-/** `?tour` sets off by itself, once. */
-let wanted = typeof window !== 'undefined' && new URLSearchParams(window.location.search).has('tour');
+/** `?tour` sets off by itself, once: not again when only the language has changed. */
+let wanted = !resumed && new URLSearchParams(window.location.search).has('tour');
 
 /** The one-minute tour as it lies over the picture; the camera's side of it is in tour.ts. Newcomers are invited to it. */
 export function Tour() {

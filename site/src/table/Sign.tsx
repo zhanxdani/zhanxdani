@@ -27,7 +27,7 @@ export function Sign({ state, onEnter }: { state: DinerState; onEnter: () => voi
         <span className="neon-pane" ref={pane}><span ref={lit}><Tube /></span></span>
       </span>
       <span className="tb-3d-words">
-        <b>{ready ? t('Step inside', 'Войти') : t('See it in 3D', 'Открыть в 3D')}</b>{' '}
+        <b>{ready ? t('Step inside', 'Зайти') : t('See it in 3D', 'Открыть в 3D')}</b>{' '}
         {state === 'loading' && <small><span>{t('warming up,', 'греется,')} </span>{now} %</small>}
         {ready && <small>{t('the diner is ready', 'пиццерия готова')}</small>}
       </span>

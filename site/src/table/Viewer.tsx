@@ -58,7 +58,7 @@ export function Viewer({ f, state, awake, title, onLook }: { f: Frame; state: Di
             ? t('It is fetched when you ask for it, to save your data.', 'Загрузится, когда вы попросите: бережём ваш трафик.')
             : <>{t('It is warming up:', 'Разогревается:')} <b>{now} %</b></>}
       </p>
-      <a className="viewer-go" href="/3d" onClick={enter}>{t('Step inside', 'Войти')}</a>
+      <a className="viewer-go" href="/3d" onClick={enter}>{t('Step inside', 'Зайти')}</a>
     </section>
   );
 }

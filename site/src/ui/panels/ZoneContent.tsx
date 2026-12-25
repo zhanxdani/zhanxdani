@@ -42,7 +42,7 @@ export function MenuContent() {
                   <button className="pcard" onClick={() => viewPizza(x.id)}>
                     <img src={x.art} alt="" width={1024} height={768} loading="lazy" decoding="async" />
                     <span className="pcard-cap"><span className="pcard-name">{x.name}</span><span className="pcard-kind">{x.kind}</span></span>
-                    {viewed.includes(x.id) && <span className="pcard-seen">{t('tasted', 'съедено')}</span>}
+                    {viewed.includes(x.id) && <span className="pcard-seen">{t('tasted', 'пробовали')}</span>}
                   </button>
                 )}
               </li>

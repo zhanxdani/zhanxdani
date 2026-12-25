@@ -94,7 +94,7 @@ const things: (Thing | false | undefined)[] = [
     close: { at: [3.52, 1.06, -0.68], wide: 0.6, high: 0.46, from: [-1, 0.12, 0] },
     note: () => {
       const f = figures[desk.figure % Math.max(1, figures.length)];
-      return { title: t('Oscilloscope', 'Осциллограф'), text: `${t('The trace is the rain itself, event after event.', 'Линия на экране и есть дождь, событие за событием.')}${f ? ` ${figure(f.value, f.suffix)} ${f.label}.` : ''}`, aside: figures.length > 1 ? t('Press it again for the next figure.', 'Нажмите ещё раз, покажу следующее число.') : undefined };
+      return { title: t('Oscilloscope', 'Осциллограф'), text: `${t('The trace is the rain itself, event after event.', 'Линия на экране и есть дожди, один за другим.')}${f ? ` ${figure(f.value, f.suffix)} ${f.label}.` : ''}`, aside: figures.length > 1 ? t('Press it again for the next figure.', 'Нажмите ещё раз, покажу следующее число.') : undefined };
     },
     act: (near) => { if (near) { desk.figure++; play('tap', 1.2); } },
   },

@@ -227,7 +227,7 @@ export function makeWriting(place: (name: string) => Place, baked: Baked) {
   pen.figure(place('stencil1'), 0.26, 0.26, { ink: '#5a2516', sharp: 340 }, atom(0.115));
 
   const pump = place('pump');
-  pen.write(pump, tr('TOMATO', 'ТОМАТ'), { size: 0.07, ink: '#8f1c12', y: 0.27, room: 0.28, sharp: 560 });
+  pen.write(pump, tr('TOMATO', 'ТОМАТНЫЙ'), { size: 0.07, ink: '#8f1c12', y: 0.27, room: 0.28, sharp: 560 });
   pen.figure(pump, 0.26, 0.26, { ink: '#8f1c12', y: 0.085, sharp: 460 }, atom(0.12));
   pen.write(pump, '95', { size: 0.17, ink: DARK, y: -0.14, sharp: 460 });
   pen.write(pump, tr('SAUCE', 'СОУС'), { font: 'VT323', size: 0.09, ink: DARK, y: -0.285, gap: 0.08, sharp: 560 });

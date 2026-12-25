@@ -1,13 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { EDITABLE, MAX_PRODUCTS, slug } from '../content';
-import { clearDraft, conform, knownShapes, onlyWords, readDraft, writeDraft, type Bundle, type Words } from '../content-overrides';
+import { clearDraft, conform, knownShapes, onlyWords, ownWords, readDraft, writeDraft, type Bundle, type Words } from '../content-overrides';
 import { lang, speak, type Lang } from '../lang';
 import { CONFIG } from './config';
 import { GitHubError, publish, readPublished, verifyWrite } from './github';
 import { createVault, forgetVault, hasVault, openVault, session } from './vault';
 import { Field, Lacking, type Desk } from './Fields';
 import { HINTS, SECTIONS } from './labels';
-import { kept, lacking, reworded, says, texts } from './russian';
+import { before, kept, lacking, lacks, reworded, says, texts, type Origin } from './russian';
 import './admin.css';
 
 type Data = Record<string, unknown>;
@@ -148,8 +148,8 @@ function Editor({ token, onLock, onForget, dirty, setDirty }: { token: string; o
   const [draft] = useState(readDraft);
   const [data, setData] = useState<Data | null>(() => (draft ? fit(draft.data) : null));
   // the Russian that has been written here, by its English; and for an English text changed here, the one it was made from
-  const [own, setOwn] = useState<Words>(draft?.ru ?? {});
-  const [origin, setOrigin] = useState<Words>({});
+  const [own, setOwn] = useState<Words>(() => draft?.ru ?? ownWords());
+  const [origin, setOrigin] = useState<Origin>({});
   const [tongue, setTongue] = useState<Lang>(lang);
   const [base, setBase] = useState(draft ? (draft.published ? 'Открыта опубликованная версия: хостинг её ещё собирает.' : 'Открыт черновик из этого браузера.') : '');
   const [section, setSection] = useState<string>(KEYS[0]);
@@ -168,15 +168,16 @@ function Editor({ token, onLock, onForget, dirty, setDirty }: { token: string; o
 
   if (!data) return <p className="ad-loading">Читаю репозиторий…</p>;
 
-  const without = lacking(own, data);
+  const without = lacking(own, data, origin);
   const desk: Desk = {
     shapes: knownShapes(),
     onReword: (from, to) => setOrigin((o) => ({ ...o, [to]: o[from] ?? from })),
     russian: tongue === 'en' ? undefined : {
       typed: (en) => own[en] ?? says(own, en) ?? '',
       fallback: (en) => says({}, en) ?? '',
-      before: (en) => (en in origin && says(own, origin[en])) || '',
-      lacking: (content) => lacking(own, content),
+      before: (en) => before(own, en, origin),
+      lacks: (en) => lacks(own, en, origin),
+      lacking: (content) => lacking(own, content, origin),
       onChange: (en, ru) => { setOwn((o) => reworded(o, en, ru)); setDirty(true); },
     },
   };
@@ -199,7 +200,7 @@ function Editor({ token, onLock, onForget, dirty, setDirty }: { token: string; o
 
   const doPublish = async () => {
     if (!check()) return;
-    if (!window.confirm(`Опубликовать правки в ${CONFIG.repo}, ветка «${CONFIG.branch}»?${without ? ` Фраз без русского перевода: ${without}, на русской версии сайта они останутся на английском.` : ''}`)) return;
+    if (!window.confirm(`Опубликовать правки в ${CONFIG.repo}, ветка «${CONFIG.branch}»?${without ? ` Фраз без русского перевода: ${without}, в русской версии сайта они останутся на английском.` : ''}`)) return;
     setBusy(true);
     const bundle = pack();
     try {
@@ -228,7 +229,7 @@ function Editor({ token, onLock, onForget, dirty, setDirty }: { token: string; o
     try {
       const j = JSON.parse(await file.text()) as { data?: Data; ru?: unknown };
       if (!j || typeof j !== 'object' || !j.data || typeof j.data !== 'object') throw new Error('shape');
-      setData(fit(j.data)); setOwn(onlyWords(j.ru)); setDirty(true);
+      setData(fit(j.data)); if (j.ru) setOwn(onlyWords(j.ru)); setDirty(true);
       setNote({ kind: 'info', text: 'Файл загружен в редактор. Проверьте и сохраните.' });
     } catch {
       setNote({ kind: 'error', text: 'Это не файл content.json из этой консоли.' });

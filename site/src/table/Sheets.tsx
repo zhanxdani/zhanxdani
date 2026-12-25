@@ -156,10 +156,10 @@ function Rain({ series }: { series: number[] }) {
   };
   return (
     <figure className="rain">
-      <div className="rain-bars" onPointerMove={read} onPointerLeave={() => setAt(top)} role="img" aria-label={t(`Rain in each of ${series.length} events, in millimetres: ${series.join(', ')}`, `Сколько дождя выпало за каждое из ${series.length} событий, в миллиметрах: ${series.map(count).join('; ')}`)}>
+      <div className="rain-bars" onPointerMove={read} onPointerLeave={() => setAt(top)} role="img" aria-label={t(`Rain in each of ${series.length} events, in millimetres: ${series.join(', ')}`, `Сколько миллиметров выпало за каждый из ${series.length} дождей: ${series.map(count).join('; ')}`)}>
         {series.map((v, i) => <span key={i} className={i === at ? 'on' : undefined}><i style={{ height: `${Math.max(2.5, (v / most) * 100)}%` }} /></span>)}
       </div>
-      <figcaption>{t('Rain per event, millimetres', 'Дождь по событиям, миллиметры')}<b>{t('Event', 'Событие')} {at + 1}: {count(series[at])} {t('mm', 'мм')}</b></figcaption>
+      <figcaption>{t('Rain per event, millimetres', 'Осадки за каждый дождь, мм')}<b>{t('Event', 'Дождь')} {at + 1}: {count(series[at])} {t('mm', 'мм')}</b></figcaption>
     </figure>
   );
 }

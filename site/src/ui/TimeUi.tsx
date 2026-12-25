@@ -31,7 +31,7 @@ export function Hours() {
         <button key={p.id} className={`round ${p.id === phase ? 'on' : ''}`} onClick={() => pick(p.id)} aria-pressed={p.id === phase} aria-label={p.label} title={`${p.label} (${t('T for the next', 'T: следующее')})`}><Icon name={p.id} /></button>
       ))}
       {!reduced && (
-        <button className="round time-auto" onClick={() => setAuto(!auto)} aria-pressed={auto} aria-label={t('Let the day run by itself', 'Пусть день идёт сам')} title={auto ? t('Hold this hour', 'Остановить этот час') : t('Let the day run by itself', 'Пусть день идёт сам')}><Icon name={auto ? 'hold' : 'run'} /></button>
+        <button className="round time-auto" onClick={() => setAuto(!auto)} aria-pressed={auto} aria-label={t('Let the day run by itself', 'Пусть день идёт сам')} title={auto ? t('Hold this hour', 'Остановить время') : t('Let the day run by itself', 'Пусть день идёт сам')}><Icon name={auto ? 'hold' : 'run'} /></button>
       )}
     </div>
   );

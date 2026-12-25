@@ -12,7 +12,7 @@ export async function caughtUp(gl: THREE.WebGLRenderer) {
   card.deleteSync(mark);
 }
 
-type Program = { isReady(): boolean; getUniforms(): unknown; getAttributes(): unknown };
+type Program = { /** Gone once it has been thrown away. */ program?: unknown; isReady(): boolean; getUniforms(): unknown; getAttributes(): unknown };
 const programs = (gl: THREE.WebGLRenderer) => (gl.info.programs ?? []) as unknown as Program[];
 
 /** Asks for shaders, which are then built beside the page, and says which ones are new. */
@@ -27,8 +27,9 @@ export async function asked(gl: THREE.WebGLRenderer, ask: () => void | Promise<v
  */
 export async function built(gl: THREE.WebGLRenderer, these: Program[], first?: Promise<unknown>) {
   const late = performance.now() + PATIENCE;
-  while (these.some((p) => !p.isReady()) && performance.now() < late) await breath(16);
+  // (one that was thrown away in the meantime never says that it is ready)
+  while (these.some((p) => p.program && !p.isReady()) && performance.now() < late) await breath(16);
   await first;
   await caughtUp(gl);
-  await piecemeal((function* () { for (const p of these) { yield; p.getUniforms(); p.getAttributes(); } })());
+  await piecemeal((function* () { for (const p of these) { yield; if (!p.program) continue; p.getUniforms(); p.getAttributes(); } })());
 }

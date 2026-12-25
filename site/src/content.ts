@@ -374,11 +374,6 @@ export const dataScience = {
   series: dataScienceRaw.series.length >= 2 ? dataScienceRaw.series.map((mm) => Math.max(0, mm)) : [3, 5, 4, 8, 7, 11, 9, 14],
 };
 
-/** What is in use today: the stack, and whatever else a product is made with. */
-export const inUse = [...new Set([...stack.current, ...products.flatMap((p) => p.stack)])];
-/** What no longer is: "Swift / iOS" is not an earlier skill while an app is written in Swift, nor Python while the data projects are. */
-export const earlier = stack.earlier.filter((s) => !s.split(' / ').some((t) => inUse.includes(t) || dataScience.tools.includes(t)));
-
 export const about = pick('about', {
   headline: 'From pixels to production.',
   paragraphs: [
@@ -497,5 +492,10 @@ export const tourText = pick('tourText', {
   contact: { name: 'Contact', heading: "Let's talk", way: 'Look round yourself' },
 });
 
-/** What the operator console edits: the current value of every section, in English. Has to stay the last thing here: from this line on a visit in Russian has its texts. */
+/** What the operator console edits: the current value of every section, in English. Has to come after them all: from this line on a visit in Russian has its texts. */
 export const EDITABLE = inRussian({ person, products, stats, stack, fuelRods, aiWorkflow, dataScience, about, experience, education, tableText, tourText, sceneText });
+
+/** What is in use today: the stack, and whatever else a product is made with. */
+export const inUse = [...new Set([...stack.current, ...products.flatMap((p) => p.stack)])];
+/** What no longer is: "Swift / iOS" is not an earlier skill while an app is written in Swift, nor Python while the data projects are. */
+export const earlier = stack.earlier.filter((s) => !s.split(' / ').some((t) => inUse.includes(t) || dataScience.tools.includes(t)));

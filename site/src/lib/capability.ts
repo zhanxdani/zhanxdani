@@ -13,7 +13,8 @@ const forced = () => new URLSearchParams(window.location.search).has('force3d');
 /** What draws for the browser, by its own name, where the browser tells. */
 function drawnBy(gl: WebGL2RenderingContext): string {
   const plain = String(gl.getParameter(gl.RENDERER) ?? '');
-  // Chrome and Safari give their own name there, and the card's only through this
+  // Chrome and Safari give their own name there, and the card's only through this. (Safari's engine calls whatever draws
+  // "Apple GPU" there too, the processor included: in it this cannot be told, and the diner is tried as on any device)
   if (!/^(webkit webgl|mozilla|)$/i.test(plain)) return plain;
   const told = gl.getExtension('WEBGL_debug_renderer_info');
   return told ? String(gl.getParameter(told.UNMASKED_RENDERER_WEBGL) ?? '') : plain;

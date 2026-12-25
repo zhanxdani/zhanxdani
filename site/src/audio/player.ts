@@ -1,3 +1,5 @@
+import { marked } from '../lib/marked';
+
 /**
  * The loudspeaker. A sound that starts, stops or changes at once is heard as a crackle, so whatever is turned up or
  * down here takes a moment over it. For the same reason the browser is asked to keep eighty milliseconds of sound in
@@ -39,7 +41,7 @@ const ogg = () => new Audio().canPlayType('audio/ogg; codecs="vorbis"') !== '';
 /** Fetches a sound by its name. Where Ogg is not understood (Safari, until 2025) the same sound comes as .m4a. */
 export async function load(name: string) {
   if (!ctx || ready.has(name)) return;
-  const get = async (type: string) => ctx!.decodeAudioData(await (await fetch(`/sounds/${name}.${type}`)).arrayBuffer());
+  const get = async (type: string) => ctx!.decodeAudioData(await (await fetch(marked(`/sounds/${name}.${type}`))).arrayBuffer());
   ready.set(name, await (ogg() ? get('ogg').catch(() => get('m4a')) : get('m4a')));
 }
 /** A tune takes ten megabytes and more once it is unpacked: this lets go of it. */

@@ -1,6 +1,9 @@
 import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { execSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 
 /**
  * The branch this build was made from. The operator console commits content to the same
@@ -15,6 +18,27 @@ function contentBranch() {
     if (b && b !== 'HEAD') return b;
   } catch { /* not a git checkout */ }
   return 'main';
+}
+
+/**
+ * What the diner is made of lies in folders of its own, under names that stay the same, so a browser has to ask on every
+ * visit whether each file is still what it has. With a mark of the folder's contents in the address it need not ask:
+ * other contents come under another address, and vercel.json lets an address with a mark be kept for a year.
+ * (Only folders that the diner alone fetches from, each from one place in the code: see src/lib/marked.ts.)
+ */
+function marks() {
+  const mark = (name: string) => {
+    const sum = createHash('sha1'), top = fileURLToPath(new URL(`./public/${name}`, import.meta.url));
+    const walk = (dir: string, as: string) => {
+      for (const e of readdirSync(dir, { withFileTypes: true }).sort((a, b) => (a.name < b.name ? -1 : 1))) {
+        if (e.isDirectory()) walk(`${dir}/${e.name}`, `${as}/${e.name}`);
+        else sum.update(`${as}/${e.name}\n`).update(readFileSync(`${dir}/${e.name}`));
+      }
+    };
+    walk(top, name);
+    return sum.digest('hex').slice(0, 10);
+  };
+  return Object.fromEntries(['hall', 'front', 'world', 'pizza', 'sounds'].map((name) => [name, mark(name)]));
 }
 
 /**
@@ -82,7 +106,7 @@ function russianDoor(): Plugin {
 
 export default defineConfig({
   plugins: [react(), noCircles(), allAtOnce(), russianDoor()],
-  define: { __CONTENT_BRANCH__: JSON.stringify(contentBranch()) },
+  define: { __CONTENT_BRANCH__: JSON.stringify(contentBranch()), __MARKS__: JSON.stringify(marks()) },
   build: {
     target: 'es2020',
     chunkSizeWarningLimit: 1400,

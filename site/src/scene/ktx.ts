@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { calm } from '../lib/calm';
+import { marked } from '../lib/marked';
 import { spent } from './card';
 import { again, unpack } from './picture';
 
@@ -27,7 +28,7 @@ function loaders(gl: THREE.WebGLRenderer, dir: string, packed: KTX2Loader) {
   const sharp = Math.min(8, gl.capabilities.getMaxAnisotropy());
   /** A picture laid out like the model, from the top down, unless it is said not to be. */
   const webp = async (path: string, wrap: THREE.Wrapping = THREE.ClampToEdgeWrapping, down = true) => {
-    const t = await unpack(path.startsWith('/') ? path : `${dir}${path}.webp`, down);
+    const t = await unpack(marked(path.startsWith('/') ? path : `${dir}${path}.webp`), down);
     t.colorSpace = THREE.SRGBColorSpace;
     t.anisotropy = sharp;
     t.wrapS = t.wrapT = wrap;
@@ -41,14 +42,14 @@ function loaders(gl: THREE.WebGLRenderer, dir: string, packed: KTX2Loader) {
     /** The same without colour. */
     grey: async (name: string) => { const t = await light(name); t.format = THREE.RedFormat; t.colorSpace = THREE.NoColorSpace; return t; },
     /** A compressed picture for the model's own layout. A soft one has nothing in it that a finer filter would bring out, and the filter is dear. */
-    ktx: async (name: string, soft = false) => { const t = spent(await again(() => packed.loadAsync(`${dir}${name}.ktx2`))); await calm(); t.anisotropy = soft ? 1 : sharp; return t; },
+    ktx: async (name: string, soft = false) => { const t = spent(await again(() => packed.loadAsync(marked(`${dir}${name}.ktx2`)))); await calm(); t.anisotropy = soft ? 1 : sharp; return t; },
     /** A panorama, for what polished things mirror. */
     round: async (name: string) => {
-      const t = await unpack(`${dir}${name}.webp`);
+      const t = await unpack(marked(`${dir}${name}.webp`));
       t.mapping = THREE.EquirectangularReflectionMapping;
       t.colorSpace = THREE.SRGBColorSpace;
       return t;
     },
-    model: async (name: string) => { const m = await again(() => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(`${dir}${name}.glb`)); await calm(); return m; },
+    model: async (name: string) => { const m = await again(() => new GLTFLoader().setMeshoptDecoder(MeshoptDecoder).loadAsync(marked(`${dir}${name}.glb`))); await calm(); return m; },
   };
 }

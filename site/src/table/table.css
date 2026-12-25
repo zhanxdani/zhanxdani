@@ -258,7 +258,7 @@
 .narrow .placemat-foot { flex-direction: column-reverse; align-items: flex-start; gap: 14px; }
 .narrow .placemat-meta { text-align: left; font-size: 16px; }
 .narrow .placemat-links { gap: 8px; }
-.narrow .placemat-links a { padding: 9px 12px; }
+.narrow .placemat-links a { padding: 9px 11px; }
 .narrow .tickets { flex-wrap: wrap; gap: 26px 20px; }
 .narrow .ticket { flex: 0 0 calc(50% - 10px); }
 .narrow .notes { flex-direction: column; gap: 18px; }

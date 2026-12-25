@@ -65,6 +65,8 @@ export function useCanvas({ plane, onView, onHand }: { plane: Size; onView: (v: 
   /** The scale has changed since the plane last stood still. */
   const zooming = useRef(false);
   const anim = useRef(0), due = useRef(0), rest = useRef(0), drawn = useRef(1);
+  /** The window as it was when the plane was drawn last. */
+  const within = useRef<Size>({ w: 0, h: 0 });
   const dragged = useRef(false);
   const report = useRef({ plane, onView, onHand });
   useLayoutEffect(() => { report.current = { plane, onView, onHand }; });
@@ -75,12 +77,12 @@ export function useCanvas({ plane, onView, onHand }: { plane: Size; onView: (v: 
     const el = world.current, vp = viewport.current, v = view.current;
     if (!el || !vp) return;
     // (asked before anything is written: asked afterwards, the browser would have to work out the page in between)
-    const size = { w: vp.clientWidth, h: vp.clientHeight };
-    // (behind the diner there is nothing to be seen of it: it is drawn when it comes back)
-    if (!size.w) return;
+    const size = within.current = { w: vp.clientWidth, h: vp.clientHeight };
     // as long as it moves, the browser pushes and stretches the picture it has of the table; without being told so, it would
     // draw all of it anew whenever it takes the place for a new fraction of a dot. Once it stands, the text is drawn sharp
     el.classList.toggle('moving', moving);
+    // (behind the diner there is nothing to be seen of it: it is drawn when it comes back)
+    if (!size.w) return;
     zooming.current = moving && (zooming.current || v.k !== drawn.current);
     drawn.current = v.k;
     // and moved by whole dots of the screen, the picture stays sharp on the way too
@@ -333,7 +335,10 @@ export function useCanvas({ plane, onView, onHand }: { plane: Size; onView: (v: 
     vp.addEventListener('gesturestart', gesture);
     vp.addEventListener('gesturechange', gesture);
     // in a window of another size, or back from behind the diner, it is drawn anew where it is
-    const sized = new ResizeObserver(() => write(!!world.current?.classList.contains('moving')));
+    const sized = new ResizeObserver(() => {
+      const { w, h } = within.current;
+      if (vp.clientWidth !== w || vp.clientHeight !== h) write(!!world.current?.classList.contains('moving'));
+    });
     sized.observe(vp);
     return () => {
       sized.disconnect();

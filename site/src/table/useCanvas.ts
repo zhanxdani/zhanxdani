@@ -15,6 +15,10 @@ const PACE = 90, PUSH = 0.12;
 const CREEP = 24;
 /** A mouse wheel goes in steps of about this many dots or more. A finger on a touchpad never begins with so much. */
 const NOTCH = 50;
+/** A thumb turns about its root, and two fingers on a touchpad do not go quite straight either. Up to the first of these slants the table keeps to a straight line; it leaves it at the second. */
+const STRAIGHT = 0.4, ASLANT = 0.7;
+/** Which way a finger goes is taken from its last so many dots. */
+const BEND = 24;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 export const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -43,6 +47,22 @@ const panned = (v: View, dx: number, dy: number, { w, h }: Size, plane: Size): V
   const to = (at: number, by: number, middle: number, length: number) => clamp(at + by, Math.min(at, middle - length * v.k), Math.max(at, middle));
   return { k: v.k, x: to(v.x, dx, w / 2, plane.w), y: to(v.y, dy, h / 2, plane.h) };
 };
+
+/** Leaves out of a finger's way what strays to the side as long as it goes up, down or across, as a page that is scrolled does. */
+function straightener() {
+  let ax = 0, ay = 0, line: 'x' | 'y' | null = null;
+  return {
+    begin() { ax = ay = 0; line = null; },
+    straight(dx: number, dy: number): [dx: number, dy: number] {
+      const fade = Math.exp(-Math.hypot(dx, dy) / BEND);
+      ax = ax * fade + Math.abs(dx); ay = ay * fade + Math.abs(dy);
+      if (ax < ay * STRAIGHT) line = 'y';
+      else if (ay < ax * STRAIGHT) line = 'x';
+      else if (line === 'y' ? ax > ay * ASLANT : ay > ax * ASLANT) line = null;
+      return [line === 'y' ? 0 : dx, line === 'x' ? 0 : dy];
+    },
+  };
+}
 
 export type Flight = { /** Never closer than this. */ maxK?: number; instant?: boolean; ms?: number };
 
@@ -215,8 +235,9 @@ export function useCanvas({ plane, onView, onHand }: { plane: Size; onView: (v: 
     const pts = new Map<number, { x: number; y: number }>();
     let start = { x: 0, y: 0 }, box = { x: 0, y: 0, w: 0, h: 0 };
     let pinch = 0;
-    /** Where the hand has been, and when. */
-    let trail: [t: number, x: number, y: number][] = [];
+    /** How far the hand has pulled the table, and when. */
+    let trail: [t: number, x: number, y: number][] = [], way = { x: 0, y: 0 };
+    const finger = straightener();
     let turned = -Infinity, notched = false;
     const local = (e: { clientX: number; clientY: number }) => ({ x: e.clientX - box.x, y: e.clientY - box.y });
     const measure = () => { const b = vp.getBoundingClientRect(); box = { x: b.left, y: b.top, w: b.width, h: b.height }; };
@@ -233,6 +254,8 @@ export function useCanvas({ plane, onView, onHand }: { plane: Size; onView: (v: 
       trail = [];
       if (pts.size === 1) {
         start = local(e);
+        way = { x: 0, y: 0 };
+        finger.begin();
         pulling.current = false;
         // a hand on a table that is still going catches it, and presses nothing
         dragged.current = coasting.current > CREEP;
@@ -253,8 +276,9 @@ export function useCanvas({ plane, onView, onHand }: { plane: Size; onView: (v: 
       if (e.pointerType === 'mouse' && !e.buttons) { up(e); return; }
       const p = local(e), v = view.current;
       if (pts.size === 1) {
+        let dx = p.x - prev.x, dy = p.y - prev.y;
         if (!pulling.current) {
-          const mouse = e.pointerType === 'mouse', slop = mouse ? 4 : 6, dx = p.x - start.x, dy = p.y - start.y, far = Math.hypot(dx, dy);
+          const mouse = e.pointerType === 'mouse', slop = mouse ? 4 : 6, far = Math.hypot(p.x - start.x, p.y - start.y);
           if (far < slop) return;
           dragged.current = pulling.current = true;
           vp.setPointerCapture(e.pointerId);
@@ -263,10 +287,13 @@ export function useCanvas({ plane, onView, onHand }: { plane: Size; onView: (v: 
           report.current.onHand();
           // a pointer keeps hold of the very spot it took; under a finger the way that told a pull from a press is left out, or the table would jump
           const all = mouse ? 1 : 1 - slop / far;
-          put({ k: v.k, x: v.x + dx * all, y: v.y + dy * all });
-        } else put({ k: v.k, x: v.x + p.x - prev.x, y: v.y + p.y - prev.y });
+          dx *= all; dy *= all;
+        }
+        if (e.pointerType === 'touch') [dx, dy] = finger.straight(dx, dy);
+        put({ k: v.k, x: v.x + dx, y: v.y + dy });
         pts.set(e.pointerId, p);
-        trail.push([e.timeStamp, p.x, p.y]);
+        way = { x: way.x + dx, y: way.y + dy };
+        trail.push([e.timeStamp, way.x, way.y]);
       } else if (pts.size === 2) {
         pts.set(e.pointerId, p);
         const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
@@ -277,7 +304,7 @@ export function useCanvas({ plane, onView, onHand }: { plane: Size; onView: (v: 
       }
     };
     const up = (e: PointerEvent) => {
-      if (!pts.delete(e.pointerId) || pts.size) { trail = []; return; }
+      if (!pts.delete(e.pointerId) || pts.size) { trail = []; finger.begin(); return; }
       vp.classList.remove('grabbing');
       if (!pulling.current) return;
       pulling.current = false;
@@ -292,14 +319,17 @@ export function useCanvas({ plane, onView, onHand }: { plane: Size; onView: (v: 
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
       report.current.onHand();
-      const unit = e.deltaMode ? 30 : 1, dx = e.deltaX * unit, dy = e.deltaY * unit, zooms = e.ctrlKey || e.metaKey;
+      const unit = e.deltaMode ? 30 : 1, zooms = e.ctrlKey || e.metaKey;
+      let dx = e.deltaX * unit, dy = e.deltaY * unit;
       // whether it is a wheel that goes in steps shows when it is first turned
-      if (e.timeStamp - turned > 150) { notched = !!e.deltaMode || Math.max(Math.abs(dx), Math.abs(dy)) >= NOTCH; measure(); }
+      if (e.timeStamp - turned > 150) { notched = !!e.deltaMode || Math.max(Math.abs(dx), Math.abs(dy)) >= NOTCH; measure(); finger.begin(); }
       turned = e.timeStamp;
+      // (with shift a wheel goes sideways: a Mac has seen to that already)
+      if (e.shiftKey) { dx = dy || dx; dy = 0; }
+      if (!notched && !zooms) [dx, dy] = finger.straight(dx, dy);
       const v = notched ? next() : view.current, p = local(e), to = zooms
         ? zoomed(v, p.x, p.y, Math.exp(-(e.deltaMode ? e.deltaY * 0.1 : e.deltaY * 0.0035)))
-        // (with shift a wheel goes sideways: a Mac has seen to that already)
-        : panned(v, -(e.shiftKey ? dy || dx : dx), -(e.shiftKey ? 0 : dy), box, report.current.plane);
+        : panned(v, -dx, -dy, box, report.current.plane);
       if (notched) follow(to); else { halt(); put(to); }
     };
     // Safari on a Mac has its own way to tell of a pinch on the touchpad, and would magnify the page (on a phone it tells of the fingers as well: see above)

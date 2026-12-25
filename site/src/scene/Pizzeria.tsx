@@ -34,6 +34,8 @@ const PENDANT_CONES = [
 
 const ENV_DARK = 0.45;
 const ENV_LIT = 0.6;
+/** How long the power-on clock runs, in seconds: the last lamp is on six seconds after the lever, and nothing asks for more. */
+const POWERED = 30;
 
 /** Assembles the diorama and lets the power come up. */
 export function Pizzeria({ Building }: { Building: ComponentType }) {
@@ -52,7 +54,8 @@ export function Pizzeria({ Building }: { Building: ComponentType }) {
 
   useFrame((_, dt) => {
     const s = useStore.getState();
-    if (s.phase === 'entering' || s.phase === 'scene') useStore.setState({ powerT: s.powerT + Math.min(dt, 0.1) });
+    // once every lamp is on the clock stops: to count on would be to change the app's state in every frame for nothing
+    if ((s.phase === 'entering' || s.phase === 'scene') && s.powerT < POWERED) useStore.setState({ powerT: Math.min(POWERED, s.powerT + Math.min(dt, 0.1)) });
     // the reflections come up with the lamps: before the breaker is thrown there is only the sky to mirror
     // and they go down with the sun: at night the chrome has a dark sky to mirror, and the lamps
     scene.environmentIntensity = (ENV_DARK + (ENV_LIT - ENV_DARK) * powerAt(s.powerT, 1.6, 0.8, s.reducedMotion)) * day.env;

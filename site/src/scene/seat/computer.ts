@@ -124,12 +124,33 @@ function wrap(text: string, columns: number) {
   return [...out, line];
 }
 
-export function makeTerminal() {
+export function makeTerminal(gl: THREE.WebGLRenderer) {
   const { ctx, tex, canvas } = textCanvas(W, H);
   tex.flipY = false;
   tex.minFilter = THREE.LinearMipmapLinearFilter;
   tex.anisotropy = 8;
   const mat = makeCrtMaterial({ color: INK, map: tex, lines: 100 });
+
+  /**
+   * The cursor blinks twice a second, and nothing else on the screen changes as often. So that the whole screen does
+   * not go to the graphics card for it each time, it has a small canvas of its own, which is laid over its place there.
+   */
+  const cell = document.createElement('canvas'), cellCtx = cell.getContext('2d')!, cellTex = new THREE.CanvasTexture(cell), corner = new THREE.Vector2();
+  /** Where the cursor of what is drawn stands, in whole dots, and whether it is lit. */
+  let cursor: [x: number, y: number, w: number, h: number] | null = null, lit = false;
+  const blink = (on: boolean) => {
+    lit = on;
+    if (!cursor) return;
+    const [x, y, w, h] = cursor;
+    ctx.fillStyle = on ? INK : BLACK;
+    ctx.fillRect(x, y, w, h);
+    // a screen out of sight, or one whose picture is on its way to the card anyway, takes the cursor along with the rest
+    if (gl.info.render.frame - seen > IN_SIGHT || (gl.properties.get(tex) as { __version?: number }).__version !== tex.version) { tex.needsUpdate = true; return; }
+    if (cell.width !== w || cell.height !== h) { cell.width = w; cell.height = h; }
+    cellCtx.fillStyle = on ? INK : BLACK;
+    cellCtx.fillRect(0, 0, w, h);
+    gl.copyTextureToTexture(cellTex, tex, null, corner.set(x, y));
+  };
 
   /** The lines of a page and how high each is: smaller ones if there are too many of them. */
   const lay = (page: Page) => {
@@ -170,7 +191,7 @@ export function makeTerminal() {
   };
 
   /** Draws the page as far as it has been printed: `t` seconds have passed since it was opened. */
-  const page = (t: number, blink: boolean) => {
+  const page = (t: number) => {
     const { page, at, typed } = useComputer.getState(), { high, lines, answer } = lay(page);
     const printed = Math.floor(t / 0.028), size = high * 0.96;
     let y = TOP;
@@ -200,7 +221,7 @@ export function makeTerminal() {
     answer.forEach((text) => { write(text, LEFT, y, size, BRIGHT); y += high; });
     const prompt = `> ${typed}`;
     write(prompt, LEFT, y, size, INK);
-    if (blink) ctx.fillRect(LEFT + ctx.measureText(prompt).width + 4, y + high * 0.08, size * 0.4, high * 0.8);
+    cursor = [Math.round(LEFT + ctx.measureText(prompt).width + 4), Math.round(y + high * 0.08), Math.round(size * 0.4), Math.round(high * 0.8)];
     return printed <= lines.length || t < 0.6;
   };
 
@@ -209,25 +230,28 @@ export function makeTerminal() {
   void document.fonts?.load('40px VT323', LETTERS).then(() => { shown = ''; });
   return {
     mat,
-    /** `t` in seconds. Draws only what has changed since the last time. */
+    /** `t` in seconds. Draws only what has changed since the last time, and of a blink only the cursor. */
     draw(t: number, seated: boolean, still: boolean) {
       const s = useComputer.getState(), half = Math.floor(performance.now() / 500) % 2 === 0;
       const n = seated ? 0 : Math.floor(t * 1.2) % (LOG.length + 4), what = seated ? `at ${s.page}` : 'log';
       if (what !== last) { last = what; opened = still ? -9 : t; }
-      const now = `${what} ${seated ? [s.at, s.typed, s.answer, half].join('|') : [n, half].join()}`;
-      if (now === shown) return;
+      const lines = LOG.slice(Math.max(0, n - 9), n + 1);
+      const now = `${what} ${seated ? [s.at, s.typed, s.answer].join('|') : lines.join('|')}`;
+      if (now === shown) { if (half !== lit) blink(half); return; }
       ctx.fillStyle = BLACK;
       ctx.fillRect(0, 0, canvas.width, canvas.height);
-      const busy = seated && page(t - opened, half);
+      cursor = null;
+      const busy = seated && page(t - opened);
       if (!seated) {
         ctx.textBaseline = 'top';
         ctx.textAlign = 'left';
-        const lines = LOG.slice(Math.max(0, n - 9), n + 1);
         (lines.length ? lines : ['>']).forEach((l, i, { length }) => {
           write(l, 44, 36 + i * 75, 72, INK);
-          if (half && i === length - 1) ctx.fillRect(52 + ctx.measureText(l).width, 40 + i * 75, 34, 62);
+          if (i === length - 1) cursor = [Math.round(52 + ctx.measureText(l).width), 40 + i * 75, 34, 62];
         });
       }
+      lit = half;
+      if (half && cursor) { ctx.fillStyle = INK; ctx.fillRect(...(cursor as [number, number, number, number])); }
       tex.needsUpdate = true;
       shown = busy ? '' : now;
     },
@@ -237,9 +261,11 @@ export function makeTerminal() {
 /* ---------- a finger on the glass ---------- */
 
 const caster = new THREE.Raycaster();
-/** The tube of the model, once it has come. */
-let glass: THREE.Mesh | null = null;
-export const setGlass = (m: THREE.Mesh) => { glass = m; };
+/** The tube of the model, once it has come, and in which of the renderer's passes it was last drawn. */
+let glass: THREE.Mesh | null = null, seen = -Infinity;
+/** A frame is some twenty passes with all its effects: a screen drawn within so many passes was in the last frames. */
+const IN_SIGHT = 80;
+export const setGlass = (m: THREE.Mesh) => { glass = m; m.onBeforeRender = (renderer) => { seen = renderer.info.render.frame; }; };
 
 /** Which of the things that can be chosen a ray meets on the screen, or -1. */
 function under(ray: THREE.Ray) {

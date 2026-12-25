@@ -137,7 +137,7 @@ const fetchFiles = (gl: THREE.WebGLRenderer) => fetchParts(gl, '/hall/', ({ mode
   ]);
 });
 
-function* assemble([gltf, { inLab, inKitchen, mirrored }, forRoom, forProps, forKitchen, props, propsOrm, kitchen, kitchenOrm, floor, floorOrm, tin, wood, paper, laminate, poster]: Files) {
+function* assemble([gltf, { inLab, inKitchen, mirrored }, forRoom, forProps, forKitchen, props, propsOrm, kitchen, kitchenOrm, floor, floorOrm, tin, wood, paper, laminate, poster]: Files, gl: THREE.WebGLRenderer) {
   for (const t of [floor, floorOrm]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   tin.colorSpace = THREE.NoColorSpace;
 
@@ -161,7 +161,7 @@ function* assemble([gltf, { inLab, inKitchen, mirrored }, forRoom, forProps, for
   };
 
   yield;
-  const readings = makeReadings(), terminal = makeTerminal(), scope = makeScope(), television = makeTelevision();
+  const readings = makeReadings(), terminal = makeTerminal(gl), scope = makeScope(), television = makeTelevision();
   yield;
   const notices = makeNotices(), dials = makeDials();
   yield;
@@ -243,6 +243,6 @@ const halls = new WeakMap<THREE.WebGLRenderer, Promise<HallParts>>();
 
 export function loadHall(gl: THREE.WebGLRenderer) {
   let hall = halls.get(gl);
-  if (!hall) halls.set(gl, hall = fetchFiles(gl).then((files) => piecemeal(assemble(files))));
+  if (!hall) halls.set(gl, hall = fetchFiles(gl).then((files) => piecemeal(assemble(files, gl))));
   return hall;
 }

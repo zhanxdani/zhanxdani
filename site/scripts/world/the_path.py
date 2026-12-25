@@ -1,6 +1,6 @@
 """
 The Path: the road from the app's own icon. It winds from the front up to a tiled arch, with a lantern at each of the five
-stages, and a star comes up over the lantern whose lesson is learnt. A snow leopard cub in an orange scarf goes along it.
+stages, and a crescent comes up over the lantern whose lesson is learnt. A snow leopard cub in an orange scarf goes along it.
 Over the land the day passes on a wire, as it does in the app: the sun until dusk, with a ring for noon and one for the
 afternoon, and the moon after that. There is no writing here and nobody at prayer: that is not for a toy.
 """
@@ -306,9 +306,29 @@ def cub(k):
 
 # ---------- what stands there
 
-def eight(r, inner=0.765, turn=0.0):
-    """A star with eight points, two squares laid one on the other."""
-    return [(math.cos(a) * q, math.sin(a) * q) for i in range(16) for a, q in ((turn + TAU * i / 16, r if i % 2 == 0 else r * inner),)]
+def crescent(r, lean, cut=0.84, off=0.48, n=20):
+    """A new moon: a circle with a smaller one cut out of its side. It is open to the right, and leans by so many degrees."""
+    # where the two meet
+    ax = (1 - cut * cut + off * off) / (2 * off)
+    t0, t1 = math.acos(ax), math.acos((ax - off) / cut)
+    line = [(math.cos(v), math.sin(v)) for v in np.linspace(t0, TAU - t0, n)] + [(off + cut * math.cos(v), cut * math.sin(v)) for v in np.linspace(TAU - t1, t1, n)[1:-1]]
+    c, s = r * math.cos(math.radians(lean)), r * math.sin(math.radians(lean))
+    return [(x * c - y * s, x * s + y * c) for x, y in line]
+
+
+def five(r, up=0.0):
+    """A star with five points."""
+    return [(math.cos(a) * q, math.sin(a) * q + up) for i in range(10) for a, q in ((TAU / 4 + TAU * i / 10, r if i % 2 == 0 else r * 0.45),)]
+
+
+def bud(r, n=18):
+    """A drop with its point up, as on old tiles and felt."""
+    return [(-0.86 * r * math.sin(t) * math.sin(t / 2) ** 1.4, r * math.cos(t)) for t in np.linspace(0, TAU, n, endpoint=False)]
+
+
+def sunny(r, turn=0.0, petals=12):
+    """A flower that is a sun as well: twelve petals round a middle."""
+    return [(math.cos(a + turn) * q, math.sin(a + turn) * q) for a in np.linspace(0, TAU, petals * 8, endpoint=False) for q in (r * (0.80 + 0.20 * abs(math.cos(a * petals / 2)) ** 0.8),)]
 
 
 def pointed(a, spring, high, n=9):
@@ -334,10 +354,10 @@ def lantern(k, glass, brass):
 
 
 def lamps(w):
-    """One for every stage: its post, the lantern on it, and the star over it."""
+    """One for every stage: its post, the lantern on it, and the crescent over it, with a star between its horns."""
     brass, wood = paint('brass', '#d9a033', 0.06, 40), paint('post', '#8a5a35', 0.15, 60)
     glass = paint('lantern light', '#ffdf96', 0.0, glow=0.55, night=9.0)
-    gold, pale = paint('gold star', '#ffbe2e', 0.02, glow=0.35, night=1.7), paint('star face', '#ffe08a', 0.0, glow=0.45, night=2.2)
+    gold, pale = paint('gold crescent', '#ffbe2e', 0.02, glow=0.35, night=1.7), paint('star', '#ffe08a', 0.0, glow=0.45, night=2.2)
     h = lambda x, y: float(rise(np.array(x), np.array(y))[0])
     for i, side in enumerate(SIDES):
         share = stage(i)
@@ -356,16 +376,13 @@ def lamps(w):
         w.set(parts + light, (x, y, z), 0, late=late, fine=1.4)
         at = (x + to.x * 0.040, y + to.y * 0.040, z + 0.212 - 0.055)
         w.lamp((at[0], at[1] - 0.03, at[2] - 0.02), '#ffc46e', 0.34, 0, 0.022)
-        # the star is seen from the front
         over = (at[0], at[1], z + 0.290)
-        star = plate('star', eight(0.046, 0.70), 0.014, gold, 0.0022, seg=1)
-        star.location.y = -0.007
-        face = plate('star face', eight(0.027, 0.70), 0.0030, pale, 0.0)
-        face.location.y = -0.0095
-        back = plate('star face', eight(0.027, 0.70), 0.0030, pale, 0.0)
-        back.location.y = 0.0065
-        w.set([star, face, back], over, 0, move=f'star{i}', foot=at, late=late + 0.1)
-        w.pivot(f'star{i}', over)
+        sign = plate('crescent', crescent(0.050, 90, 0.80, 0.40), 0.014, gold, 0.0022, seg=1)
+        sign.location.y = -0.007
+        star = plate('star', five(0.0205, 0.030), 0.011, pale, 0.0016, seg=1)
+        star.location.y = -0.0055
+        w.set([sign, star], over, 0, move=f'crescent{i}', foot=at, late=late + 0.1)
+        w.pivot(f'crescent{i}', over)
         w.mark(f'stage{i}', (cx, cy, climb(share)))
         w.mark(f'lamp{i}', (x, y, z))
 
@@ -412,18 +429,21 @@ def gate(w):
         for i in range(6):
             for x in (-1, 1):
                 zz = 0.040 + 0.0545 * i
-                s = plate('star tile', eight(0.0215), 0.0026, (cream, gold)[i % 2], 0.0)
+                s = plate('bud', bud(0.0215), 0.0026, (cream, gold)[i % 2], 0.0)
                 s.location = (x * 0.1135, -0.0026, zz)
-                e = plate('star heart', eight(0.0105), 0.0014, (teal, deep)[i % 2], 0.0)
-                e.location = (x * 0.1135, -0.0040, zz)
+                e = plate('heart', bud(0.0110), 0.0014, (teal, deep)[i % 2], 0.0)
+                e.location = (x * 0.1135, -0.0040, zz - 0.0035)
                 face += [s, e]
-        for i in range(3):
-            x = (i - 1) * 0.062
-            s = plate('star tile', eight(0.0215 if i == 1 else 0.0175), 0.0026, gold if i == 1 else pale, 0.0)
-            s.location = (x, -0.0026, 0.330)
-            e = plate('star heart', eight(0.0105 if i == 1 else 0.008), 0.0014, deep, 0.0)
-            e.location = (x, -0.0040, 0.330)
+        for x in (-1, 1):
+            s = plate('bud', bud(0.0175), 0.0026, pale, 0.0)
+            s.location = (x * 0.062, -0.0026, 0.328)
+            e = plate('heart', bud(0.0085), 0.0014, deep, 0.0)
+            e.location = (x * 0.062, -0.0040, 0.325)
             face += [s, e]
+        for shape, mat in ((crescent(0.0225, 90, 0.80, 0.40), gold), (five(0.0092, 0.0135), gold)):
+            s = plate('sign', shape, 0.0030, mat, 0.0)
+            s.location = (0, -0.0030, 0.327)
+            face.append(s)
         for ob in face:
             ob.data.transform(ob.matrix_basis)
             ob.matrix_basis.identity()
@@ -470,15 +490,7 @@ def day(w):
     # they take turns on the wire, but are lit at the same time: neither may stand in the other's light
     t = math.radians(114)
     at = (WIRE[0] - REACH * math.cos(t), WIRE[1], WIRE[2] + HIGH * math.sin(t))
-    n, r, cut, off = 20, 0.056, 0.047, 0.027
-    # where the two circles that make a crescent meet
-    ax = (r * r - cut * cut + off * off) / (2 * off)
-    t0, t1 = math.acos(ax / r), math.acos((ax - off) / cut)
-    outer = [(r * math.cos(v), r * math.sin(v)) for v in np.linspace(t0, TAU - t0, n)]
-    inner = [(off + cut * math.cos(v), cut * math.sin(v)) for v in np.linspace(TAU - t1, t1, n)[1:-1]]
-    tilt = math.radians(-28)
-    turn = lambda p: (p[0] * math.cos(tilt) - p[1] * math.sin(tilt), p[0] * math.sin(tilt) + p[1] * math.cos(tilt))
-    moon = plate('moon', [turn(p) for p in outer + inner], 0.018, paint('moon', '#fff0b8', 0.0, glow=0.35, night=2.6), 0.003, seg=1)
+    moon = plate('moon', crescent(0.056, -28), 0.018, paint('moon', '#fff0b8', 0.0, glow=0.35, night=2.6), 0.003, seg=1)
     moon.location.y = -0.009
     w.set([moon], at, 0, move='moon', foot=(at[0], at[1], FLOOR + 0.1), late=0.78)
     w.pivot('moon', at)
@@ -487,12 +499,12 @@ def day(w):
 
 
 def compass(w, at, r):
-    """Set into the grass: a star of stone and a needle over it. In the app it finds the way to Mecca; here it knows the arch."""
+    """Set into the grass: a sun of stone and a needle over it. In the app it finds the way to Mecca; here it knows the arch."""
     cream, teal, pale, gold = paint('cream stone', '#fbf1da', 0.05, 40), paint('tile', '#0f929b', 0.10, 90), paint('pale tile', '#7fd6d4', 0.06, 60), paint('gilt', '#f0b429', 0.03, glow=0.08, night=0.5)
     flat = Matrix.Rotation(-math.pi / 2, 4, 'X')
     parts = [lathe('plinth', [(r * 1.04, -0.030), (r * 1.04, 0.004), (r, 0.010), (r * 0.90, 0.010)], cream, 44, 40), lathe('dial', [(r * 0.90, 0.010), (r * 0.88, 0.0075), (0, 0.0075)], teal, 44, 40)]
-    for shape, z, mat in ((eight(r * 0.80, 0.60, TAU / 32), 0.0095, pale), (eight(r * 0.78, 0.44), 0.0115, cream)):
-        o = plate('star', shape, 0.004, mat, 0.0)
+    for shape, z, mat in ((sunny(r * 0.84), 0.0095, pale), (sunny(r * 0.60, TAU / 24), 0.0115, cream)):
+        o = plate('sun', shape, 0.004, mat, 0.0)
         o.data.transform(Matrix.Translation((0, 0, z)) @ flat)
         parts.append(o)
     for i in range(8):

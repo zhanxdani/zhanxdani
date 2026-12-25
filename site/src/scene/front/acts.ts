@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { t as say } from '../../lang';
 import { day } from '../daylight';
 
 /**
@@ -54,7 +55,7 @@ function tourricon(): Act {
     return out.lerpVectors(route[i], route[i + 1], k - i);
   };
   return {
-    next: 'Walk on',
+    next: say('Walk on', 'Идём дальше'),
     run(s) {
       const { route, marks, time } = s;
       if (!stops) {
@@ -119,7 +120,7 @@ function jpass(): Act {
   const at = new THREE.Vector3(), axis = new THREE.Vector3(0, 1, 0), off = new THREE.Vector3();
   let open = 0, clock = 0, step = 0, again = false;
   return {
-    next: 'Next letter',
+    next: say('Next letter', 'Следующее письмо'),
     run(s) {
       const { marks, still, time } = s;
       if (s.grown < 0.9) { open = still ? 1 : 0; clock = 0; again = false; }
@@ -177,7 +178,7 @@ function fitFresh(): Act {
   const at = new THREE.Vector3();
   let clock = 0, step = 0, lap = -0.5, ticks = 0;
   return {
-    next: 'Next set',
+    next: say('Next set', 'Следующий подход'),
     run(s) {
       const { still, time, dt } = s, tick = s.home('tick'), weight = s.home('weight'), swing = s.home('swing'), hand = s.home('hand');
       if (s.grown < 0.9 || step !== s.step) { step = s.step; clock = 0; }
@@ -218,7 +219,7 @@ function mobileJarvis(): Act {
   const sent = [-1, -1, -1];
   let way: THREE.CatmullRomCurve3 | null = null, last = 9, step = 0, asked = false, look = 0, nod = 0, news = 9, lean = 0, gaze = 0, tilt = 0;
   return {
-    next: 'Send another',
+    next: say('Send another', 'Отправить ещё'),
     run(s) {
       const { marks, still, time, dt } = s, arm = s.home('arm'), head = s.home('head'), done = s.home('done');
       way ??= new THREE.CatmullRomCurve3([
@@ -302,7 +303,7 @@ function lefiria(): Act {
   const at = new THREE.Vector3(), LINES = 6, LINE = 0.02;
   let bare = 0, step = 0, clap = 9, wound = 0;
   return {
-    next: 'Next take',
+    next: say('Next take', 'Следующий дубль'),
     run(s) {
       const { still, time, dt } = s;
       if (s.grown < 0.96) { bare = 0; clap = 9; } else if (bare === 0) clap = -1.1;
@@ -346,7 +347,7 @@ function kyrgyzreos(): Act {
   const floors = [0, 1, 2].map(() => ({ at: new THREE.Vector3(), off: new THREE.Vector3(), where: '' }));
   let step = -1, from = FRONT, fell = IDLE, arm = FRONT, low = IDLE, was = FRONT, lag = 0, speed = 0, flip = 0, gate = -1, born = -9;
   return {
-    next: 'Next floor',
+    next: say('Next floor', 'Следующий этаж'),
     run(s) {
       const { marks: { mast, trolley, stack, house }, route, still, time, since: t } = s, out = mast.x - trolley.x, dt = Math.min(s.dt, 0.05);
       if (s.grown < 0.9) { step = -1; flip = 0; from = arm = was = FRONT; fell = low = IDLE; for (const f of floors) f.where = ''; }
@@ -411,7 +412,7 @@ function kyrgyzreos(): Act {
   };
 }
 
-/** A snow leopard cub hops from stone to stone, one for every lesson, up to the next lantern, and a star comes out over it. Over them the sun goes along its wire, and after dark the moon. */
+/** A snow leopard cub hops from stone to stone, one for every lesson, up to the next lantern, and a crescent comes out over it. Over them the sun goes along its wire, and after dark the moon. */
 function thePath(): Act {
   /** How many lessons there are up to each lantern. */
   const LESSONS = [0, 7, 7, 12, 6], HOP = 0.29;
@@ -419,7 +420,7 @@ function thePath(): Act {
   let stops: number[] | null = null, step = -1, way = 0, from = 0, to = 0, hops = 1, takes = 0, turn = 0;
   const lit = [9, -1, -1, -1, -1];
   return {
-    next: 'Next lesson',
+    next: say('Next lesson', 'Следующий урок'),
     run(s) {
       const { marks, route, still, time, since: t } = s, dt = Math.min(s.dt, 0.05);
       const on = (share: number, out: THREE.Vector3) => { const k = clamp(share, 0, 1) * (route.length - 1), i = Math.min(route.length - 2, Math.floor(k)); return out.lerpVectors(route[i], route[i + 1], k - i); };
@@ -444,12 +445,12 @@ function thePath(): Act {
       s.shade(0, at.x, at.z, 0.085, 0.5 - 2.2 * (high + 0.04 * glad));
 
       for (let i = 0; i < 5; i++) {
-        // a star comes out when the cub gets there, and goes when it passes on its way back
+        // it comes out when the cub gets there, and goes when it passes on its way back
         const won = i === 0 || (i < step ? true : i === step && landed) || (back && way > stops[i] - 0.01);
         lit[i] = won ? (lit[i] < 0 ? (still ? 9 : 0) : lit[i] + dt) : -1;
-        const star = s.home(`star${i}`), age = lit[i];
-        ahead.copy(star.at).y += still ? 0 : 0.007 * Math.sin(time * 1.6 + i * 1.3) + 0.05 * Math.exp(-age * 3);
-        s.put(`star${i}`, ahead, still ? 0 : TURN * (1 - smootherstep(age, 0, 1.3)) + 0.35 * Math.sin(time * 0.9 + i), 0, 0, age < 0 ? 0 : still ? 1 : pop(age / 0.5));
+        const age = lit[i];
+        ahead.copy(s.home(`crescent${i}`).at).y += still ? 0 : 0.007 * Math.sin(time * 1.6 + i * 1.3) + 0.05 * Math.exp(-age * 3);
+        s.put(`crescent${i}`, ahead, still ? 0 : TURN * (1 - smootherstep(age, 0, 1.3)) + 0.35 * Math.sin(time * 0.9 + i), 0, 0, age < 0 ? 0 : still ? 1 : pop(age / 0.5));
       }
 
       // the wire: from one side of the land to the other, and small where it touches the ground
@@ -473,7 +474,7 @@ function pult(): Act {
   let waits = 0, sent = -1, was = 0, look = 0, nod = 0, cut = 0;
   const far = [0, 1], size = [1, 0], from = [0, 1], had = [1, 0];
   return {
-    next: 'Approve',
+    next: say('Approve', 'Одобрить'),
     run(s) {
       const { marks, still, time, step, since: t } = s, dt = Math.min(s.dt, 0.05), phone = s.home('clip0'), { screen } = marks, fits = marks.fits.x, lean = marks.lean.x;
       const press = s.home('button'), down = still || step < 1 ? 0 : smootherstep(t, 0, 0.1) * (1 - smootherstep(t, 0.16, 0.42));

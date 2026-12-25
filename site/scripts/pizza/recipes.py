@@ -376,48 +376,67 @@ def plan():
     return b.sheets
 
 
-def star():
-    """The Path: a star with eight points, woven out of courgette like the tiles of the arch, with dates and pomegranate. No ham on this one."""
-    b = base(Board(83), sauce='#efd9a2', cheese=('#fffaf0', '#f7e2b0'), cover=0.80, toast=0.95, oil=0.35)
-    far = 0.715
-    near, rows = far * math.sqrt(0.5), []
-    for square in (0, 1):
-        for i in range(4):
-            m = TAU * i / 4 + square * TAU / 8
-            rows.append((s.ribbon(b.rng, 2 * near + 0.075), m, square))
-            b.lay(rows[-1][0], near * math.cos(m), near * math.sin(m), m, limp=1, sink=0.0)
-    # over one, under the next: where the first square is to be on top, a piece of it is laid there once more
-    for w, m, square in rows:
-        if square == 0:
-            u = np.linspace(-1, 1, w.p.shape[0]) * (near + 0.0375) - near * math.tan(TAU / 16)
-            i = np.flatnonzero(np.abs(u) < 0.150)
-            on = Sheet(w.p[i, :, 0], w.p[i, :, 1], w.p[i, :, 2] + 0.0003 + 0.040 * step(0.150, 0.062, np.abs(u[i]))[:, None], w.c[i], w.r[i])
-            b.add(on)
-    ruby = lambda g: s.grain(g, g.uniform(0.040, 0.050), g.uniform(0.031, 0.037), ('#e0244a', '#8f0b26'), 0.06)
-    for i in range(8):
-        a = TAU * i / 8
-        # a date to every corner of the eight, a jewel in every point of the star
-        b.lay(s.date(b.rng, 0.205), 0.300 * math.cos(a), 0.300 * math.sin(a), a - math.pi / 2, limp=0, sink=0.004)
-        for k in (-1, 0, 1):
-            v, q = a + 0.052 * k, 0.590 + (0.030 if k == 0 else -0.014)
-            b.lay(ruby(b.rng), q * math.cos(v), q * math.sin(v), a + 0.8 * k, limp=0, sink=0.002)
-        # and outside, between the points
-        a += TAU / 16
-        if i % 2:
-            b.lay(s.walnut(b.rng, 0.078), 0.672 * math.cos(a), 0.672 * math.sin(a), a - math.pi / 2, limp=0, sink=0.006)
-        else:
-            for k in (-1, 1):
-                v = a + 0.115 * k
-                b.lay(s.mint(b.rng, 0.205), 0.665 * math.cos(v), 0.665 * math.sin(v), a - math.pi / 2 - 1.05 * k, limp=0.5, tip=0.05)
-    for n, q in ((1, 0.0), (6, 0.050), (12, 0.098)):
-        for i in range(n):
-            v = TAU * i / n + q * 9
-            b.lay(ruby(b.rng), q * math.cos(v), q * math.sin(v), v, limp=0.2, sink=0.002)
-    for i in range(8):
-        a = TAU * (i + 0.5) / 8
-        b.lay(s.mint(b.rng, 0.15), 0.385 * math.cos(a), 0.385 * math.sin(a), a - math.pi / 2, limp=0.6)
-    b.strew(lambda g: s.grain(g, 0.034, 0.017, ('#b6cf57', '#7f9a34'), 0.5), 46, 0.14, 0.76, 0.05, limp=0.6, sink=0.002)
-    drops(b, 30, '#e0a01c')
+def field(color, far):
+    """A round field of pesto in the middle of the cheese."""
+    def paint(x, y, t, a, top, mid, rough, seed):
+        k = step(far + 0.007, far - 0.007, np.hypot(x, y) + 0.020 * (fbm(x * 13, y * 13, seed + 40, 3) - 0.5))
+        n, fine, dark = fbm(x * 17, y * 17, seed + 41, 4), fbm(x * 48, y * 48, seed + 42, 2), fbm(x * 37 + 5, y * 37, seed + 44, 2)
+        green = mix(lin(color) * 0.60, lin(color) * 1.35, 0.55 * n + 0.45 * fine)
+        # chopped leaves, crumbs of nut, and the oil they stand in
+        green = mix(green, lin('#17330c'), step(0.56, 0.72, dark) * 0.65)
+        green = mix(green, lin('#a9bd62'), step(0.70, 0.80, fine) * 0.55)
+        shine = step(0.50, 0.66, fbm(x * 9, y * 9, seed + 43, 2))
+        return mix(top, green, k), mix(mid, 0.098 + 0.022 * n + 0.010 * (fine - 0.5), k), mix(rough, mix(0.44, 0.14, shine), k)
+    return paint
+
+
+# "The path" in Arabic, which is the app's own name: its letters in one outline, as wide as a thousand. Set in Mirza Bold (SIL Open Font License)
+TARIQ = (
+    'M23 -10Q8 -10 -7 0Q-16 6 -22 14Q-27 21 -27 22Q-45 2 -61 -26Q-61 -26 -52 -35Q-42 -44 -34 -57Q-26 -70 -26 -84Q-26 -101 -39 -114Q-53 -127 -83 -144'
+    'Q-106 -157 -125 -167Q-143 -177 -150 -181L-136 -200Q-131 -198 -120 -196Q-109 -195 -101 -195L-90 -195Q-82 -196 -78 -196Q-54 -196 -37 -185'
+    'Q-24 -176 -12 -156Q0 -134 5 -114Q9 -94 9 -70Q18 -72 29 -72L87 -72L133 -72Q147 -71 175 -71Q201 -71 213 -71Q225 -71 243 -72L264 -72L332 -72'
+    'Q346 -72 359 -68Q372 -62 382 -51Q391 -41 397 -26Q402 -11 402 6Q402 14 397 53L394 72L389 105Q388 111 388 113Q388 122 392 128Q396 134 400 137'
+    'Q405 141 406 141Q390 157 382 169Q373 181 367 199L333 147Q335 144 338 131Q342 118 347 100Q348 96 352 82Q355 68 359 49Q363 30 365 6Q352 -10 330 -10'
+    'L270 -10Q256 -10 245 -14Q262 9 262 34Q262 53 242 69Q233 76 224 79Q214 83 206 83Q186 83 167 72Q148 61 131 42Q133 51 133 60Q133 68 132 72Q132 79 128 105'
+    'Q127 112 127 114Q127 123 131 129Q135 135 139 138Q143 141 145 142Q131 155 121 171Q111 188 106 200L72 148Q74 145 78 134Q82 123 86 108Q97 62 100 7L84 -10'
+    'L23 -10M-284 -10Q-288 19 -299 39Q-303 48 -313 57Q-322 65 -336 65Q-348 65 -358 58Q-369 51 -376 36Q-389 13 -389 -12Q-389 -27 -384 -40Q-380 -53 -372 -60'
+    'Q-359 -72 -331 -72L-316 -72Q-316 -83 -321 -92Q-326 -102 -334 -109Q-355 -128 -396 -128Q-419 -128 -434 -124Q-448 -119 -456 -109Q-467 -95 -467 -73'
+    'Q-467 -64 -466 -56Q-464 -48 -463 -46L-483 -39Q-484 -42 -488 -52Q-492 -63 -496 -79Q-500 -96 -500 -112Q-500 -128 -494 -144Q-483 -170 -458 -183'
+    'Q-434 -197 -398 -197Q-369 -197 -346 -186Q-325 -176 -311 -157Q-298 -140 -291 -118Q-284 -96 -283 -72L-210 -72Q-174 -72 -156 -43Q-140 -19 -140 9'
+    'Q-140 30 -148 46Q-155 63 -163 74Q-171 84 -172 84Q-172 84 -172 84Q-181 74 -188 64Q-194 54 -202 38L-184 18Q-177 13 -172 6Q-176 -2 -187 -6'
+    'Q-197 -10 -207 -10L-284 -10M491 199L473 199Q468 194 460 182Q452 169 444 154Q444 150 445 131Q446 112 449 82Q453 47 457 20Q457 16 458 13Q458 10 459 8'
+    'Q460 -5 461 -13Q463 -29 463 -45Q463 -56 462 -63Q462 -70 462 -72L484 -72Q484 -71 487 -62Q490 -54 493 -41Q500 -7 500 41Q500 77 496 117L493 139'
+    'Q492 155 492 174Q491 193 491 199M-300 103Q-291 112 -288 117Q-292 125 -300 133Q-308 142 -319 147Q-324 140 -341 124Q-351 138 -368 147Q-371 143 -381 133'
+    'Q-390 123 -396 118Q-382 108 -365 88Q-354 97 -340 113Q-325 100 -316 88Q-309 93 -300 103M-176 -148Q-167 -138 -164 -133Q-168 -125 -176 -117'
+    'Q-184 -109 -195 -103Q-200 -110 -217 -126Q-227 -112 -244 -103Q-247 -107 -257 -117Q-266 -127 -272 -132Q-258 -142 -241 -162Q-230 -153 -216 -137'
+    'Q-204 -148 -192 -162Q-185 -157 -176 -148M185 30Q209 30 219 12Q209 3 199 -2Q180 -10 156 -10L124 -10Q133 -1 140 6Q165 30 185 30M-358 -7Q-363 -3 -363 4'
+    'Q-363 14 -357 20Q-351 25 -343 25Q-324 25 -316 -10L-337 -10Q-353 -10 -358 -7'
+)
+
+
+def crescent():
+    """The Path: a crescent and a star on green, and "the path" written between its horns. Round it lie twelve dates, as many as a year has moons. No ham on this one."""
+    b = base(Board(83), sauce='#efd9a2', cheese=('#fffaf0', '#f7e2b0'), cover=0.95, toast=0.75, oil=0.35, swirl=field('#3f7a1f', 0.592))
+    a = np.linspace(0, TAU, 361)
+    b.lay(s.thread(np.stack([0.598 * np.cos(a), 0.598 * np.sin(a)], 1), 0.0085 * (0.75 + 0.5 * s.round_noise(a, 21, 5)), '#e39a17', 0.05), 0, 0, 0, limp=1, sink=0.0)
+    big, small, up, low = 0.552, 0.462, 0.172, -0.012
+    b.lay(s.moon(b.rng, big, small, up), 0, low, 0, limp=0.9, sink=0.0)
+    # sesame and black cumin, as on the bread of Ramadan
+    for x, y in b.rng.uniform(-big, big, (900, 2)):
+        if min(big - math.hypot(x, y), math.hypot(x, y - up) - small) > 0.062:
+            seed = (0.030, 0.018, ('#fffaea', '#ecd3a0'), 0.4) if b.rng.random() < 0.62 else (0.023, 0.013, ('#1d1613', '#3a2d26'), 0.5)
+            b.lay(s.grain(b.rng, *seed), x, y + low, limp=0.4, sink=0.001)
+    b.lay(s.five(b.rng), 0, 0.392, 0, limp=0.9, sink=0.0)
+    b.lay(s.written(b.rng, TARIQ, 0.712, 0.004), 0, 0.040, 0, limp=0.9, sink=0.0)
+    for i in range(12):
+        a = TAU * (i + 0.5) / 12
+        b.lay(s.date(b.rng, 0.198), 0.692 * math.cos(a), 0.692 * math.sin(a), a, limp=0, sink=0.004)
+        # and grains of pomegranate between them
+        for k, q in ((-1, 0.672), (0, 0.700), (1, 0.672), (-0.55, 0.727), (0.55, 0.727)):
+            v = a + TAU / 24 + 0.066 * k
+            b.lay(s.grain(b.rng, b.rng.uniform(0.044, 0.050), b.rng.uniform(0.034, 0.039), ('#e0244a', '#8f0b26'), 0.06), q * math.cos(v), q * math.sin(v), limp=0, sink=0.002)
+    b.strew(lambda g: s.grain(g, 0.028, 0.014, ('#b6cf57', '#7f9a34'), 0.5), 44, 0.62, 0.775, 0.045, limp=0.6, sink=0.002)
+    drops(b, 10, '#e0a01c')
     return b.sheets
 
 
@@ -463,4 +482,4 @@ def broadcast():
     return b.sheets
 
 
-ALL = {'house': house, 'fit-fresh': fresh, 'jpass': vault, 'lefiria': forest, 'mobile-jarvis': signal, 'tourricon': mountain, 'kyrgyzreos': plan, 'the-path': star, 'pult': broadcast}
+ALL = {'house': house, 'fit-fresh': fresh, 'jpass': vault, 'lefiria': forest, 'mobile-jarvis': signal, 'tourricon': mountain, 'kyrgyzreos': plan, 'the-path': crescent, 'pult': broadcast}

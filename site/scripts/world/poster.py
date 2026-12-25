@@ -80,7 +80,7 @@ def halves(x, y):
     return over(over(day, hexa('#fffaf0'), step(-0.012, -0.010, torn)), plan, step(0.0, 0.002, torn))
 
 
-@shot('the-path', eye=(0.16, -1.45, 0.33), aim=(0.022, 0.20, 0.372), wide=35.5, less=('sun', 'moon', 'wire', 'hour', 'star0', (-0.021, -0.490)), sun=((-0.62, -0.55, 0.50), (1.0, 0.72, 0.46), 4.4),
+@shot('the-path', eye=(0.16, -1.45, 0.33), aim=(0.022, 0.20, 0.372), wide=35.5, less=('sun', 'moon', 'wire', 'hour', 'crescent0', 'crescent4', (-0.021, -0.490)), sun=((-0.62, -0.55, 0.50), (1.0, 0.72, 0.46), 4.4),
       fill=((0.72, 0.72, 1.0), 0.72), haze=('#ffd9a0', 1.55, 0.55), pose=lambda w: {'cub': ((-0.195, -0.420, 0.118), 0.42)})
 def dawn(x, y):
     """The sun comes up behind the arch."""

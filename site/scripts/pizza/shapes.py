@@ -4,6 +4,7 @@ them, drawn from above, since that is the only side that is ever seen. The pizza
 which is fifteen centimetres.
 """
 import math
+import re
 import numpy as np
 
 TAU = math.tau
@@ -446,24 +447,90 @@ def fried(rng, r=0.15):
     return Sheet(x, y, z, k, mix(0.34, 0.10, on))
 
 
-# ---------- for the star with eight points ----------
+# ---------- what is cut out: a moon, a star and a word ----------
 
-def ribbon(rng, long, wide=0.092):
-    """A courgette cut lengthwise and grilled: pale, its skin along both edges, with stripes from the iron."""
+def curves(path):
+    """The closed lines of a drawing that is made of M, L and Q, as points. A thousand of its units are one."""
+    lines = []
+    for verb, rest in re.findall('([MLQ])([^MLQ]*)', path):
+        q = np.array(rest.split(), float).reshape(-1, 2) / 1000
+        if verb == 'M':
+            lines.append([q[0]])
+        elif verb == 'L':
+            lines[-1].append(q[0])
+        else:
+            a = lines[-1][-1]
+            lines[-1] += [(1 - t) ** 2 * a + 2 * t * (1 - t) * q[0] + t * t * q[1] for t in np.linspace(0, 1, 6)[1:]]
+    return [np.array(line) for line in lines]
+
+
+def within(x, y, lines):
+    """How deep inside of these closed lines every point is; less than 0 is how far outside."""
+    far, inside = np.full(np.shape(x), np.inf), np.zeros(np.shape(x), bool)
+    for line in lines:
+        for (ax, ay), (bx, by) in zip(line, np.roll(line, -1, 0)):
+            dx, dy = bx - ax, by - ay
+            if dx or dy:
+                t = np.clip(((x - ax) * dx + (y - ay) * dy) / (dx * dx + dy * dy), 0, 1)
+                far = np.minimum(far, np.hypot(x - ax - t * dx, y - ay - t * dy))
+            if dy:
+                inside ^= ((ay > y) != (by > y)) & (x < ax + (y - ay) * dx / dy)
+    return np.where(inside, far, -far)
+
+
+def cut(deep, reach, tall, soft, paint, fine=0.0034):
+    """A piece as thick as `tall` and round at its edge for `soft`. `deep` says how deep inside of it a point is, `reach` how far it goes to all four sides. The sheet dives away where the piece ends."""
+    x, y = np.meshgrid(*(np.linspace(-r, r, int(2 * r / fine)) for r in reach), indexing='ij')
+    d = deep(x, y)
+    c, up, rough = paint(x, y, d)
+    z = (tall + up) * edge(1 - np.clip(d / soft, 0, 1), 2.4, 0.5) + 0.002
+    return Sheet(x, y, np.where(d > 0, z, np.maximum(d * 9, -0.07)), c, rough)
+
+
+def moon(rng, big=0.55, small=0.462, up=0.172):
+    """A crescent of saffron cheese off the grill, its horns up, as it stands on a dome. A line is scored all along its edge."""
     s = rng.integers(1000)
-    u, c = strip(max(40, int(long * 130)), 21)
-    y = long * (u - 0.5)
-    x = c * wide / 2 * (1 + 0.10 * (fbm(y * 7, y * 0, s, 2) - 0.5))
-    n = fbm(x * 26, y * 26, s + 1, 3)
-    z = (0.017 + 0.007 * (fbm(x * 8, y * 8, s + 2, 2) - 0.5)) * edge(c, 9, 0.5) * edge(2 * u - 1, 40, 0.5) + 0.002
-    k = mix(lin('#cddb85'), lin('#a8c457'), n)
-    k = mix(k, lin('#eef0c0'), step(0.55, 0.10, np.abs(c)) * 0.65)
-    seeds = step(0.66, 0.76, value(y * 44, c * 3.2 + 5, s + 3)) * step(0.42, 0.25, np.abs(c))
-    k = mix(k, lin('#f8f3d2'), seeds * 0.8)
-    k = mix(k, lin('#336f1f'), step(0.70, 0.90, np.abs(c)))
-    iron = step(0.72, 0.95, np.sin((y + 0.55 * x) * TAU / 0.105 + s))
-    k = mix(k, lin('#5a3512'), iron * (0.35 + 0.5 * n))
-    return Sheet(x, y, z, k, 0.34)
+
+    def paint(x, y, d):
+        n = fbm(x * 13, y * 13, s, 4)
+        k = mix(lin('#ffcf45'), lin('#f0a21d'), step(0.30, 0.74, n))
+        k = mix(k, lin('#b8651a'), np.clip(step(0.58, 0.76, fbm(x * 8 + 3, y * 8, s + 2, 3)) * 0.45 + step(0.030, 0.0, d) * 0.55, 0, 1))
+        line = step(0.0075, 0.0030, np.abs(d - 0.040))
+        return mix(k, lin('#7d3d10'), line * 0.85), 0.006 * (n - 0.5) - 0.012 * line, mix(0.30, 0.55, line)
+    return cut(lambda x, y: np.minimum(big - np.hypot(x, y), np.hypot(x, y - up) - small), (big + 0.02, big + 0.02), 0.046, 0.030, paint)
+
+
+def five(rng, r=0.142):
+    """A star with five points: a slice of carambola, which grows like that."""
+    s = rng.integers(1000)
+    a = TAU / 4 + TAU * np.arange(10) / 10
+    q = np.where(np.arange(10) % 2, 0.47, 1.0) * (r - 0.014)
+    line = [np.stack([q * np.cos(a), q * np.sin(a)], 1)]
+
+    def paint(x, y, d):
+        n, v = fbm(x * 22, y * 22, s, 3), np.arctan2(y, x) - TAU / 4
+        k = mix(lin('#ffe25a'), lin('#f6bd22'), step(0.25, 0.8, n))
+        # the walls between its five chambers are paler, and in every one lies a seed
+        k = mix(k, lin('#fff3b0'), step(0.10, 0.0, np.abs(np.sin(v * 5 / 2))) * step(0.012, 0.03, np.hypot(x, y)) * step(0.0, 0.02, d) * 0.75)
+        k = mix(k, lin('#a8761a'), step(0.013, 0.003, d) * 0.8)
+        for i in range(5):
+            b = TAU / 4 + TAU * (i + 0.5) / 5
+            u, w = x * math.cos(b) + y * math.sin(b) - 0.030, -x * math.sin(b) + y * math.cos(b)
+            k = mix(k, lin('#6b3d16'), step(1, 0.6, np.hypot(u / 0.013, w / 0.0062)))
+        return k, 0.003 * (n - 0.5), 0.16
+    return cut(lambda x, y: within(x, y, line) + 0.014, (r + 0.01, r + 0.01), 0.036, 0.018, paint, 0.0026)
+
+
+def written(rng, path, wide, bold=0.0):
+    """A word in thick cream, squeezed out of a bag."""
+    s = rng.integers(1000)
+    lines = [line * wide for line in curves(path)]
+    reach = np.abs(np.concatenate(lines)).max(0) + bold + 0.012
+
+    def paint(x, y, d):
+        n = fbm(x * 18, y * 18, s, 3)
+        return mix(mix(lin('#fffefa'), lin('#f6ecd4'), n), lin('#e4d3a8'), step(0.007, 0.0, d) * 0.7), 0.005 * (n - 0.5), 0.34
+    return cut(lambda x, y: within(x, y, lines) + bold, reach, 0.040, 0.017, paint, 0.0026)
 
 
 def date(rng, long=0.20):
@@ -482,20 +549,6 @@ def date(rng, long=0.20):
     nut.p[..., 0], nut.p[..., 1] = -nut.p[..., 1].copy(), nut.p[..., 0].copy()
     nut.p[..., 2] += 0.026
     return [Sheet(x, y, z, k, 0.2), nut]
-
-
-def walnut(rng, r=0.082):
-    """Half of one, folded like a brain."""
-    s = rng.integers(1000)
-    t, a = disc(44, 80)
-    out = r * (0.93 + 0.16 * round_noise(a, 9, s, 3))
-    x, y = out * t * np.cos(a) * 0.86, out * t * np.sin(a) * 1.08
-    warp = 0.030 * (fbm(x * 16, y * 16, s + 1, 3) - 0.5)
-    folds = np.abs(np.sin((np.abs(x) * 0.8 + 0.6 * y + warp) * 92)) * 0.6 + 0.4 * np.abs(np.sin((y - np.abs(x) * 0.5 + warp) * 70))
-    split = step(0.012, 0.0, np.abs(x + 0.25 * warp))
-    z = r * 0.80 * edge(t, 2.6, 0.5) * (0.60 + 0.40 * folds) - 0.016 * split
-    k = mix(lin('#8a5122'), lin('#e2b475'), np.clip(folds * 1.15 - 0.6 * split, 0, 1))
-    return Sheet(x, y, np.maximum(z, 0.003), mix(k, lin('#6b3a16'), step(0.55, 0.75, fbm(x * 30, y * 30, s + 2, 3)) * 0.4), 0.5)
 
 
 def mint(rng, long=0.24):

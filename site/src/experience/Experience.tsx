@@ -86,7 +86,7 @@ const Whole = ({ children }: { children: (whole: ReturnType<typeof useWhole>) =>
 
 export function Experience() {
   const mobile = useStore((s) => s.mobile);
-  // Quality follows the frame rate: see ./quality and ./pace. A preset on
+  // Quality follows the frame rate, one rung at a time: see ./quality and ./Pace. A preset on
   // trial (`?proto`) brings a ladder of its own, or holds one rung.
   const seen = useSeen();
   const gfx = useProto((s) => s.gfx);
@@ -124,7 +124,7 @@ export function Experience() {
       }}
     >
       <Time />
-      {adapt && <Pace key={gfx} rungs={rungs} start={start} onRung={(r) => setAt({ gfx, rung: r })} />}
+      {adapt && <Pace key={gfx} top={rungs.length - 1} start={start} onRung={(r) => setAt({ gfx, rung: r })} />}
       <Suspense fallback={null}>
         <Whole>
           {({ Building, last }) => (

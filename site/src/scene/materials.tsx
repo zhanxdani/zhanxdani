@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
-import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
+import { fetchTexture, useTexture } from './picture';
 
 /**
  * Material sheets generated for the land, the cook and the game (see the README, "Artwork"). The diner itself
@@ -18,6 +18,10 @@ export const MAT = {
   card: '/art/mat/card.webp',
   boxlid: '/art/mat/boxlid.webp',
   sand: '/art/sand.webp',
+  /** These three are pictures of their own and not sheets. Nothing shows the house's pizza larger than its small picture is (scripts/hall/pack.py small). */
+  sky: '/art/sky.webp',
+  emblem: '/art/emblem.webp',
+  pizza: '/art/small/pizza-house.webp',
 } as const;
 export type MatName = keyof typeof MAT;
 
@@ -86,5 +90,6 @@ export function usePicture(name: MatName) {
   }, [base]);
 }
 
-// one by one: a list is remembered as a list, and whoever asks for a single sheet of it would wait for it again
-for (const sheet of Object.values(MAT)) useTexture.preload(sheet);
+/** All of them. */
+export const sheetsCome = Promise.all(Object.values(MAT).map(fetchTexture));
+sheetsCome.catch(() => { /* said again to whoever draws with them */ });

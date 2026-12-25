@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { play } from '../../audio/sound';
 import { nextRecord } from '../../audio/jukebox';
+import { t } from '../../lang';
 import { useStore } from '../../state/store';
 import { notOurs } from '../../experience/park';
 
@@ -9,7 +10,7 @@ export function changeRecord() {
   play('switch', 1.5);
   const title = nextRecord();
   const s = useStore.getState();
-  s.toast$(`Now playing: ${title}${s.soundOn ? '' : ' (the sound is off)'}`, 2600, 'note');
+  s.toast$(`${t('Now playing:', 'Сейчас играет:')} ${title}${s.soundOn ? '' : t(' (the sound is off)', ' (звук выключен)')}`, 2600, 'note');
 }
 
 /** J changes the record from anywhere in the scene, unless the visitor is typing. */

@@ -3,6 +3,7 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { play } from '../../audio/sound';
 import { products } from '../../content';
+import { t as say } from '../../lang';
 import { saving } from '../../lib/capability';
 import { powerAt } from '../../lib/power';
 import { allPizzasViewed, useStore } from '../../state/store';
@@ -96,7 +97,7 @@ export function Kiosk({ front }: { front: FrontParts }) {
       counter.world = null;
       if (seated) {
         s.set({ said: s.said + 1 });
-        s.toast$('This one would not open. Try it again in a while.', 3200);
+        s.toast$(say('This one would not open. Try it again in a while.', 'Эта пицца не открылась. Попробуйте чуть позже.'), 3200);
       }
     }
     products.forEach((p, i) => {
@@ -142,7 +143,7 @@ export function Kiosk({ front }: { front: FrontParts }) {
         n.size = still ? 1 : 0;
         play('ding');
         s.set({ said: s.said + 1 });
-        s.toast$('A fresh one, on the house.', 2600);
+        s.toast$(say('A fresh one, on the house.', 'Свежая, за счёт заведения.'), 2600);
       }
     });
     pies.carry(camera, still);

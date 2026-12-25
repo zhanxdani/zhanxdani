@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { tourText } from '../content';
 import { start } from '../game/delivery';
+import { t } from '../lang';
 import { STAMPS, cardFull, count } from '../loyalty/card';
 import { useStore } from '../state/store';
 import { begin } from '../tour/tour';
@@ -25,10 +26,10 @@ export function Doings({ done }: { done?: () => void }) {
   );
   return (
     <>
-      {row('tour-start', 'tour', stop ? tourText.resume : tourText.begin, () => begin(), { note: '1 min' })}
-      {row('walk-toggle', walk ? 'close' : 'walk', walk ? 'Stop walking' : 'Walk around', () => set({ walk: !walk }), { key: 'G', on: walk })}
-      {!driving && row('game-start', 'pizza', 'Play delivery', start)}
-      {row(`card-toggle ${fresh ? 'fresh' : ''} ${cardFull(stamps) ? 'full' : ''}`, 'card', 'Loyalty card', () => set({ cardOpen: !open }), { note: `${count(stamps, STAMPS)}/${STAMPS.length}`, key: 'L', dialog: true })}
+      {row('tour-start', 'tour', stop ? tourText.resume : tourText.begin, () => begin(), { note: t('1 min', '1 мин') })}
+      {row('walk-toggle', walk ? 'close' : 'walk', walk ? t('Stop walking', 'Хватит гулять') : t('Walk around', 'Погулять'), () => set({ walk: !walk }), { key: 'G', on: walk })}
+      {!driving && row('game-start', 'pizza', t('Play delivery', 'Развозить пиццу'), start)}
+      {row(`card-toggle ${fresh ? 'fresh' : ''} ${cardFull(stamps) ? 'full' : ''}`, 'card', t('Loyalty card', 'Карта гостя'), () => set({ cardOpen: !open }), { note: `${count(stamps, STAMPS)}/${STAMPS.length}`, key: 'L', dialog: true })}
     </>
   );
 }
@@ -41,8 +42,8 @@ function useFresh(many: number) {
   const [settled, settle] = useState(shown), fresh = many > settled;
   useEffect(() => {
     if (!fresh) return;
-    const t = window.setTimeout(() => { shown = many; settle(many); }, 1400);
-    return () => window.clearTimeout(t);
+    const over = window.setTimeout(() => { shown = many; settle(many); }, 1400);
+    return () => window.clearTimeout(over);
   }, [fresh, many]);
   return fresh;
 }

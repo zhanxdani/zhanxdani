@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react';
 import { person, products, tableText } from '../content';
 import type { DinerState } from '../lib/wait';
+import { keepers, t } from '../lang';
 import { TOUCH } from '../lib/capability';
-import { named, openBox, shutBox, useDesk } from './desk';
+import { leave, left, type Left, moved, named, near, openBox, shutBox, useDesk } from './desk';
+import { LangSwitch } from '../ui/LangSwitch';
 import { Layers } from './Layers';
 import { BOX, layOut, type Frame } from './layout';
 import { Overlay, type Draw, type Say } from './Overlay';
@@ -27,6 +29,8 @@ const LEGIBLE = 0.7, STUDIED = 6;
 const PHONE = '(max-width: 760px)';
 const onPhone = (tell: () => void) => { const m = window.matchMedia(PHONE); m.addEventListener('change', tell); return () => m.removeEventListener('change', tell); };
 const isPhone = () => window.matchMedia(PHONE).matches;
+/** The sheet that something on the table belongs to. */
+const sheetOf = (el: EventTarget | null) => (el as Element | null)?.closest<HTMLElement>('[data-frame]')?.dataset.frame;
 
 type Props = {
   /** False while the diner is in front: the table then leaves the keyboard alone. */
@@ -72,21 +76,38 @@ export default function Table({ active = true, diner = 'none', onDiner }: Props)
 
   /** The posters are fetched in full once one is close enough to a box to see the difference. */
   const sharpen = useCallback((v: View, { w, h }: Size) => {
-    const { near } = useDesk.getState(), more = frames.filter((f) => f.box && f.w * v.k * devicePixelRatio > 500 && !near.includes(f.id)
-      && v.x + f.x * v.k < w && v.x + (f.x + f.w) * v.k > 0 && v.y + f.y * v.k < h && v.y + (f.y + f.h) * v.k > 0);
-    if (more.length) useDesk.setState({ near: [...near, ...more.map((f) => f.id)] });
+    near(...frames.filter((f) => f.box && f.w * v.k * devicePixelRatio > 500
+      && v.x + f.x * v.k < w && v.x + (f.x + f.w) * v.k > 0 && v.y + f.y * v.k < h && v.y + (f.y + f.h) * v.k > 0).map((f) => f.id));
   }, [frames]);
 
+  /** Whether the table is on the move, and where over it the mouse is. */
+  const going = useRef(false), mouse = useRef<[x: number, y: number] | null>(null);
+  /** Marks the sheet or the thing that is under the mouse. As long as the table goes past below it, none is. */
+  const point = (el: Element | null) => {
+    const over = sheetOf(el) ?? el?.closest<HTMLElement>('[data-loose]')?.dataset.loose ?? null;
+    if (useDesk.getState().over !== over) useDesk.setState({ over });
+  };
   const { viewport, world, view, zoomBy, panBy, flyTo, centerOn, jump } = useCanvas({
-    onView: (v, size) => {
-      sharpen(v, size);
-      if (zoomLabel.current) zoomLabel.current.textContent = `${Math.round(v.k * 100)}%`;
-      if (mini.current) {
-        Object.assign(mini.current.style, { left: `${(-v.x / v.k) * MINI}px`, top: `${(-v.y / v.k) * MINI}px`, width: `${(size.w / v.k) * MINI}px`, height: `${(size.h / v.k) * MINI}px` });
-        // a map is of no use as long as one sees all of the table
-        mini.current.parentElement!.classList.toggle('idle', size.h > H * v.k && size.w > W * v.k);
+    plane: { w: W, h: H },
+    // called for every frame: what has not changed is not written again, and what makes React work or fetches something waits for the end
+    onView: (v, size, moving) => {
+      going.current = moving;
+      if (!moving) {
+        sharpen(v, size);
+        // (the browser need not have noticed what has come under a mouse that did not move itself)
+        if (mouse.current) point(document.elementFromPoint(...mouse.current));
       }
-      draw.current?.(v, size);
+      const label = zoomLabel.current, percent = `${Math.round(v.k * 100)}%`, frame = mini.current;
+      if (label && label.textContent !== percent) label.textContent = percent;
+      if (frame) {
+        const u = MINI / v.k, wide = `${(size.w * u).toFixed(1)}px`, high = `${(size.h * u).toFixed(1)}px`;
+        if (frame.style.width !== wide) frame.style.width = wide;
+        if (frame.style.height !== high) frame.style.height = high;
+        frame.style.transform = `translate(${-v.x * u}px, ${-v.y * u}px)`;
+        // a map is of no use as long as one sees all of the table
+        frame.parentElement!.classList.toggle('idle', size.h > H * v.k && size.w > W * v.k);
+      }
+      draw.current?.to(v, size);
       study(v, size.w, size.h);
     },
     onHand: () => { fitted.current = false; setHandy(true); setStop(null); },
@@ -116,15 +137,26 @@ export default function Table({ active = true, diner = 'none', onDiner }: Props)
 
   // ---------- the first view ----------
   // a #link goes straight to its sheet; else one sees the whole table, or on a small screen the sheet that says who it is
-  const start = useCallback(() => {
+  const start = useCallback((as: Left | null = null) => {
     const vp = viewport.current;
-    if (frames.some((f) => f.id === named())) goTo(named(), { instant: true });
+    // whoever has switched the language finds the table as he left it
+    if (as?.phone === phone) {
+      if (as.fitted) { showAll({ instant: true }); return; }
+      fitted.current = false;
+      setHandy(true);
+      jump(as.view);
+    } else if (frames.some((f) => f.id === named())) goTo(named(), { instant: true });
     else if (phone || (vp && Math.min((vp.clientWidth - 262) / W, (vp.clientHeight - 94) / H) < 0.2)) show(frames[0], { instant: true });
     else showAll({ instant: true });
-  }, [frames, phone, W, H, viewport, goTo, show, showAll]);
-  const begin = useRef(start);
+  }, [frames, phone, W, H, viewport, goTo, show, showAll, jump]);
+  const begin = useRef(start), before = useRef(left);
   useLayoutEffect(() => { begin.current = start; });
-  useLayoutEffect(() => { begin.current(); }, [phone]);
+  useLayoutEffect(() => { begin.current(before.current); before.current = null; }, [phone]);
+  useEffect(() => {
+    const keep = () => { const { picked, open } = useDesk.getState(); leave({ view: view.current, fitted: fitted.current, phone, picked, open, moved: [...moved] }); };
+    keepers.add(keep);
+    return () => { keepers.delete(keep); };
+  }, [phone, view]);
   useEffect(() => {
     const size = () => { if (fitted.current) showAll({ instant: true }); }, hash = () => { if (named()) goTo(named()); };
     window.addEventListener('resize', size);
@@ -179,10 +211,10 @@ export default function Table({ active = true, diner = 'none', onDiner }: Props)
   }, [active, jump]);
 
   // says once that the 3D is there, and is gone again by itself
-  const [note, setNote] = useState(false), [held, setHeld] = useState(false), before = useRef(diner);
+  const [note, setNote] = useState(false), [held, setHeld] = useState(false), was = useRef(diner);
   useEffect(() => {
-    if (before.current !== 'ready' && ready && active) setNote(true);
-    before.current = diner;
+    if (was.current !== 'ready' && ready && active) setNote(true);
+    was.current = diner;
   }, [diner, ready, active]);
   useEffect(() => {
     if (!note || held) return;
@@ -221,27 +253,27 @@ export default function Table({ active = true, diner = 'none', onDiner }: Props)
     return () => window.removeEventListener('keydown', key);
   }, [active, stop, zoomBy, panBy, stepBack]);
 
-  const sheetOf = (e: React.SyntheticEvent) => (e.target as HTMLElement).closest<HTMLElement>('[data-frame]')?.dataset.frame;
   const onClick = (e: React.MouseEvent) => {
     if ((e.target as HTMLElement).closest('a, button, [data-loose]')) return;
-    const id = sheetOf(e);
+    const id = sheetOf(e.target);
     if (!id) useDesk.setState({ picked: null });
     else if (useDesk.getState().picked !== id) mine(() => goTo(id));
   };
-  const onOver = (e: React.PointerEvent) => {
+  const onMouse = (e: React.PointerEvent) => {
     if (e.pointerType !== 'mouse') return;
-    const over = sheetOf(e) ?? (e.target as HTMLElement).closest<HTMLElement>('[data-loose]')?.dataset.loose ?? null;
-    if (useDesk.getState().over !== over) useDesk.setState({ over });
+    mouse.current = [e.clientX, e.clientY];
+    if (e.type === 'pointerover' && !going.current) point(e.target as Element);
   };
   // whoever goes from link to link with the keyboard is taken along
   const onFocus = (e: React.FocusEvent) => {
-    const id = sheetOf(e);
+    const id = sheetOf(e.target);
     if (id && (e.target as HTMLElement).matches(':focus-visible') && useDesk.getState().picked !== id) mine(() => goTo(id, { open: false }));
   };
 
+  const follow = t(`Follow ${person.nickname}`, `Идти за ${person.nickname}`);
   return (
     <div className={`table-app${stop !== null ? ' following' : ''}${diving ? ' diving' : ''}${layout.narrow ? ' narrow' : ''}`}>
-      <div className="tb-viewport" ref={viewport} onClick={onClick} onPointerOver={onOver} onPointerLeave={() => useDesk.setState({ over: null })}>
+      <div className="tb-viewport" ref={viewport} onClick={onClick} onPointerOver={onMouse} onPointerMove={onMouse} onPointerLeave={() => { mouse.current = null; point(null); }}>
         <div className="tb-world" ref={world} style={{ width: W, height: H }} onFocus={onFocus}>
           <div className="tb-top" />
           <div className="tb-runner" style={{ top: runner.y, height: runner.h }} />
@@ -256,25 +288,26 @@ export default function Table({ active = true, diner = 'none', onDiner }: Props)
               ? <PizzaBox key={f.id} p={products[i]} i={i} f={f} onToggle={toggle} />
               : <Viewer key={f.id} f={f} state={diner} awake={active} title={tableText.viewer} onLook={dive} />;
           })}
-          <Things layout={layout} view={view} redraw={() => { const v = viewport.current; if (v) draw.current?.(view.current, { w: v.clientWidth, h: v.clientHeight }); }} onTap={(id) => { if (id === 'phone') mine(() => goTo('napkin')); }} />
+          <Things layout={layout} view={view} redraw={() => draw.current?.again()} onTap={(id) => { if (id === 'phone') mine(() => goTo('napkin')); }} />
         </div>
       </div>
 
-      <Overlay layout={layout} world={world} view={view} draw={draw} cursor={cursor} name={person.nickname} />
+      <Overlay layout={layout} world={world} draw={draw} cursor={cursor} name={person.nickname} />
 
       {/* ---------- the tool's own chrome ---------- */}
       <header className="tb-bar">
         <img src="/art/emblem.webp" alt="" width="30" height="30" />
-        <p className="tb-file"><b>{person.nickname}&apos;s Pizza</b> <span>The table</span></p>
+        <p className="tb-file"><b>{person.nickname}&apos;s Pizza</b> <span>{t('The table', 'Стол')}</span></p>
         <span className="tb-spacer" />
         {stops.length > 0 && (
-          <button type="button" className="tb-follow" aria-label={`Follow ${person.nickname}`} aria-pressed={stop !== null} onClick={() => setStop(stop === null ? 0 : null)}>
+          <button type="button" className="tb-follow" aria-label={follow} aria-pressed={stop !== null} onClick={() => setStop(stop === null ? 0 : null)}>
             <i aria-hidden>{person.nickname.charAt(0)}</i>
-            <span>{stop === null ? `Follow ${person.nickname}` : 'Stop following'}</span>
+            <span>{stop === null ? follow : t('Stop following', 'Остановиться')}</span>
           </button>
         )}
         {/* a page of its own: the diner that is kept warm behind this one would not outlive a change of route */}
-        <a href="/cv" aria-label="Plain CV"><span>Plain </span>CV</a>
+        <a href="/cv" aria-label={t('Plain CV', 'Обычное резюме')}>{t<ReactNode>(<><span>Plain </span>CV</>, 'Резюме')}</a>
+        <LangSwitch />
         {has3D && <Sign state={diner} onEnter={enter} />}
       </header>
 
@@ -283,8 +316,8 @@ export default function Table({ active = true, diner = 'none', onDiner }: Props)
           <div className="tb-toast" onPointerEnter={() => setHeld(true)} onPointerLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)}>
             <i aria-hidden />
             <p><b>{tableText.ready}</b> <span>{tableText.readyText}</span></p>
-            <button type="button" className="tb-toast-go" onClick={enter}>Step inside</button>
-            <button type="button" className="tb-toast-shut" onClick={() => { setNote(false); setHeld(false); }} aria-label="Close">×</button>
+            <button type="button" className="tb-toast-go" onClick={enter}>{t('Step inside', 'Войти')}</button>
+            <button type="button" className="tb-toast-shut" onClick={() => { setNote(false); setHeld(false); }} aria-label={t('Close', 'Закрыть')}>×</button>
           </div>
         )}
       </div>
@@ -292,10 +325,10 @@ export default function Table({ active = true, diner = 'none', onDiner }: Props)
       <Layers frames={frames} lit={ready} onGo={(id) => mine(() => goTo(id))} />
 
       <div className="tb-zoom">
-        <button type="button" onClick={() => mine(() => zoom(0.8))} aria-label="Zoom out">−</button>
+        <button type="button" onClick={() => mine(() => zoom(0.8))} aria-label={t('Zoom out', 'Отдалить')}>−</button>
         <span ref={zoomLabel}>100%</span>
-        <button type="button" onClick={() => mine(() => zoom(1.25))} aria-label="Zoom in">+</button>
-        <button type="button" className="tb-fit" onClick={() => mine(stepBack)}>Whole table</button>
+        <button type="button" onClick={() => mine(() => zoom(1.25))} aria-label={t('Zoom in', 'Приблизить')}>+</button>
+        <button type="button" className="tb-fit" onClick={() => mine(stepBack)}>{t('Whole table', 'Весь стол')}</button>
       </div>
 
       <div
@@ -309,7 +342,11 @@ export default function Table({ active = true, diner = 'none', onDiner }: Props)
       </div>
 
       <p className={`tb-help${handy && stop === null ? ' gone' : ''}`}>
-        {stop !== null ? `You are following ${person.nickname}. Move the table to stop.` : TOUCH ? 'Drag to move, pinch to zoom' : 'Drag to move, scroll to pan, Ctrl or ⌘ and scroll to zoom'}
+        {stop !== null
+          ? t(`You are following ${person.nickname}. Move the table to stop.`, `Вы идёте за ${person.nickname}. Сдвиньте стол, чтобы остановиться.`)
+          : TOUCH
+            ? t('Drag to move, pinch to zoom', 'Двигайте пальцем, масштаб двумя пальцами')
+            : t('Drag to move, scroll to pan, Ctrl or ⌘ and scroll to zoom', 'Двигайте мышью или колесом, масштаб: Ctrl или ⌘ и колесо')}
       </p>
     </div>
   );

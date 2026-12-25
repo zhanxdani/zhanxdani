@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { t as say } from '../lang';
 import { P } from '../lib/palette';
 import { useStore } from '../state/store';
 import { PICKUP } from '../game/delivery';
@@ -102,7 +103,7 @@ export function Ufo() {
     }
     if (t > LIFT1 && !told.current) {
       told.current = true;
-      s.toast$('Order for Tourist Zorp: collected.', 3800);
+      s.toast$(say('Order for Tourist Zorp: collected.', 'Заказ для туриста Зорпа: забрали.'), 3800);
     }
     // the rim lamps chase round
     const im = lamps.current;

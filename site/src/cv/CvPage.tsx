@@ -1,11 +1,13 @@
 import { useEffect, type ReactNode } from 'react';
 import { about, aiWorkflow, cvFile, dataScience, earlier, education, experience, figure, inUse, person, products, real, stack, stats } from '../content';
 import type { Product } from '../content';
+import { t } from '../lang';
+import { LangSwitch } from '../ui/LangSwitch';
 import './cv.css';
 
 /** An address the way it is read on paper: linkedin.com/in/name. */
 const address = (url: string) => url.replace(/^(https?:\/\/(www\.)?|mailto:)/, '').replace(/\/$/, '');
-const NOTE: Record<Product['status'], string> = { live: '', demo: ', demo by invitation', idea: ', in progress' };
+const NOTE: Record<Product['status'], string> = t({ live: '', demo: ', demo by invitation', idea: ', in progress' }, { live: '', demo: ', демо по приглашениям', idea: ', в работе' });
 
 /** A line of the menu: the dish on the left, its price on the right, dots in between (drawn in cv.css). */
 function Line({ dish, children }: { dish: string; children?: ReactNode }) {
@@ -17,7 +19,7 @@ function Name({ p }: { p: Product }) {
   return (
     <>
       <Line dish={p.name}>
-        {p.url ? <a href={p.url}>{address(p.url)}</a> : p.status === 'live' ? 'for my own use' : 'not served yet'}
+        {p.url ? <a href={p.url}>{address(p.url)}</a> : p.status === 'live' ? t('for my own use', 'для себя') : t('not served yet', 'пока не подаётся')}
       </Line>
       <p className="cv-kind">{p.kind}{NOTE[p.status]}. {real(p.role) && <span className={p.url ? undefined : 'cv-screen-only'}>{p.role}</span>}</p>
     </>
@@ -44,7 +46,7 @@ function Dish({ p, last }: { p: Product; last: boolean }) {
  * printed by `scripts/gen-cv-pdf.mjs`, so the print rules in cv.css matter as much as the screen ones.
  */
 export function CvPage() {
-  useEffect(() => { document.title = `${person.name}, ${person.title} (CV)`; }, []);
+  useEffect(() => { document.title = `${person.name}, ${person.title} (${t('CV', 'резюме')})`; }, []);
   const [first, ...others] = products;
   // what a visitor can open comes before what only its owner can
   const rest = others.sort((a, b) => Number(!!b.url) - Number(!!a.url));
@@ -55,6 +57,7 @@ export function CvPage() {
   return (
     <main className="cv">
       <header className="cv-in cv-head">
+        <LangSwitch className="cv-screen-only" />
         <div>
           <h1>{person.name}</h1>
           <p className="cv-title">{person.title}</p>
@@ -62,7 +65,7 @@ export function CvPage() {
           <p>{about.paragraphs[0]}</p>
           {person.openTo.length > 0 && (
             <div className="cv-open">
-              <p>Open to</p>
+              <p>{t('Open to', 'Открыт к предложениям')}</p>
               <ul>{person.openTo.map((o) => <li key={o}>{o}</li>)}</ul>
             </div>
           )}
@@ -73,18 +76,18 @@ export function CvPage() {
             {real(person.links.linkedin) && <div className="cv-line"><dt>LinkedIn</dt><dd><a href={person.links.linkedin}>{address(person.links.linkedin)}</a></dd></div>}
             <div className="cv-line"><dt>GitHub</dt><dd><a href={person.links.github}>{address(person.links.github)}</a></dd></div>
             <div className="cv-line"><dt>X</dt><dd><a href={person.links.x}>{address(person.links.x)}</a></dd></div>
-            <div className="cv-line"><dt>Based in</dt><dd>{person.location}</dd></div>
-            <div className="cv-line"><dt>Speaks</dt><dd>{person.languages.join(', ')}</dd></div>
+            <div className="cv-line"><dt>{t('Based in', 'Город')}</dt><dd>{person.location}</dd></div>
+            <div className="cv-line"><dt>{t('Speaks', 'Языки')}</dt><dd>{person.languages.join(', ')}</dd></div>
           </dl>
           <p className="cv-actions">
-            <a className="cv-btn" href={person.links.cvPdf} download={cvFile}>Download PDF</a>
-            <a href="/3d">See it as a 3D pizzeria</a>
+            <a className="cv-btn" href={person.links.cvPdf} download={cvFile}>{t('Download PDF', 'Скачать PDF')}</a>
+            <a href="/3d">{t('See it as a 3D pizzeria', 'Посмотреть в виде 3D-пиццерии')}</a>
           </p>
         </div>
       </header>
 
       <section>
-        <h2 className="cv-print-only cv-in">Products</h2>
+        <h2 className="cv-print-only cv-in">{t('Products', 'Продукты')}</h2>
         {(first.shot ?? first.art) && (
           <div className="cv-cloth">
             <div className="cv-in cv-plates">
@@ -110,13 +113,13 @@ export function CvPage() {
 
       {rest.length > 0 && (
         <section className="cv-in cv-dishes">
-          <h2 className="cv-screen-only">Also on the menu</h2>
+          <h2 className="cv-screen-only">{t('Also on the menu', 'Ещё в меню')}</h2>
           {rest.map((p, i) => <Dish key={p.id} p={p} last={odd && !p.url && i === rest.length - 1} />)}
         </section>
       )}
 
       <section className="cv-in cv-part cv-screen-only">
-        <h2>How I work with AI</h2>
+        <h2>{t('How I work with AI', 'Как я работаю с ИИ')}</h2>
         <div>
           <p className="cv-pitch">{aiWorkflow.headline}</p>
           <ol className="cv-steps">{aiWorkflow.steps.map((s) => <li key={s.name}><b>{s.name}</b> <span>{s.text}</span></li>)}</ol>
@@ -124,7 +127,7 @@ export function CvPage() {
       </section>
 
       <section className="cv-in cv-part">
-        <h2>Experience</h2>
+        <h2>{t('Experience', 'Опыт')}</h2>
         <div>
           {jobs.map((j) => (
             <article key={`${j.role} ${j.company}`}>
@@ -137,7 +140,7 @@ export function CvPage() {
       </section>
 
       <section className="cv-in cv-part">
-        <h2>Education</h2>
+        <h2>{t('Education', 'Образование')}</h2>
         <div>
           {education.map((e) => (
             <article key={e.school}>
@@ -149,11 +152,11 @@ export function CvPage() {
       </section>
 
       <section className="cv-in cv-part">
-        <h2>Data science</h2>
+        <h2>{t('Data science', 'Работа с данными')}</h2>
         <div>
           {dataScience.projects.map((d) => (
             <article key={d.name}>
-              <Line dish={d.name}><a href={d.url}>source code</a></Line>
+              <Line dish={d.name}><a href={d.url}>{t('source code', 'исходный код')}</a></Line>
               <p>{d.text}</p>
             </article>
           ))}
@@ -161,19 +164,19 @@ export function CvPage() {
       </section>
 
       <section className="cv-in cv-part">
-        <h2>Skills</h2>
+        <h2>{t('Skills', 'Навыки')}</h2>
         <dl className="cv-skills">
-          <div><dt>Current stack</dt><dd>{inUse.join(', ')}</dd></div>
-          <div><dt>Data science</dt><dd>{dataScience.tools.join(', ')}</dd></div>
-          <div><dt>Design</dt><dd>{stack.design.join(', ')}</dd></div>
-          {earlier.length > 0 && <div><dt>Earlier</dt><dd>{earlier.join(', ')}</dd></div>}
+          <div><dt>{t('Current stack', 'Сейчас в работе')}</dt><dd>{inUse.join(', ')}</dd></div>
+          <div><dt>{t('Data science', 'Данные')}</dt><dd>{dataScience.tools.join(', ')}</dd></div>
+          <div><dt>{t('Design', 'Дизайн')}</dt><dd>{stack.design.join(', ')}</dd></div>
+          {earlier.length > 0 && <div><dt>{t('Earlier', 'Раньше')}</dt><dd>{earlier.join(', ')}</dd></div>}
         </dl>
       </section>
 
       {real(person.email) && (
         <footer className="cv-in cv-foot">
-          <p>Write to me: <a href={`mailto:${person.email}`}>{person.email}</a></p>
-          <p><a href="/">The same résumé, served on a pizza table</a></p>
+          <p>{t('Write to me:', 'Напишите мне:')} <a href={`mailto:${person.email}`}>{person.email}</a></p>
+          <p><a href="/">{t('The same résumé, served on a pizza table', 'То же резюме, но на столе пиццерии')}</a></p>
         </footer>
       )}
     </main>

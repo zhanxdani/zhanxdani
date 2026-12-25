@@ -99,12 +99,13 @@ export const setMug = (by: THREE.Matrix4, mesh: THREE.Matrix4) => { shared.uMug.
 /** The room as polished things mirror it (see mirror.ts), and the place it was photographed from: see PROBES in scripts/hall/bake.py. */
 export const PLACES = { lab: [1.7, 1.55, 0.1], kitchen: [-0.95, 1.62, 0.05] } as const;
 export type Mirror = ReturnType<typeof makeMirror>;
-export function makeMirror(room: THREE.Texture, place: keyof typeof PLACES) {
+export function makeMirror(place: keyof typeof PLACES) {
   return {
-    tRoom: { value: room },
+    /** Empty until the photograph is taken. */
+    tRoom: { value: null as THREE.Texture | null },
     uEye: { value: new THREE.Vector3(...PLACES[place]) },
     /** Its coarsest level: what a wholly rough surface reads. */
-    uBlur: { value: (room.mipmaps?.length ?? 1) - 1 },
+    uBlur: { value: 0 },
     /** How much light falls on a wall there, by the lamps and by the sky. */
     uThere: { value: new THREE.Vector2(notes[`probe-${place}-lamps-mean`], notes[`probe-${place}-sky-mean`]) },
   };

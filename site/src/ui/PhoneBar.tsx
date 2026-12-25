@@ -1,12 +1,14 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { cvFile, person } from '../content';
 import { notOurs } from '../experience/park';
+import { t } from '../lang';
 import { PHASES, useDay } from '../scene/daylight';
 import { stepBack } from '../scene/seat/head';
 import { PLACES } from '../scene/seat/places';
 import { useStore } from '../state/store';
 import { Doings } from './Doings';
 import { Icon } from './Icon';
+import { LangSwitch } from './LangSwitch';
 import './phone.css';
 import { SoundButton } from './SoundButton';
 
@@ -49,30 +51,31 @@ export function PhoneBar() {
   return (
     <div className="pb">
       {shown && <div className="pb-veil" onClick={() => setOpen(false)} />}
-      {seat && zone && <button className="pb-stop" onClick={stepBack}><Icon name="back" />{focus ? 'Lean back' : PLACES[zone]!.leave}</button>}
+      {seat && zone && <button className="pb-stop" onClick={stepBack}><Icon name="back" />{focus ? t('Lean back', 'Откинуться') : PLACES[zone]!.leave}</button>}
       {free && (walk
-        ? <button className="pb-stop" onClick={() => set({ walk: false })}><Icon name="close" />Stop walking</button>
+        ? <button className="pb-stop" onClick={() => set({ walk: false })}><Icon name="close" />{t('Stop walking', 'Хватит гулять')}</button>
         : (
           <div className="pb-who">
             <b>{person.name}</b>
-            <span>{person.title}</span>
+            <span style={{ '--title': person.title.length } as CSSProperties}>{person.title}</span>
           </div>
         ))}
       <div className="pb-icons">
-        {game !== 'playing' && !tour && <button className="round" onClick={() => pick(next.id)} aria-label={`Time of day: ${now.label}. Switch to ${next.label}`}><Icon name={now.id} /></button>}
+        {game !== 'playing' && !tour && <button className="round" onClick={() => pick(next.id)} aria-label={t(`Time of day: ${now.label}. Switch to ${next.label}`, `Время суток: ${now.label}. Переключить на: ${next.label}`)}><Icon name={now.id} /></button>}
         <SoundButton />
-        {free && <button className={`round pb-more ${shown ? 'on' : ''} ${!shown && stamps.length > seen ? 'fresh' : ''}`} onClick={toggleMenu} aria-expanded={shown} aria-label="More"><Icon name={shown ? 'close' : 'more'} /></button>}
+        {free && <button className={`round pb-more ${shown ? 'on' : ''} ${!shown && stamps.length > seen ? 'fresh' : ''}`} onClick={toggleMenu} aria-expanded={shown} aria-label={t('More', 'Ещё')}><Icon name={shown ? 'close' : 'more'} /></button>}
       </div>
       {shown && (
         <div className="pb-drop">
           <div className="doings">
             <Doings done={() => setOpen(false)} />
-            <a className="doing" href="/table" onClick={() => setOpen(false)}><Icon name="sheet" />Quick view<small>résumé</small></a>
+            <a className="doing" href="/table" onClick={() => setOpen(false)}><Icon name="sheet" />{t('Quick view', 'Быстрый просмотр')}<small>{t('résumé', 'резюме')}</small></a>
           </div>
+          <div className="pb-lang">{t('Language', 'Язык')}<LangSwitch /></div>
           <div className="pb-links">
-            <a href="/cv">Plain CV</a>
+            <a href="/cv">{t('Plain CV', 'Обычное резюме')}</a>
             <a href={person.links.github} target="_blank" rel="noreferrer">GitHub</a>
-            <a href={person.links.cvPdf} download={cvFile}>CV (PDF)</a>
+            <a href={person.links.cvPdf} download={cvFile}>{t('CV (PDF)', 'Резюме (PDF)')}</a>
           </div>
         </div>
       )}

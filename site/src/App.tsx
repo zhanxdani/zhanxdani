@@ -4,7 +4,10 @@ import { CvPage } from './cv/CvPage';
 import { Home } from './Home';
 import { consoleGreeting } from './easter/eggs';
 import { AdminHost } from './admin/AdminHost';
+import { tidyAddress } from './lang';
 
+// the language has been read from the address
+tidyAddress();
 // Addresses from before the table was the front door: these parameters belong to the 3D scene.
 // Only on the way in: from then on `/` is the way back to the table, whatever the address carries.
 if (window.location.pathname === '/' && /[?&](force3d|hq|proto|gfx|time)\b/.test(window.location.search)) {

@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { play } from '../audio/sound';
 import { notOurs } from '../experience/park';
+import { t } from '../lang';
 import { PHASES, useDay } from '../scene/daylight';
 import { useStore } from '../state/store';
 import { Icon } from './Icon';
@@ -25,12 +26,12 @@ export function Hours() {
   const reduced = useStore((s) => s.reducedMotion);
   const { phase, auto, pick, setAuto } = useDay();
   return (
-    <div className="time" role="group" aria-label="Time of day">
+    <div className="time" role="group" aria-label={t('Time of day', 'Время суток')}>
       {PHASES.map((p) => (
-        <button key={p.id} className={`round ${p.id === phase ? 'on' : ''}`} onClick={() => pick(p.id)} aria-pressed={p.id === phase} aria-label={p.label} title={`${p.label} (T for the next)`}><Icon name={p.id} /></button>
+        <button key={p.id} className={`round ${p.id === phase ? 'on' : ''}`} onClick={() => pick(p.id)} aria-pressed={p.id === phase} aria-label={p.label} title={`${p.label} (${t('T for the next', 'T: следующее')})`}><Icon name={p.id} /></button>
       ))}
       {!reduced && (
-        <button className="round time-auto" onClick={() => setAuto(!auto)} aria-pressed={auto} aria-label="Let the day run by itself" title={auto ? 'Hold this hour' : 'Let the day run by itself'}><Icon name={auto ? 'hold' : 'run'} /></button>
+        <button className="round time-auto" onClick={() => setAuto(!auto)} aria-pressed={auto} aria-label={t('Let the day run by itself', 'Пусть день идёт сам')} title={auto ? t('Hold this hour', 'Остановить этот час') : t('Let the day run by itself', 'Пусть день идёт сам')}><Icon name={auto ? 'hold' : 'run'} /></button>
       )}
     </div>
   );

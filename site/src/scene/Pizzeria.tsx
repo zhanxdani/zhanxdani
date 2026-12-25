@@ -1,10 +1,10 @@
-import { lazy, useLayoutEffect } from 'react';
+import { useLayoutEffect, type ComponentType } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { useStore } from '../state/store';
 import { powerAt } from '../lib/power';
 import { MAT } from './materials';
+import { useTexture } from './picture';
 import { Ground } from './Ground';
 import { Patrons } from './zones/Patrons';
 import { Walker } from './walk/Walker';
@@ -26,11 +26,6 @@ import { Grounding } from './Grounding';
 import { day } from './daylight';
 import { SUN_AZIMUTH } from './layout';
 
-/** The building brings its own models and loaders. They are fetched at once, not when the scene gets to them. */
-const building = import('./Building').then((m) => ({ default: m.Building }));
-building.catch(() => { /* said again to whoever draws it */ });
-const Building = lazy(() => building);
-
 /** The haze under the four pendants: three over the counter, one over the dining floor. */
 const PENDANT_CONES = [
   ...[-2.5, -1.0, 0.5].map((x) => ({ apex: [x, 2.5, 0.9] as [number, number, number], height: 1.44, radius: 0.82 })),
@@ -41,7 +36,7 @@ const ENV_DARK = 0.45;
 const ENV_LIT = 0.6;
 
 /** Assembles the diorama and lets the power come up. */
-export function Pizzeria() {
+export function Pizzeria({ Building }: { Building: ComponentType }) {
   const scene = useThree((s) => s.scene);
   // a painted golden-hour panorama, used only for what the chrome, glass and enamel reflect
   const env = useTexture(MAT.env);

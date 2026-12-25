@@ -1,4 +1,5 @@
 import { zones } from '../content';
+import { t } from '../lang';
 import { useStore } from '../state/store';
 import type { Sign } from '../ui/Icon';
 
@@ -11,22 +12,22 @@ export type Stamp = { id: string; label: string; hint: string };
 export type Secret = Stamp & { sign: Sign };
 
 export const STAMPS: Stamp[] = [
-  ...zones.map((z) => ({ id: `zone-${z.id}`, label: z.label, hint: `Open ${z.label}: ${z.hint.replace(/^[A-Z](?=[a-z ])/, (c) => c.toLowerCase())}` })),
-  { id: 'walk', label: 'Leg stretcher', hint: 'Walk around the lot' },
-  { id: 'drive', label: 'Sunday driver', hint: 'Take the car for a spin' },
-  { id: 'deliver', label: 'First delivery', hint: 'Deliver a pizza' },
-  { id: 'gold', label: 'Golden order', hint: 'Serve a golden customer' },
+  ...zones.map((z) => ({ id: `zone-${z.id}`, label: z.label, hint: `${t(`Open ${z.label}`, `Откройте «${z.label}»`)}: ${z.hint.replace(/^[A-ZА-Я](?=[a-zа-я ])/, (c) => c.toLowerCase())}` })),
+  { id: 'walk', label: t('Leg stretcher', 'Размять ноги'), hint: t('Walk around the lot', 'Пройдитесь по площадке') },
+  { id: 'drive', label: t('Sunday driver', 'Воскресный водитель'), hint: t('Take the car for a spin', 'Прокатитесь на машине') },
+  { id: 'deliver', label: t('First delivery', 'Первая доставка'), hint: t('Deliver a pizza', 'Доставьте пиццу') },
+  { id: 'gold', label: t('Golden order', 'Золотой заказ'), hint: t('Serve a golden customer', 'Обслужите золотого клиента') },
 ];
 
 /** The secrets: the card shows only the hint until one is found. */
 export const SECRETS: Secret[] = [
-  { id: 'cat', label: 'Schrödinger', hint: 'Somebody by the diner would like a scratch behind the ear.', sign: 'cat' },
-  { id: 'duck', label: 'The debug duck', hint: 'Something yellow is hiding far out back, behind the diner.', sign: 'duck' },
-  { id: 'ufo', label: 'Takeaway for Zorp', hint: 'Lean on the horn three times. Somebody up there is hungry.', sign: 'ufo' },
-  { id: '88', label: 'Eighty-eight', hint: 'The highway is long and straight. How fast does the old car go?', sign: 'flame' },
-  { id: 'sign', label: 'Bug fixed', hint: 'One letter on the sign keeps flickering. Give it a few taps.', sign: 'bulb' },
-  { id: 'konami', label: 'Meltdown', hint: 'The oldest cheat code in the book: up, up, down, down, left, right, left, right, B, A.', sign: 'atom' },
-  { id: 'pineapple', label: 'Forbidden topping', hint: 'Type the name of the topping nobody dares to order.', sign: 'pineapple' },
+  { id: 'cat', label: t('Schrödinger', 'Шрёдингер'), hint: t('Somebody by the diner would like a scratch behind the ear.', 'Кое-кто у пиццерии хочет, чтобы его почесали за ухом.'), sign: 'cat' },
+  { id: 'duck', label: t('The debug duck', 'Утка-отладчица'), hint: t('Something yellow is hiding far out back, behind the diner.', 'Далеко за пиццерией прячется что-то жёлтое.'), sign: 'duck' },
+  { id: 'ufo', label: t('Takeaway for Zorp', 'Навынос для Зорпа'), hint: t('Lean on the horn three times. Somebody up there is hungry.', 'Посигнальте три раза. Там, наверху, кто-то голоден.'), sign: 'ufo' },
+  { id: '88', label: t('Eighty-eight', 'Восемьдесят восемь'), hint: t('The highway is long and straight. How fast does the old car go?', 'Шоссе длинное и прямое. Сколько выжмет старая машина?'), sign: 'flame' },
+  { id: 'sign', label: t('Bug fixed', 'Баг починен'), hint: t('One letter on the sign keeps flickering. Give it a few taps.', 'Одна буква на вывеске мигает. Постучите по ней.'), sign: 'bulb' },
+  { id: 'konami', label: t('Meltdown', 'Расплавление'), hint: t('The oldest cheat code in the book: up, up, down, down, left, right, left, right, B, A.', 'Самый старый чит-код на свете: вверх, вверх, вниз, вниз, влево, вправо, влево, вправо, B, A.'), sign: 'atom' },
+  { id: 'pineapple', label: t('Forbidden topping', 'Запретная начинка'), hint: t('Type the name of the topping nobody dares to order.', 'Наберите название начинки, которую никто не решается заказать.'), sign: 'pineapple' },
 ];
 
 /** How many secrets it takes for the gold paint. Five can be found on a phone, with no keyboard. */
@@ -68,11 +69,11 @@ export function stamp(id: string) {
   s.set({ stamps, ...(earnedGold ? { goldCar: true } : {}) });
   save();
   if (cardFull(stamps) && !secret) {
-    s.toast$('Loyalty card full: your coupon is ready', 6000, 'star');
+    s.toast$(t('Loyalty card full: your coupon is ready', 'Карта гостя заполнена: ваш купон готов'), 6000, 'star');
     window.setTimeout(present, 1400);
-  } else if (earnedGold) s.toast$(`${secret!.label}. That makes ${SECRETS_FOR_GOLD} secrets: the car is gold now`, 6000, secret!.sign);
-  else if (secret) s.toast$(`Secret ${count(stamps, SECRETS)} of ${SECRETS.length}: ${secret.label}`, 4200, secret.sign);
-  else s.toast$(`Stamp ${count(stamps, STAMPS)} of ${STAMPS.length}: ${STAMPS.find((x) => x.id === id)!.label}`, 3200, 'card');
+  } else if (earnedGold) s.toast$(`${secret!.label}. ${t(`That makes ${SECRETS_FOR_GOLD} secrets: the car is gold now`, `Секретов уже ${SECRETS_FOR_GOLD}: машина теперь золотая`)}`, 6000, secret!.sign);
+  else if (secret) s.toast$(`${t('Secret', 'Секрет')} ${count(stamps, SECRETS)} ${t('of', 'из')} ${SECRETS.length}: ${secret.label}`, 4200, secret.sign);
+  else s.toast$(`${t('Stamp', 'Печать')} ${count(stamps, STAMPS)} ${t('of', 'из')} ${STAMPS.length}: ${STAMPS.find((x) => x.id === id)!.label}`, 3200, 'card');
 }
 
 /** The gold paint can be worn or not, once earned. */

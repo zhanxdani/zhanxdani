@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { create } from 'zustand';
+import { t as say } from '../lang';
 import { SUN } from './layout';
 
 /**
@@ -14,10 +15,10 @@ export type DayPhase = 'golden' | 'dusk' | 'night' | 'dawn';
 
 /** The four views the HUD offers, and where on the cycle each one sits. */
 export const PHASES: { id: DayPhase; label: string; at: number }[] = [
-  { id: 'golden', label: 'Golden hour', at: 0.03 },
-  { id: 'dusk', label: 'Dusk', at: 0.27 },
-  { id: 'night', label: 'Night', at: 0.5 },
-  { id: 'dawn', label: 'Dawn', at: 0.755 },
+  { id: 'golden', label: say('Golden hour', 'Золотой час'), at: 0.03 },
+  { id: 'dusk', label: say('Dusk', 'Сумерки'), at: 0.27 },
+  { id: 'night', label: say('Night', 'Ночь'), at: 0.5 },
+  { id: 'dawn', label: say('Dawn', 'Рассвет'), at: 0.755 },
 ];
 const at = (p: DayPhase) => PHASES.find((x) => x.id === p)!.at;
 

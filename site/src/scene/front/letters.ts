@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Work } from '../../lib/calm';
 import { SLOT, outdoors, paintNumber, type Baked } from './light';
 import type { Place } from './load';
 
@@ -18,10 +19,11 @@ const letterSpaced = (ctx: CanvasRenderingContext2D, text: string, x: number, y:
 };
 
 /** Follows the edge of whatever is painted: every step goes from one side of a pixel to another, with the paint on its left. */
-function follow(px: Uint8ClampedArray, w: number, h: number): Loop[] {
+function* follow(px: Uint8ClampedArray, w: number, h: number): Work<Loop[]> {
   const next = new Map<number, number>();
   const on = (i: number) => px[i * 4 + 3] >= 128;
   for (let y = 0; y < h - 1; y++) {
+    if (y % 40 === 39) yield;
     for (let x = 0; x < w - 1; x++) {
       const i = y * w + x;
       const c = (on(i) ? 1 : 0) | (on(i + 1) ? 2 : 0) | (on(i + w + 1) ? 4 : 0) | (on(i + w) ? 8 : 0);
@@ -42,6 +44,7 @@ function follow(px: Uint8ClampedArray, w: number, h: number): Loop[] {
   };
   const loops: Loop[] = [];
   while (next.size) {
+    yield;
     const first = next.keys().next().value as number, loop: Loop = [];
     for (let id: number | undefined = first; id !== undefined && next.has(id);) {
       loop.push(point(id));
@@ -95,7 +98,7 @@ function sharper(loop: Loop): Loop {
 }
 
 /** Draws a text and traces it: in ems, from its left end and its baseline up. */
-function trace(text: string, gap: number): Drawn {
+function* trace(text: string, gap: number): Work<Drawn> {
   const canvas = document.createElement('canvas');
   let ctx = canvas.getContext('2d', { willReadFrequently: true })!;
   const font = `${EM}px Righteous, sans-serif`;
@@ -106,7 +109,11 @@ function trace(text: string, gap: number): Drawn {
   ctx.font = font;
   ctx.fillStyle = '#fff';
   letterSpaced(ctx, text, PAD, base, gap);
-  const loops = follow(ctx.getImageData(0, 0, w, h).data, w, h).map((l) => sharper(simpler(l, 0.32)).map((p) => p.set((p.x - PAD) / EM, (base - p.y) / EM)));
+  const loops: Loop[] = [];
+  for (const l of yield* follow(ctx.getImageData(0, 0, w, h).data, w, h)) {
+    yield;
+    loops.push(sharper(simpler(l, 0.32)).map((p) => p.set((p.x - PAD) / EM, (base - p.y) / EM)));
+  }
   return { width: width / EM, loops: loops.filter((l) => l.length > 2), canvas, w, h, base };
 }
 
@@ -184,15 +191,16 @@ function contains(loop: Loop, p: THREE.Vector2) {
  * text is drawn, its outline followed, and boxes of sheet metal are built on it with a lit face in each.
  * The last letter of the first row is by itself: it has a loose contact.
  */
-export function makeLetters(place: Place, [top, bottom]: [string, string], baked: Baked) {
+export function* makeLetters(place: Place, [top, bottom]: [string, string], baked: Baked): Work<{ mesh: THREE.Mesh; tap: { at: THREE.Vector3; size: [number, number, number] } }> {
   const GAP = [0, 0.09], rows = bottom ? ROWS.two : ROWS.one;
   const heap = new Heap();
   const red = paintNumber('red'), chrome = paintNumber('chrome'), cream = paintNumber('cream');
-  const pieces = [
+  const texts = [
     { text: top.slice(0, -1), row: 0, slot: SLOT.top, face: paintNumber('opal'), side: red, rim: chrome },
     { text: top.slice(-1), row: 0, slot: SLOT.flaky, face: paintNumber('opal'), side: red, rim: chrome },
     { text: bottom, row: 1, slot: SLOT.bottom, face: paintNumber('neonred'), side: cream, rim: cream },
-  ].filter((p) => p.text).map((p) => ({ ...p, drawn: trace(p.text, GAP[p.row]) }));
+  ].filter((p) => p.text), pieces: ((typeof texts)[number] & { drawn: Drawn })[] = [];
+  for (const p of texts) pieces.push({ ...p, drawn: yield* trace(p.text, GAP[p.row]) });
 
   // the light behind the faces: each text softened, one under the other on one sheet
   const sheet = document.createElement('canvas');
@@ -207,15 +215,16 @@ export function makeLetters(place: Place, [top, bottom]: [string, string], baked
   tex.minFilter = THREE.LinearFilter;
 
   let flaky = new THREE.Box2();
-  rows.forEach(({ y, high }, row) => {
+  for (const [row, { y, high }] of rows.entries()) {
     const mine = pieces.filter((p) => p.row === row), long = mine.reduce((s, p) => s + p.drawn.width, 0);
     const ink = new THREE.Box2();
     for (const p of mine) for (const l of p.drawn.loops) for (const q of l) ink.expandByPoint(q);
-    if (ink.isEmpty()) return;
+    if (ink.isEmpty()) continue;
     // as large as the board allows: a longer name is set smaller, not cut off
     const size = Math.min(high / (ink.max.y - ink.min.y), place.w / long);
     let x = (-long / 2) * size;
     for (const p of mine) {
+      yield;
       const above = pieces.slice(0, pieces.indexOf(p)).reduce((s, q) => s + Math.ceil(q.drawn.h * FACE), 0);
       ctx.save();
       // only the shadow of the text lands on the sheet: that is the one way every browser knows to soften it
@@ -233,7 +242,7 @@ export function makeLetters(place: Place, [top, bottom]: [string, string], baked
       if (p.slot === SLOT.flaky) flaky = new THREE.Box2(new THREE.Vector2(x, low + ink.min.y * size), new THREE.Vector2(x + p.drawn.width * size, low + ink.max.y * size));
       x += p.drawn.width * size;
     }
-  });
+  }
 
   const g = new THREE.BufferGeometry(), n = heap.position.length / 3, lit = new Float32Array(n * 2), [u, v, ux, vx, uy, vy] = place.lit;
   for (let i = 0; i < n; i++) {

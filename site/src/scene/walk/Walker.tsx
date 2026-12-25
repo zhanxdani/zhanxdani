@@ -1,11 +1,12 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
-import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { P } from '../../lib/palette';
 import { useStore } from '../../state/store';
 import { Cast } from '../cast';
 import { Mat } from '../game/parts';
+import { MAT } from '../materials';
+import { useTexture } from '../picture';
 import { SPEED, clearance, floorY, indoors, input, nearZone, resolve, walker } from './walk';
 import { useLook } from './useLook';
 
@@ -35,7 +36,7 @@ export function blob() {
  * the back. Built facing +z; the limbs hang from pivots so the walk cycle is four rotations.
  */
 function Courier({ legL, legR, armL, armR, body }: Record<'legL' | 'legR' | 'armL' | 'armR' | 'body', React.RefObject<THREE.Group | null>>) {
-  const emblem = useTexture('/art/emblem.webp');
+  const emblem = useTexture(MAT.emblem);
   const suit = <Mat c={P.tomato} r={0.72} t="cloth" />;
   const trim = { color: P.cream, roughness: 0.5 };
   const limb = (ref: React.RefObject<THREE.Group | null>, x: number) => (

@@ -2,28 +2,9 @@ import { useLayoutEffect, useRef } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { useStore } from '../state/store';
+import { mark } from './casters';
 import { day } from './daylight';
 import { walker } from './walk/walk';
-
-type Lit = THREE.Material & { isMeshStandardMaterial?: boolean; isMeshLambertMaterial?: boolean; isMeshPhongMaterial?: boolean };
-
-/**
- * Decides, for everything in the scene, whether it casts and receives the sun's shadow.
- * Lit, solid meshes cast; anything lit receives. `userData.noCast` on an object keeps it
- * and everything under it from casting: the terrain, and whatever moves, since the shadow
- * is drawn once and kept.
- */
-function mark(o: THREE.Object3D, off: boolean) {
-  const noCast = off || o.userData.noCast === true;
-  const m = o as THREE.Mesh;
-  if (m.isMesh) {
-    const mat = (Array.isArray(m.material) ? m.material[0] : m.material) as Lit;
-    const lit = !!(mat.isMeshStandardMaterial || mat.isMeshLambertMaterial || mat.isMeshPhongMaterial);
-    m.receiveShadow = lit;
-    m.castShadow = lit && !noCast && !mat.transparent && mat.blending === THREE.NormalBlending;
-  }
-  for (const c of o.children) mark(c, noCast);
-}
 
 /** Seconds after the scene mounts at which the shadow map is drawn again, to pick up what loaded late. */
 const BAKES = [0.2, 1, 2.5, 5, 9];
@@ -91,7 +72,7 @@ export function Sun() {
     if (walker.remark || due.current.some((t) => now >= t)) {
       walker.remark = false;
       due.current = due.current.filter((t) => now < t);
-      mark(scene, false);
+      mark(scene);
       l.shadow.needsUpdate = true;
     }
     if (l.shadow.needsUpdate) { drawnFor.current.copy(day.light); drawnAt.current = now; }

@@ -1,25 +1,26 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { figure } from '../../content';
+import { t } from '../../lang';
 import { useStore } from '../../state/store';
 import { Icon } from '../Icon';
 
 /** The seconds since this was mounted, for as long as `until` says; never for those who want nothing to move. */
 function useSeconds(until: number) {
   const calm = useStore((s) => s.reducedMotion);
-  const [t, setT] = useState(0);
+  const [seconds, setSeconds] = useState(0);
   useEffect(() => {
     if (calm) return;
     const from = performance.now();
     let raf = 0;
     const tick = () => {
       const now = (performance.now() - from) / 1000;
-      setT(now);
+      setSeconds(now);
       if (now < until) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
   }, [until, calm]);
-  return calm ? until : t;
+  return calm ? until : seconds;
 }
 
 /**
@@ -47,7 +48,7 @@ export function Crt({ title, children, tone, onBack }: { title: string; children
     <section className={`crt crt-${tone}`} aria-label={title}>
       <header className="crt-head">
         <span className="crt-dot" /> <span className="crt-title">{title}</span>
-        <button className="crt-back" onClick={onBack} title="Back to the street (Esc)"><Icon name="back" />Back</button>
+        <button className="crt-back" onClick={onBack} title={t('Back to the street (Esc)', 'Вернуться на улицу (Esc)')}><Icon name="back" />{t('Back', 'Назад')}</button>
       </header>
       <div className="crt-body">{children}</div>
       <div className="crt-scan" aria-hidden />

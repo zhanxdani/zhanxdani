@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { play } from '../../audio/sound';
 import { cvFile, person, products, real, type Product } from '../../content';
+import { some, t } from '../../lang';
 import { allPizzasViewed, useStore } from '../../state/store';
 import { BAY, Z } from '../layout';
 import { walker } from '../walk/walk';
@@ -124,13 +125,15 @@ function take(i: number, ray?: THREE.Ray) {
 
 function classified() {
   play('switch', 0.7);
-  useStore.getState().toast$('Classified. Taste every pizza on the menu, and it opens.', 3600);
+  useStore.getState().toast$(t('Classified. Taste every pizza on the menu, and it opens.', 'Секретно. Попробуйте все пиццы из меню, и она откроется.'), 3600);
 }
 
+const PROUD = t('what I am proud of', 'чем горжусь');
 /** What a world has to tell about its product: as much of this as there is, and no more than a visitor stays for. */
 export const story = (p: Product) => {
-  const all = [['what it is', p.blurb], ['what I am proud of', p.proud], ...(p.highlights ?? []).map((text) => ['what else', text]), ['what I did', p.role], ['made with', p.stack.join(', ')]].filter(([, text]) => real(text));
-  return all.length ? all.slice(0, 5) : [['what it is', p.name]];
+  const what = t('what it is', 'что это');
+  const all = [[what, p.blurb], [PROUD, p.proud], ...(p.highlights ?? []).map((text) => [t('what else', 'что ещё'), text]), [t('what I did', 'что сделал я'), p.role], [t('made with', 'на чём сделано'), p.stack.join(', ')]].filter(([, text]) => real(text));
+  return all.length ? all.slice(0, 5) : [[what, p.name]];
 };
 
 /** Leads on to the next thing a world has to tell; after the last it begins again. */
@@ -160,12 +163,14 @@ export function lookInto(id: string) {
   useStore.setState({ zone: 'menu', seat: true, focus: `pizza-${id}`, selectedPizza: id });
 }
 
-const STATUS = { live: 'live', demo: 'demo, by invitation', idea: 'still in the oven' };
+const STATUS = t({ live: 'live', demo: 'demo, by invitation', idea: 'still in the oven' }, { live: 'работает', demo: 'демо, по приглашениям', idea: 'ещё в печи' }), BY_HAND = t('Turn it by hand.', 'Её можно крутить рукой.');
 function aside(i: number) {
-  if (!counter.sliced[i]) return 'Turn it by hand.';
+  if (!counter.sliced[i]) return BY_HAND;
   let left = 0;
   for (let k = 0; k < SLICES; k++) if (!(counter.gone[i] & (1 << k))) left++;
-  return left === SLICES ? 'Turn it by hand, or press it and take a slice.' : left > 1 ? `${left} slices left.` : left ? 'One slice left.' : 'A fresh one is on its way.';
+  return left === SLICES ? t('Turn it by hand, or press it and take a slice.', 'Крутите рукой или нажмите и возьмите кусок.')
+    : left > 1 ? t(`${left} slices left.`, `Осталось ${left} ${some(left, 'кусок', 'куска', 'кусков')}.`)
+    : left ? t('One slice left.', 'Остался один кусок.') : t('A fresh one is on its way.', 'Свежая уже в пути.');
 }
 
 /** Where somebody stands who is in front of a bay. */
@@ -183,27 +188,27 @@ function pizza(p: Product, i: number): Thing {
   };
   const thing: Thing = {
     id: `pizza-${p.id}`,
-    get label() { return open(p) ? p.name : 'Classified'; },
+    get label() { return open(p) ? p.name : t('Classified', 'Секретно'); },
     boxes: [[[x, 1.275, MID], [0.68, 0.49, 0.74]]],
     held: [[[x, up + 0.02, out + 0.02], [0.58, 0.46, 0.46]]],
     dot: [x, DISH + 0.43, MID],
     stand: before(i),
     get close() { return !open(p) ? undefined : opened() ? inside : close; },
     note: () => {
-      const link = p.url ? { label: `Open ${p.url.replace(/^\w+:\/\/(www\.)?/, '').split('/')[0] || p.name}`, url: p.url } : undefined;
+      const link = p.url ? { label: `${t('Open', 'Открыть')} ${p.url.replace(/^\w+:\/\/(www\.)?/, '').split('/')[0] || p.name}`, url: p.url } : undefined;
       if (opened()) {
         const told = story(p), { step } = counter.world!, [small, text] = told[step] ?? told[0];
-        return { title: p.name, small, text, link, does: told.length > 1 ? { label: step < told.length - 1 ? counter.leads[i] : 'Once more', act: () => on(p) } : undefined, aside: 'Turn it by hand.' };
+        return { title: p.name, small, text, link, does: told.length > 1 ? { label: step < told.length - 1 ? counter.leads[i] : t('Once more', 'Ещё раз'), act: () => on(p) } : undefined, aside: BY_HAND };
       }
       return {
         title: p.name,
         small: `${p.kind}, ${STATUS[p.status]}`,
-        text: [p.blurb, real(p.role) ? `My role: ${p.role}` : ''].filter(Boolean),
+        text: [p.blurb, real(p.role) ? `${t('My role:', 'Моя роль:')} ${p.role}` : ''].filter(Boolean),
         tags: p.stack,
         aside: aside(i),
         link,
         // (a painting cannot be opened)
-        does: counter.sliced[i] && counter.worlds[i] !== 'none' ? { label: 'Look inside', act: () => look(true) } : undefined,
+        does: counter.sliced[i] && counter.worlds[i] !== 'none' ? { label: t('Look inside', 'Заглянуть внутрь'), act: () => look(true) } : undefined,
       };
     },
     back: () => { const was = opened(); if (was) look(false); return was; },
@@ -216,7 +221,7 @@ function pizza(p: Product, i: number): Thing {
       counter.spin = 0;
       play('pop', 1 + i * 0.05);
       s.viewPizza(p.id);
-      if (closed && products.some((q) => q.secret) && allPizzasViewed(useStore.getState().viewedPizzas, REGULAR)) s.toast$('That was the last one on the menu: the classified pizza is open now.', 4600);
+      if (closed && products.some((q) => q.secret) && allPizzasViewed(useStore.getState().viewedPizzas, REGULAR)) s.toast$(t('That was the last one on the menu: the classified pizza is open now.', 'Это была последняя пицца из меню: секретная теперь открыта.'), 4600);
     },
     hand: { draw: (from, to) => draw(i, from, to), turn },
   };
@@ -227,12 +232,12 @@ function poster(p: Product, i: number): Thing {
   const x = bayX(i), close = { at: [x, 1.86, 3.075] as Vec, wide: 0.66, high: 0.5, from: [0, 0.03, 1] as Vec };
   return {
     id: `poster-${p.id}`,
-    get label() { return open(p) ? `${p.name} poster` : 'Covered poster'; },
+    get label() { return open(p) ? t(`${p.name} poster`, `Плакат: ${p.name}`) : t('Covered poster', 'Закрытый плакат'); },
     boxes: [[[x, 1.86, 3.07], [0.69, 0.54, 0.08]]],
     dot: [x, 1.65, 3.1],
     stand: before(i),
     get close() { return open(p) ? close : undefined; },
-    note: (): Note => ({ title: p.name, ...(real(p.proud) ? { small: 'what I am proud of', text: p.proud } : { text: p.blurb }) }),
+    note: (): Note => ({ title: p.name, ...(real(p.proud) ? { small: PROUD, text: p.proud } : { text: p.blurb }) }),
     act: () => { if (!open(p)) classified(); },
   };
 }
@@ -240,25 +245,25 @@ function poster(p: Product, i: number): Thing {
 /** Everything on the counter that can be pressed, from the left to the right. */
 const things: (Thing | false)[] = [
   real(person.email) && {
-    id: 'napkins', label: 'Napkins', boxes: [[[X - END - 0.2, 1.11, 3.56], [0.32, 0.22, 0.32]]], dot: [X - END - 0.2, 1.225, 3.62],
+    id: 'napkins', label: t('Napkins', 'Салфетки'), boxes: [[[X - END - 0.2, 1.11, 3.56], [0.32, 0.22, 0.32]]], dot: [X - END - 0.2, 1.225, 3.62],
     stand: [X - END + 0.2, 1.62, 4.5],
     close: { at: [X - END - 0.2, 1.11, 3.58], wide: 0.4, high: 0.28, from: [0.25, 0.5, 1] },
-    note: () => ({ title: 'Napkins', text: 'Got an idea for a pizza? Write it on one of these and send it to me.', link: { label: person.email, url: `mailto:${person.email}` } }),
+    note: () => ({ title: t('Napkins', 'Салфетки'), text: t('Got an idea for a pizza? Write it on one of these and send it to me.', 'Есть идея для пиццы? Напишите её на салфетке и пришлите мне.'), link: { label: person.email, url: `mailto:${person.email}` } }),
   },
   ...products.flatMap((p, i) => [pizza(p, i), poster(p, i)]),
   {
-    id: 'bell', label: 'Bell', boxes: [[[X + END + 0.18, 1.055, 3.77], [0.15, 0.12, 0.15]]], dot: [X + END + 0.18, 1.12, 3.77],
+    id: 'bell', label: t('Bell', 'Звонок'), boxes: [[[X + END + 0.18, 1.055, 3.77], [0.15, 0.12, 0.15]]], dot: [X + END + 0.18, 1.12, 3.77],
     stand: [X + END - 0.2, 1.62, 4.5],
     act: () => { counter.bell = performance.now(); play('ding'); },
   },
   {
-    id: 'cartons', label: 'To go', boxes: [[[CARTONS, 1.135, 3.4], [0.46, 0.24, 0.46]]], dot: [CARTONS, 1.26, 3.44],
+    id: 'cartons', label: t('To go', 'С собой'), boxes: [[[CARTONS, 1.135, 3.4], [0.46, 0.24, 0.46]]], dot: [CARTONS, 1.26, 3.44],
     stand: [X + END - 0.2, 1.62, 4.5],
     close: { at: [CARTONS, 1.13, 3.42], wide: 0.62, high: 0.4, from: [-0.3, 0.6, 1] },
-    note: () => ({ title: 'To go', text: 'My CV, packed for the road.', link: { label: 'Download the PDF', url: person.links.cvPdf, file: cvFile } }),
+    note: () => ({ title: t('To go', 'С собой'), text: t('My CV, packed for the road.', 'Моё резюме, упаковано в дорогу.'), link: { label: t('Download the PDF', 'Скачать PDF'), url: person.links.cvPdf, file: cvFile } }),
   },
   {
-    id: 'hologram', label: 'Pizza made of light', boxes: [[[CARTONS, 1.7, 3.4], [0.62, 0.56, 0.4]]], dot: [CARTONS, 1.72, 3.44],
+    id: 'hologram', label: t('Pizza made of light', 'Пицца из света'), boxes: [[[CARTONS, 1.7, 3.4], [0.62, 0.56, 0.4]]], dot: [CARTONS, 1.72, 3.44],
     stand: [X + END - 0.2, 1.62, 4.5],
     act: scatter,
   },
@@ -266,14 +271,14 @@ const things: (Thing | false)[] = [
 
 export const COUNTER: Place = {
   zone: 'menu',
-  invite: 'Step up to the counter',
-  leave: 'Step back',
+  invite: t('Step up to the counter', 'Подойти к стойке'),
+  leave: t('Step back', 'Отойти'),
   start: () => {
     // whoever walks up to it stops in front of the nearest pizza
     const i = useStore.getState().walk ? clamp(Math.round((walker.pos.x - bayX(0)) / BAY), 0, N - 1) : Math.floor((N - 1) / 2), x = bayX(i);
     return { eye: before(i), look: [x, 1.38, 3.3], upright: [x, 1.42, 3.3] };
   },
-  things: things.filter((t): t is Thing => !!t),
+  things: things.filter((it): it is Thing => !!it),
 };
 
 declare global { interface Window { __counter: typeof counter } }

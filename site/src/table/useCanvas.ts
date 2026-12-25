@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useRef } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef } from 'react';
+import { stir } from '../lib/calm';
 
 export type Rect = { x: number; y: number; w: number; h: number };
 export type View = { x: number; y: number; k: number };
@@ -6,70 +7,159 @@ export type Size = { w: number; h: number };
 
 const MIN_K = 0.1;
 const MAX_K = 2.5;
+/** In milliseconds: how a plane that was given a push slows down, how closely it follows a wheel, a key or a button, and how long after its last move it counts as at rest. */
+const COAST = 325, FOLLOW = 55, REST = 160;
+/** How fast the hand went is taken from its last so many milliseconds; slower than this many dots in one of them, it has only been put down. */
+const PACE = 90, PUSH = 0.12;
+/** A mouse wheel goes in steps of about this many dots or more. A finger on a touchpad never begins with so much. */
+const NOTCH = 50;
 const clamp = (v: number, a: number, b: number) => Math.min(b, Math.max(a, v));
 export const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-/**
- * The view on its way from `a` to `b`, `e` of it done. It makes straight for what `b` shows; over a long way it rises
- * a little, so that one sees where it goes.
- */
+/** The view with `e` of the way from `a` to `b` done. The zoom is eased in log space, so that the way feels even at any scale, and what `b` shows is made for in a straight line. */
+function along(a: View, b: View, e: number): View {
+  const k = a.k * (b.k / a.k) ** e, u = Math.abs(b.k / a.k - 1) < 1e-4 ? e : (k - a.k) / (b.k - a.k);
+  return { k, x: a.x + (b.x - a.x) * u, y: a.y + (b.y - a.y) * u };
+}
+
+/** The same on a flight: over a long way it rises a little, so that one sees where it goes. */
 function between(a: View, b: View, e: number, { w, h }: Size): View {
-  // zoom is eased in log space so the glide feels even at any scale
-  const k = a.k * (b.k / a.k) ** e, u = Math.abs(b.k / a.k - 1) < 0.02 ? e : (k - a.k) / (b.k - a.k);
-  const x = a.x + (b.x - a.x) * u, y = a.y + (b.y - a.y) * u;
+  const { k, x, y } = along(a, b, e);
   const far = Math.hypot(((w / 2 - b.x) / b.k - (w / 2 - a.x) / a.k) / w, ((h / 2 - b.y) / b.k - (h / 2 - a.y) / a.k) / h) * Math.min(a.k, b.k);
   const rise = 1 - Math.min(0.55, Math.max(0, far - 0.6) * 0.3) * Math.sin(Math.PI * e);
   return { k: k * rise, x: w / 2 - (w / 2 - x) * rise, y: h / 2 - (h / 2 - y) * rise };
 }
+
+/** The view at another scale, with the point (cx, cy) of the window staying where it is. */
+const zoomed = (v: View, cx: number, cy: number, factor: number): View => {
+  const k = clamp(v.k * factor, MIN_K, MAX_K);
+  return { k, x: cx - (cx - v.x) * (k / v.k), y: cy - (cy - v.y) * (k / v.k) };
+};
+
+/** The view moved by (dx, dy), but no farther than to where an edge of the plane is in the middle of the window, or than it was already. */
+const panned = (v: View, dx: number, dy: number, { w, h }: Size, plane: Size): View => {
+  const to = (at: number, by: number, middle: number, length: number) => clamp(at + by, Math.min(at, middle - length * v.k), Math.max(at, middle));
+  return { k: v.k, x: to(v.x, dx, w / 2, plane.w), y: to(v.y, dy, h / 2, plane.h) };
+};
 
 export type Flight = { /** Never closer than this. */ maxK?: number; instant?: boolean; ms?: number };
 
 /**
  * A pannable, zoomable plane, the way a design tool has one: drag to move, wheel to pan,
  * ctrl/⌘ + wheel or a pinch to zoom. The view is written straight to the DOM, so moving
- * around never re-renders what lies on the plane. `onHand` hears of every move the visitor makes himself.
+ * around never re-renders what lies on the plane, and once a frame, however much comes in.
+ * `onView` hears of every view, and of the one it comes to rest at once more; `onHand` of every move the visitor makes himself.
  */
-export function useCanvas({ onView, onHand }: { onView: (v: View, size: Size) => void; onHand: () => void }) {
+export function useCanvas({ plane, onView, onHand }: { plane: Size; onView: (v: View, size: Size, moving: boolean) => void; onHand: () => void }) {
   const viewport = useRef<HTMLDivElement>(null);
   const world = useRef<HTMLDivElement>(null);
   const view = useRef<View>({ x: 0, y: 0, k: 1 });
-  const anim = useRef(0);
-  const calm = useRef(0);
+  /** Where a wheel, a key or a button has sent the plane, as long as it is on its way there. */
+  const aim = useRef<View | null>(null);
+  /** The plane goes on by itself after a push. */
+  const coasting = useRef(false);
+  const anim = useRef(0), due = useRef(0), rest = useRef(0), drawn = useRef(1);
   const dragged = useRef(false);
-  const report = useRef({ onView, onHand });
-  useEffect(() => { report.current = { onView, onHand }; });
+  const report = useRef({ plane, onView, onHand });
+  useLayoutEffect(() => { report.current = { plane, onView, onHand }; });
 
-  const apply = useCallback((v: View) => {
-    const el = world.current, vp = viewport.current, zoomed = v.k !== view.current.k;
-    view.current = v;
+  const write = useCallback((moving: boolean) => {
+    cancelAnimationFrame(due.current);
+    due.current = 0;
+    const el = world.current, vp = viewport.current, v = view.current;
     if (!el || !vp) return;
+    // (asked before anything is written: asked afterwards, the browser would have to work out the page in between)
+    const size = { w: vp.clientWidth, h: vp.clientHeight };
     // while the scale changes the browser stretches the picture it has; once it stands, it draws the text anew and sharp
-    if (zoomed) {
-      el.classList.add('zooming');
-      window.clearTimeout(calm.current);
-      calm.current = window.setTimeout(() => el.classList.remove('zooming'), 160);
-    }
-    el.style.transform = `translate3d(${v.x}px, ${v.y}px, 0) scale(${v.k})`;
-    report.current.onView(v, { w: vp.clientWidth, h: vp.clientHeight });
+    const scales = moving && (v.k !== drawn.current || el.classList.contains('zooming'));
+    el.classList.toggle('zooming', scales);
+    drawn.current = v.k;
+    // moved by a fraction of a dot, all of the table would be drawn anew for every frame; moved by whole ones, it is only pushed
+    const dot = window.devicePixelRatio || 1, whole = (n: number) => Math.round(n * dot) / dot;
+    const at = scales ? v : { k: v.k, x: whole(v.x), y: whole(v.y) };
+    el.style.transform = `translate3d(${at.x}px, ${at.y}px, 0) scale(${at.k})`;
+    report.current.onView(at, size, moving);
   }, []);
 
-  const zoomAt = useCallback((cx: number, cy: number, factor: number) => {
-    cancelAnimationFrame(anim.current);
-    const v = view.current;
-    const k = clamp(v.k * factor, MIN_K, MAX_K);
-    apply({ k, x: cx - (cx - v.x) * (k / v.k), y: cy - (cy - v.y) * (k / v.k) });
+  /** Shows a view now. */
+  const apply = useCallback((v: View, moving = true) => {
+    view.current = v;
+    window.clearTimeout(rest.current);
+    if (moving) { stir(); rest.current = window.setTimeout(() => write(false), REST); }
+    write(moving);
+  }, [write]);
+
+  /** Shows it with the next frame: a hand may tell of itself more often than that. */
+  const put = useCallback((v: View) => {
+    view.current = v;
+    stir();
+    if (!due.current) due.current = requestAnimationFrame(() => apply(view.current));
   }, [apply]);
+
+  /** Whatever moves by itself stops. */
+  const halt = useCallback(() => {
+    cancelAnimationFrame(anim.current);
+    aim.current = null;
+    coasting.current = false;
+  }, []);
+
+  /** Goes to a view at once, yet not in one jump: the steps of a wheel, a key or a button run into one movement. */
+  const follow = useCallback((to: View) => {
+    const under = !!aim.current;
+    if (!under) halt();
+    if (still()) { apply(to); return; }
+    aim.current = to;
+    if (under) return;
+    // (as if it had been told a frame ago, so that something happens with this one)
+    let last = performance.now() - 16;
+    const step = (now: number) => {
+      const goal = aim.current!, v = view.current;
+      const there = Math.abs(goal.x - v.x) < 0.5 && Math.abs(goal.y - v.y) < 0.5 && Math.abs(goal.k / v.k - 1) < 5e-4;
+      apply(there ? goal : along(v, goal, 1 - Math.exp(-Math.max(0, now - last) / FOLLOW)));
+      last = now;
+      if (there) aim.current = null; else anim.current = requestAnimationFrame(step);
+    };
+    anim.current = requestAnimationFrame(step);
+  }, [apply, halt]);
+
+  /** The view a wheel, a key or a button starts from: two presses in a row go twice as far. */
+  const next = useCallback(() => aim.current ?? view.current, []);
+
+  /**
+   * The hand lets go of the plane, which went at (vx, vy) dots a millisecond: it goes on by itself and slows down. It comes
+   * to rest where the middle of the window still has the table under it, so that nobody loses it.
+   */
+  const coast = useCallback((vx: number, vy: number) => {
+    halt();
+    const vp = viewport.current, from = view.current, { plane } = report.current;
+    if (!vp) return;
+    const calmly = still(), way = (x0: number, v: number, middle: number, length: number) => {
+      const run = calmly ? 0 : v * COAST, x1 = clamp(x0 + run, middle - length * from.k, middle), d = x1 - x0;
+      // stopped short by the edge, it brakes harder instead of setting off slower than the hand went
+      return { x1, d, ms: d * run > 0 ? Math.max(60, COAST * Math.min(1, d / run)) : 110 };
+    };
+    const x = way(from.x, vx, vp.clientWidth / 2, plane.w), y = way(from.y, vy, vp.clientHeight / 2, plane.h);
+    if (Math.hypot(x.d, y.d) < 1) return;
+    if (calmly) { apply({ k: from.k, x: x.x1, y: y.x1 }); return; }
+    coasting.current = true;
+    const t0 = performance.now();
+    const step = (now: number) => {
+      const t = Math.max(0, now - t0), dx = x.d * Math.exp(-t / x.ms), dy = y.d * Math.exp(-t / y.ms), there = Math.hypot(dx, dy) < 0.5;
+      apply({ k: from.k, x: x.x1 - (there ? 0 : dx), y: y.x1 - (there ? 0 : dy) });
+      if (there) coasting.current = false; else anim.current = requestAnimationFrame(step);
+    };
+    anim.current = requestAnimationFrame(step);
+  }, [apply, halt]);
 
   const zoomBy = useCallback((factor: number) => {
     const vp = viewport.current;
-    if (vp) zoomAt(vp.clientWidth / 2, vp.clientHeight / 2, factor);
-  }, [zoomAt]);
+    if (vp) follow(zoomed(next(), vp.clientWidth / 2, vp.clientHeight / 2, factor));
+  }, [follow, next]);
 
   const panBy = useCallback((dx: number, dy: number) => {
-    cancelAnimationFrame(anim.current);
-    const v = view.current;
-    apply({ k: v.k, x: v.x + dx, y: v.y + dy });
-  }, [apply]);
+    const vp = viewport.current;
+    if (vp) follow(panned(next(), dx, dy, { w: vp.clientWidth, h: vp.clientHeight }, report.current.plane));
+  }, [follow, next]);
 
   /** Glide until `r` fills the view. */
   const flyTo = useCallback((r: Rect, { maxK = 1, instant = false, ms = 520 }: Flight = {}) => {
@@ -81,8 +171,8 @@ export function useCanvas({ onView, onHand }: { onView: (v: View, size: Size) =>
     const w = size.w - left - pad * 2, h = size.h - top - bottom - pad * 2;
     const k = clamp(Math.min(w / r.w, h / r.h, maxK), MIN_K, Math.max(MAX_K, maxK));
     const to = { k, x: left + pad + (w - r.w * k) / 2 - r.x * k, y: top + pad + (h - r.h * k) / 2 - r.y * k };
-    cancelAnimationFrame(anim.current);
-    if (instant || still()) { apply(to); return; }
+    halt();
+    if (instant || still()) { apply(to, false); return; }
     const from = view.current, t0 = performance.now();
     const step = (now: number) => {
       const t = clamp((now - t0) / ms, 0, 1);
@@ -92,75 +182,86 @@ export function useCanvas({ onView, onHand }: { onView: (v: View, size: Size) =>
       if (t < 1) anim.current = requestAnimationFrame(step);
     };
     anim.current = requestAnimationFrame(step);
-  }, [apply]);
+  }, [apply, halt]);
 
   /** Back to a view one had before. */
   const jump = useCallback((v: View) => {
-    cancelAnimationFrame(anim.current);
-    apply(v);
-  }, [apply]);
+    halt();
+    apply(v, false);
+  }, [apply, halt]);
 
   /** Centre the view on a point of the plane, keeping the zoom. */
   const centerOn = useCallback((wx: number, wy: number) => {
-    const vp = viewport.current;
-    if (!vp) return;
-    cancelAnimationFrame(anim.current);
-    const k = view.current.k;
-    apply({ k, x: vp.clientWidth / 2 - wx * k, y: vp.clientHeight / 2 - wy * k });
-  }, [apply]);
+    const vp = viewport.current, { k } = next();
+    if (vp) follow({ k, x: vp.clientWidth / 2 - wx * k, y: vp.clientHeight / 2 - wy * k });
+  }, [follow, next]);
 
   useEffect(() => {
     const vp = viewport.current;
     if (!vp) return;
     const pts = new Map<number, { x: number; y: number }>();
-    let start = { x: 0, y: 0 };
-    let pinch = 0;
-    const local = (e: { clientX: number; clientY: number }) => {
-      const b = vp.getBoundingClientRect();
-      return { x: e.clientX - b.left, y: e.clientY - b.top };
-    };
+    let start = { x: 0, y: 0 }, box = { x: 0, y: 0, w: 0, h: 0 };
+    let pulling = false, pinch = 0;
+    /** Where the hand has been, and when. */
+    let trail: [t: number, x: number, y: number][] = [];
+    let turned = -Infinity, notched = false;
+    const local = (e: { clientX: number; clientY: number }) => ({ x: e.clientX - box.x, y: e.clientY - box.y });
+    const measure = () => { const b = vp.getBoundingClientRect(); box = { x: b.left, y: b.top, w: b.width, h: b.height }; };
 
     const down = (e: PointerEvent) => {
       if (e.pointerType === 'mouse' && (e.button !== 0 || (e.target as Element).closest('[data-loose]'))) return;
+      if (!pts.size) measure();
       pts.set(e.pointerId, local(e));
-      if (pts.size === 1) { start = local(e); dragged.current = false; }
+      stir();
+      trail = [];
+      if (pts.size === 1) {
+        start = local(e);
+        pulling = false;
+        // a hand on a table that is still going catches it, and presses nothing
+        dragged.current = coasting.current;
+        if (coasting.current) halt();
+      }
       if (pts.size === 2) {
         const [a, b] = [...pts.values()];
         pinch = Math.hypot(a.x - b.x, a.y - b.y);
-        dragged.current = true;
+        dragged.current = pulling = true;
+        halt();
         report.current.onHand();
       }
     };
     const move = (e: PointerEvent) => {
       const prev = pts.get(e.pointerId);
       if (!prev) return;
-      const p = local(e);
+      const p = local(e), v = view.current;
       if (pts.size === 1) {
-        if (!dragged.current && Math.hypot(p.x - start.x, p.y - start.y) < 6) return;
-        if (!dragged.current) {
-          dragged.current = true;
+        if (!pulling) {
+          if (Math.hypot(p.x - start.x, p.y - start.y) < (e.pointerType === 'mouse' ? 4 : 6)) return;
+          dragged.current = pulling = true;
           vp.setPointerCapture(e.pointerId);
           vp.classList.add('grabbing');
-          cancelAnimationFrame(anim.current);
+          halt();
           report.current.onHand();
-        }
-        const v = view.current;
-        apply({ k: v.k, x: v.x + p.x - prev.x, y: v.y + p.y - prev.y });
+        } else put({ k: v.k, x: v.x + p.x - prev.x, y: v.y + p.y - prev.y });
+        // (what it took to tell a pull from a press is not made up for: that would be a jump)
         pts.set(e.pointerId, p);
+        trail.push([e.timeStamp, p.x, p.y]);
       } else if (pts.size === 2) {
         pts.set(e.pointerId, p);
-        const [a, b] = [...pts.values()];
-        const d = Math.hypot(a.x - b.x, a.y - b.y);
-        const v = view.current;
+        const [a, b] = [...pts.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
         // the pinch pans with the moving finger and zooms about the midpoint
-        apply({ k: v.k, x: v.x + (p.x - prev.x) / 2, y: v.y + (p.y - prev.y) / 2 });
-        if (pinch > 0) zoomAt((a.x + b.x) / 2, (a.y + b.y) / 2, d / pinch);
+        const there = { k: v.k, x: v.x + (p.x - prev.x) / 2, y: v.y + (p.y - prev.y) / 2 };
+        put(pinch > 0 ? zoomed(there, (a.x + b.x) / 2, (a.y + b.y) / 2, d / pinch) : there);
         pinch = d;
       }
     };
     const up = (e: PointerEvent) => {
-      pts.delete(e.pointerId);
-      if (pts.size === 0) vp.classList.remove('grabbing');
+      if (!pts.delete(e.pointerId) || pts.size) { trail = []; return; }
+      vp.classList.remove('grabbing');
+      if (!pulling) return;
+      pulling = false;
+      const late = trail.filter(([t]) => e.timeStamp - t < PACE), [t0, x0, y0] = late[0] ?? [0, 0, 0], [, x1, y1] = late[late.length - 1] ?? [0, 0, 0];
+      const ms = Math.max(16, e.timeStamp - t0), vx = (x1 - x0) / ms, vy = (y1 - y0) / ms, pushed = e.type === 'pointerup' && Math.hypot(vx, vy) > PUSH;
+      coast(pushed ? vx : 0, pushed ? vy : 0);
     };
     // a drag that ends over a button is not a press of that button (one that comes from a key is)
     const click = (e: MouseEvent) => {
@@ -169,14 +270,14 @@ export function useCanvas({ onView, onHand }: { onView: (v: View, size: Size) =>
     const wheel = (e: WheelEvent) => {
       e.preventDefault();
       report.current.onHand();
-      if (e.ctrlKey || e.metaKey) {
-        const p = local(e);
-        zoomAt(p.x, p.y, Math.exp(-e.deltaY * (e.deltaMode ? 0.1 : 0.0035)));
-      } else {
-        cancelAnimationFrame(anim.current);
-        const v = view.current, u = e.deltaMode ? 30 : 1;
-        apply({ k: v.k, x: v.x - (e.shiftKey ? e.deltaY : e.deltaX) * u, y: v.y - (e.shiftKey ? 0 : e.deltaY) * u });
-      }
+      const unit = e.deltaMode ? 30 : 1, dx = e.deltaX * unit, dy = e.deltaY * unit, zooms = e.ctrlKey || e.metaKey;
+      // whether it is a wheel that goes in steps shows when it is first turned
+      if (e.timeStamp - turned > 150) { notched = !!e.deltaMode || Math.max(Math.abs(dx), Math.abs(dy)) >= NOTCH; measure(); }
+      turned = e.timeStamp;
+      const v = notched ? next() : view.current, p = local(e), to = zooms
+        ? zoomed(v, p.x, p.y, Math.exp(-(e.deltaMode ? e.deltaY * 0.1 : e.deltaY * 0.0035)))
+        : panned(v, -(e.shiftKey ? dy : dx), -(e.shiftKey ? 0 : dy), box, report.current.plane);
+      if (notched) follow(to); else { halt(); put(to); }
     };
 
     // focus moving to something off screen makes the browser scroll the clipped view: turn that into a pan
@@ -195,8 +296,10 @@ export function useCanvas({ onView, onHand }: { onView: (v: View, size: Size) =>
     vp.addEventListener('click', click, true);
     vp.addEventListener('wheel', wheel, { passive: false });
     return () => {
-      cancelAnimationFrame(anim.current);
-      window.clearTimeout(calm.current);
+      halt();
+      cancelAnimationFrame(due.current);
+      due.current = 0;
+      window.clearTimeout(rest.current);
       vp.removeEventListener('scroll', scroll);
       vp.removeEventListener('pointerdown', down);
       vp.removeEventListener('pointermove', move);
@@ -205,7 +308,7 @@ export function useCanvas({ onView, onHand }: { onView: (v: View, size: Size) =>
       vp.removeEventListener('click', click, true);
       vp.removeEventListener('wheel', wheel);
     };
-  }, [apply, zoomAt]);
+  }, [apply, put, halt, follow, next, coast]);
 
   return { viewport, world, view, zoomBy, panBy, flyTo, centerOn, jump };
 }

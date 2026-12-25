@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { Work } from '../../lib/calm';
 import { touched } from '../hall/light';
 import { number, swap } from '../shader';
 import { fromCell } from './cells';
@@ -70,9 +71,14 @@ const CELLS = 16, WIDE = 256, CLOUD = 7 / CELLS, SCUFF = 38 / CELLS, FALL = 0.62
 /** Which of its smaller copies has one dot to a metre, if it is laid that often. */
 const lod = (often: number) => number(Math.log2(often * WIDE));
 
+const cloudy = new Uint8Array(WIDE * WIDE), noise = new THREE.DataTexture(cloudy, WIDE, WIDE, THREE.RedFormat);
+noise.wrapS = noise.wrapT = THREE.RepeatWrapping;
+noise.magFilter = THREE.LinearFilter;
+noise.minFilter = THREE.LinearMipmapLinearFilter;
+noise.generateMipmaps = true;
 /** Clouds that close up at the edges of the picture: five octaves of gradient noise. */
-function clouds() {
-  const N = WIDE, out = new Uint8Array(N * N);
+export function* clouds(): Work {
+  const N = WIDE;
   let a = 77;
   const rand = () => { a = (a * 1664525 + 1013904223) >>> 0; return a / 4294967296; };
   const sum = new Float32Array(N * N);
@@ -81,6 +87,7 @@ function clouds() {
     const step = N / cells, gx = new Float32Array(cells * cells), gy = new Float32Array(cells * cells);
     for (let i = 0; i < gx.length; i++) { const t = rand() * Math.PI * 2; gx[i] = Math.cos(t); gy[i] = Math.sin(t); }
     for (let y = 0; y < N; y++) {
+      if (y % 64 === 0) yield;
       const v = (y + 0.5) / step, j = Math.floor(v), fy = v - j, ey = fy * fy * fy * (fy * (fy * 6 - 15) + 10), j1 = (j + 1) % cells;
       for (let x = 0; x < N; x++) {
         const u = (x + 0.5) / step, i = Math.floor(u), fx = u - i, ex = fx * fx * fx * (fx * (fx * 6 - 15) + 10), i1 = (i + 1) % cells;
@@ -92,16 +99,9 @@ function clouds() {
     }
     all += gain;
   }
-  for (let i = 0; i < out.length; i++) out[i] = Math.max(0, Math.min(255, Math.round((0.5 + (sum[i] / all) * 0.95) * 255)));
-  const t = new THREE.DataTexture(out, N, N, THREE.RedFormat);
-  t.wrapS = t.wrapT = THREE.RepeatWrapping;
-  t.magFilter = THREE.LinearFilter;
-  t.minFilter = THREE.LinearMipmapLinearFilter;
-  t.generateMipmaps = true;
-  t.needsUpdate = true;
-  return t;
+  for (let i = 0; i < sum.length; i++) cloudy[i] = Math.max(0, Math.min(255, Math.round((0.5 + (sum[i] / all) * 0.95) * 255)));
+  noise.needsUpdate = true;
 }
-let noise: THREE.Texture | null = null;
 
 /** The pictures the bake left, once they have come. */
 export type Baked = { light: THREE.Texture; mask: THREE.Texture };
@@ -346,7 +346,7 @@ export function outdoors(m: THREE.MeshStandardMaterial, baked: Baked, o: Options
   m.shadowSide = THREE.DoubleSide;
   m.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, {
-      tLight: { value: baked.light }, tMask: { value: baked.mask }, tNoise: { value: noise ??= clouds() }, tPaints: { value: paints },
+      tLight: { value: baked.light }, tMask: { value: baked.mask }, tNoise: { value: noise }, tPaints: { value: paints },
       uLampsNow: o.lamps ?? lamps, uGlow: { value: glow }, uAway: o.away ?? { value: new THREE.Vector4() }, ...touched, tInk: { value: o.ink ?? null }, tFace: { value: o.face ?? null },
     });
     s.vertexShader = swap(s.vertexShader, '#include <common>', `#include <common>\n${VERTEX_HEAD}`);

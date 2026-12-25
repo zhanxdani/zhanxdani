@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { dataScience, fuelRods, person, sceneText } from '../../content';
+import { LETTERS, t as tr } from '../../lang';
 import { P } from '../../lib/palette';
 import { makeCrtMaterial, textCanvas } from '../CrtMaterial';
 
@@ -136,7 +137,7 @@ export function makeNotices() {
     tex.needsUpdate = true;
   };
   // the lettering may still be on its way
-  void document.fonts?.load('40px Righteous').then(() => { drawn = -1; });
+  void document.fonts?.load('40px Righteous', LETTERS).then(() => { drawn = -1; });
   return {
     tex,
     draw(lit: number) {
@@ -151,9 +152,9 @@ export function makeNotices() {
 export function makeDials() {
   const S = 320, INK = '#2a1a0c', GREEN = '#4f9a63', AMBER = '#dba63a', RED = '#c23a2f';
   const faces: [string, [number, number, string][]][] = [
-    ['CORE', [[0, 0.6, GREEN], [0.6, 0.8, AMBER], [0.8, 1, RED]]],
-    ['TEMP', [[0, 0.35, AMBER], [0.35, 0.78, GREEN], [0.78, 1, RED]]],
-    ['CRUST', [[0, 0.3, '#e9d9ae'], [0.3, 0.7, AMBER], [0.7, 1, '#4a2a18']]],
+    [tr('CORE', 'ЯДРО'), [[0, 0.6, GREEN], [0.6, 0.8, AMBER], [0.8, 1, RED]]],
+    [tr('TEMP', 'ЖАР'), [[0, 0.35, AMBER], [0.35, 0.78, GREEN], [0.78, 1, RED]]],
+    [tr('CRUST', 'КОРКА'), [[0, 0.3, '#e9d9ae'], [0.3, 0.7, AMBER], [0.7, 1, '#4a2a18']]],
   ];
   const { ctx, tex } = textCanvas(S * faces.length, S);
   tex.flipY = false;
@@ -201,7 +202,7 @@ export function makeDials() {
   };
   paint();
   // the lettering may still be on its way
-  void document.fonts?.load('40px Righteous').then(paint);
+  void document.fonts?.load('40px Righteous', LETTERS).then(paint);
   return tex;
 }
 

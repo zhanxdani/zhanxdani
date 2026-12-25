@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { t } from '../lang';
 import { useAlong, usePercent } from '../lib/along';
 import type { DinerState } from '../lib/wait';
 import type { Frame } from './layout';
@@ -38,7 +39,7 @@ export function Viewer({ f, state, awake, title, onLook }: { f: Frame; state: Di
   return (
     <section className={`viewer${ready ? ' ready' : ''}`} data-frame={f.id} aria-label={f.label} style={{ left: f.x, top: f.y, width: f.w, minHeight: f.h, rotate: `${f.turn}deg` }}>
       <i className="paper" aria-hidden />
-      <a className="viewer-body" ref={body} href="/3d" onClick={enter} onPointerMove={lean} aria-label="Look inside" draggable={false}>
+      <a className="viewer-body" ref={body} href="/3d" onClick={enter} onPointerMove={lean} aria-label={t('Look inside', 'Заглянуть внутрь')} draggable={false}>
         <span className="viewer-reel" ref={reel}><img src="/art/table/reel.webp" alt="" width="332" height="332" loading="lazy" draggable={false} style={{ rotate: `${(n * 360) / 7}deg` }} /></span>
         <img className="viewer-case" src="/art/table/viewer.webp" alt="" width="564" height="392" loading="lazy" draggable={false} />
         {['left', 'right'].map((eye) => (
@@ -50,8 +51,14 @@ export function Viewer({ f, state, awake, title, onLook }: { f: Frame; state: Di
         ))}
       </a>
       <h2>{title}</h2>
-      <p>{ready ? 'It is ready. Have a look.' : state === 'asleep' ? 'It is fetched when you ask for it, to save your data.' : <>It is warming up: <b>{now} %</b></>}</p>
-      <a className="viewer-go" href="/3d" onClick={enter}>Step inside</a>
+      <p>
+        {ready
+          ? t('It is ready. Have a look.', 'Всё готово. Загляните.')
+          : state === 'asleep'
+            ? t('It is fetched when you ask for it, to save your data.', 'Загрузится, когда вы попросите: бережём ваш трафик.')
+            : <>{t('It is warming up:', 'Разогревается:')} <b>{now} %</b></>}
+      </p>
+      <a className="viewer-go" href="/3d" onClick={enter}>{t('Step inside', 'Войти')}</a>
     </section>
   );
 }

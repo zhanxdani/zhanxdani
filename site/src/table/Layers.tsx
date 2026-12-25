@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { t } from '../lang';
 import { useDesk } from './desk';
 import type { Frame } from './layout';
 
@@ -22,8 +23,8 @@ export function Layers({ frames, lit, onGo }: { frames: Frame[]; lit: boolean; o
   }, [picked]);
 
   return (
-    <nav className="tb-layers" aria-label="On the table" ref={nav}>
-      <p>On the table</p>
+    <nav className="tb-layers" aria-label={t('On the table', 'На столе')} ref={nav}>
+      <p>{t('On the table', 'На столе')}</p>
       {frames.map((f) => (
         <button
           key={f.id} type="button" data-row={f.id} aria-current={picked === f.id || undefined}

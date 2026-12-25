@@ -1,12 +1,12 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { P } from '../../lib/palette';
 import { useStore } from '../../state/store';
 import { PICKUP, run, tick } from '../../game/delivery';
 import { MAT, usePicture, useSheet } from '../materials';
+import { useTexture } from '../picture';
 import { floorY, walker } from '../walk/walk';
 import { Figure } from './Figures';
 
@@ -60,6 +60,8 @@ function Beam({ color, height = 20 }: { color: string; height?: number }) {
   );
 }
 
+const setWeed = (t: THREE.Texture) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; };
+
 /**
  * The delivery game in the scene: the pickup spot outside the diner, the customer under a beam,
  * (one of the regulars in Figures.tsx), the box on the courier's bag, and the tumbleweeds that roll across the run. The rules are in
@@ -67,7 +69,7 @@ function Beam({ color, height = 20 }: { color: string; height?: number }) {
  */
 export function DeliveryGame() {
   const boxTop = usePicture('boxlid'), kraft = useSheet('card', 1, 1);
-  const weedTex = useTexture(MAT.weed, (t) => { t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8; t.needsUpdate = true; });
+  const weedTex = useTexture(MAT.weed, setWeed);
   const weedGeo = useMemo(() => mergeGeometries([0, 1, 2].map((i) => {
     const card = new THREE.PlaneGeometry(1.15, 1.15);
     if (i === 1) card.rotateY(Math.PI / 2);

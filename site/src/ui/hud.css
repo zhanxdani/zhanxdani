@@ -14,6 +14,7 @@
 .ways { position: fixed; top: 14px; right: 14px; z-index: 60; display: flex; flex-direction: row-reverse; gap: 10px; }
 .skip { display: flex; align-items: center; height: 34px; padding: 0 16px; border-radius: 99px; background: var(--cream); color: var(--ink); font: 400 15px/1 'Righteous', sans-serif; text-decoration: none; white-space: nowrap; box-shadow: 0 2px 0 #9b8a66, 0 6px 14px rgba(0,0,0,0.4); }
 .skip:hover { background: #fff; }
+.ways .lang-switch { --plate-h: 34px; box-shadow: inset 0 0 0 1px var(--rim), 0 6px 14px rgba(0,0,0,0.4); }
 .skip.quick { background: var(--tomato); color: #fff6dc; box-shadow: 0 2px 0 #8a2a22, 0 6px 14px rgba(0,0,0,0.4); }
 .skip.quick:hover { background: #e55a4e; }
 
@@ -75,6 +76,7 @@
 @media (pointer: coarse) {
   .ways { top: 8px; }
   .skip, .nav button, .doing { height: 44px; }
+  .ways .lang-switch { --plate-h: 44px; }
   .round { width: 44px; height: 44px; }
   .card-meta a { position: relative; }
   .card-meta a::before { content: ''; position: absolute; inset: -11px -7px; }

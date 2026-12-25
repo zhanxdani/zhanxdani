@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { useScreen } from '../state/screen';
 import { useStore } from '../state/store';
 import { MPH, car, honk, leaveCar } from '../scene/drive/drive';
+import { t } from '../lang';
 import { TOUCH } from '../lib/capability';
 import { Icon } from './Icon';
 
@@ -31,7 +32,7 @@ export function DriveUi() {
   if (!on) return null;
   return (
     <>
-      <div className="speedo" role="img" aria-label="Speedometer">
+      <div className="speedo" role="img" aria-label={t('Speedometer', 'Спидометр')}>
         <svg viewBox="0 0 120 96">
           <path d="M 13.2 87 A 54 54 0 1 1 106.8 87" className="speedo-rim" />
           {TICKS.map((v) => (
@@ -44,11 +45,11 @@ export function DriveUi() {
           </g>
           <circle cx="60" cy="60" r="5" className="speedo-hub" />
           <text ref={num} x="60" y="84" className="speedo-num">0</text>
-          <text x="60" y="94" className="speedo-unit">MPH</text>
+          <text x="60" y="94" className="speedo-unit">{t('MPH', 'МИЛЬ/Ч')}</text>
         </svg>
       </div>
-      <button className="walk-open drive-out" onClick={leaveCar}>{!TOUCH && <kbd>F</kbd>} Get out</button>
-      {(TOUCH || phone) && <button className="walk-jump" onPointerDown={honk} aria-label="Horn"><Icon name="horn" /></button>}
+      <button className="walk-open drive-out" onClick={leaveCar}>{!TOUCH && <kbd>F</kbd>} {t('Get out', 'Выйти')}</button>
+      {(TOUCH || phone) && <button className="walk-jump" onPointerDown={honk} aria-label={t('Horn', 'Гудок')}><Icon name="horn" /></button>}
     </>
   );
 }

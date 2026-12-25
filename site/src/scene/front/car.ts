@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { person } from '../../content';
+import { t } from '../../lang';
 import { P } from '../../lib/palette';
 import { textPlate } from '../../lib/textures';
 import { clearGlass } from './glass';
@@ -66,7 +67,7 @@ export function makeCar(loose: (name: string) => Loose, place: (name: string) =>
 
   const pass = new THREE.PlaneGeometry(0.44, 0.2475), n = pass.attributes.position.count;
   pass.setAttribute('baked', new THREE.BufferAttribute(new Float32Array(Array.from({ length: n * 2 }, (_, i) => top[i % 2])), 2));
-  const print = textPlate(`ACCESS PASS\n${person.name}\n${person.title}`, { bg: P.cream, fg: '#2a1a0c', font: 'bold 34px VT323, monospace', w: 512, h: 288, border: P.teal });
+  const print = textPlate(`${t('ACCESS PASS', 'ПРОПУСК')}\n${person.name}\n${person.title}`, { bg: P.cream, fg: '#2a1a0c', font: 'bold 34px VT323, monospace', w: 512, h: 288, border: P.teal });
   const card = new THREE.Mesh(pass, outdoors(new THREE.MeshStandardMaterial({ map: print, side: THREE.DoubleSide, roughness: 0.8 }), baked, { picture: true, away }));
   card.name = 'access pass';
   card.raycast = untouched;

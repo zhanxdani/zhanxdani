@@ -8,15 +8,24 @@
  *
  * Nothing here trusts the shape of what it loads: every value is fitted to the
  * default it replaces, and anything of the wrong type falls back to that default.
+ *
+ * The content is English through and through. For a visit in Russian every text is
+ * looked up in a dictionary as the very last step: see `inRussian()` and `content.ru.ts`.
  */
+import { lang } from './lang';
 
-export type Bundle = { rev: number; published?: boolean; data: Record<string, unknown> };
+/** The Russian for English texts, by the text it stands for. */
+export type Words = Record<string, string>;
+/** `ru` is the Russian that the console has added to `content.ru.ts`, or put in its place. */
+export type Bundle = { rev: number; published?: boolean; data: Record<string, unknown>; ru?: Words };
 export type Source = 'built-in' | 'published' | 'draft' | 'awaiting-deploy';
 
 const DRAFT_KEY = 'zp.content.draft';
 
 let overrides: Record<string, unknown> = {};
 let source: Source = 'built-in';
+/** The Russian of this visit; empty when it is in English. */
+let words = new Map<string, string>();
 /** The revision of `/content.json` as served with this build. */
 let liveRev = 0;
 
@@ -25,11 +34,14 @@ export const liveRevision = () => liveRev;
 
 const isObject = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 
+/** What of a loaded dictionary can be used as one. */
+export const onlyWords = (v: unknown): Words => (isObject(v) ? Object.fromEntries(Object.entries(v).filter((e): e is [string, string] => typeof e[1] === 'string' && !!e[1].trim())) : {});
+
 function parse(text: string): Bundle | null {
   try {
     const j: unknown = JSON.parse(text);
     if (!isObject(j) || !isObject(j.data)) return null;
-    return { rev: typeof j.rev === 'number' ? j.rev : 0, published: j.published === true, data: j.data };
+    return { rev: typeof j.rev === 'number' ? j.rev : 0, published: j.published === true, data: j.data, ru: onlyWords(j.ru) };
   } catch {
     return null;
   }
@@ -53,9 +65,11 @@ export function clearDraft() {
   try { window.localStorage.removeItem(DRAFT_KEY); } catch { /* storage unavailable */ }
 }
 
-/** Loads the published content and any local draft. Never rejects, and never waits long. */
+/** Loads the published content and any local draft, and the Russian for them if it is wanted. Never rejects, and never waits long. */
 export async function loadOverrides() {
   let live: Bundle | null = null;
+  // without its dictionary the page still comes, with the content in English
+  const ru = lang === 'ru' ? import('./content.ru').then((m) => m.RU, (): Words => ({})) : null;
   try {
     const ctl = new AbortController();
     const timer = window.setTimeout(() => ctl.abort(), 2500);
@@ -75,6 +89,31 @@ export async function loadOverrides() {
     overrides = live.data;
     source = 'published';
   }
+  if (ru) words = new Map(Object.entries({ ...await ru, ...(draft ?? live)?.ru }));
+}
+
+const NUMBER = /\d[\d,]*[+%]?/;
+/** The Russian for a text, if there is one: under the text itself, or under the text with a `#` where its number stands. */
+export function russianFor(text: string, from: { get(en: string): string | undefined } = words): string | undefined {
+  const whole = from.get(text), n = whole === undefined && NUMBER.exec(text)?.[0];
+  return n ? from.get(text.replace(n, '#'))?.replace('#', n.replace(/,/g, '\u00a0')) : whole || undefined;
+}
+
+/**
+ * The last step of `content.ts`: puts the Russian, on a visit in Russian, in the place of every text that has one. The
+ * objects stay the same ones, so whoever has imported them shows it. Returns the content as it was, for the console to edit.
+ */
+export function inRussian<T extends object>(content: T): T {
+  if (!words.size) return content;
+  const before = JSON.parse(JSON.stringify(content)) as T;
+  const go = (v: Record<string, unknown>) => {
+    for (const [k, x] of Object.entries(v)) {
+      if (typeof x === 'string') v[k] = russianFor(x) ?? x;
+      else if (x && typeof x === 'object') go(x as Record<string, unknown>);
+    }
+  };
+  go(content as Record<string, unknown>);
+  return before;
 }
 
 /** An empty value of the same shape: what a newly added list item starts as. */

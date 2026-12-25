@@ -1,9 +1,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { useStore } from '../state/store';
 import { sceneText, person } from '../content';
+import { t } from '../lang';
 import { begin, finish, useWait } from '../lib/wait';
 import { useAlong, usePercent } from '../lib/along';
 import { Counter } from './Counter';
+import { LangSwitch } from './LangSwitch';
 import './loader.css';
 
 /** The gauge goes round from the lower left to the lower right. */
@@ -27,8 +29,8 @@ function useLate() {
   useEffect(() => {
     if (!plan) return;
     const [seconds, there] = plan.path[plan.path.length - 1];
-    const t = window.setTimeout(() => setLate(there < 100), plan.at + seconds * 1000 - performance.now());
-    return () => { window.clearTimeout(t); setLate(false); };
+    const due = window.setTimeout(() => setLate(there < 100), plan.at + seconds * 1000 - performance.now());
+    return () => { window.clearTimeout(due); setLate(false); };
   }, [plan]);
   return late;
 }
@@ -79,6 +81,7 @@ export function Loader({ onPull }: { onPull: () => void }) {
   const ready = phase === 'ready';
   return (
     <div className={`loader${pulled ? ' out' : ''}`}>
+      <LangSwitch />
       <div className={`breaker${ready ? ' ready' : ''}${pulled ? ' pulled' : ''}${drawn > 0 ? ' drawn' : ''}`} style={{ ['--pull' as string]: pulled ? 1 : drawn }}>
         <img className="breaker-panel" src="/art/breaker-panel.webp" alt="" fetchPriority="high" draggable={false} />
         <img className="breaker-badge" src="/art/emblem.webp" alt="" width={72} height={72} draggable={false} />
@@ -86,7 +89,7 @@ export function Loader({ onPull }: { onPull: () => void }) {
         <div className="breaker-way" aria-hidden>{[0, 1, 2, 3, 4, 5].map((i) => <span key={i} style={{ ['--row' as string]: i % 3, ['--side' as string]: i < 3 ? -1 : 1 }}><i /></span>)}</div>
         <div className="lever" ref={way}>
           <button
-            type="button" className="lever-handle" disabled={!ready} aria-label="Pull the lever down to start"
+            type="button" className="lever-handle" disabled={!ready} aria-label={t('Pull the lever down to start', 'Потяните рычаг вниз, чтобы начать')}
             onPointerDown={onDown} onPointerMove={onMove} onPointerUp={onUp} onPointerCancel={onUp} onClick={onClick}
           >
             <img src="/art/breaker-handle.webp" alt="" draggable={false} />
@@ -95,8 +98,8 @@ export function Loader({ onPull }: { onPull: () => void }) {
         <p className="breaker-sign" role="status">{ready || pulled ? sceneText.lever : sceneText.loading}</p>
       </div>
       <p className="loader-sub">
-        {late ? 'This takes longer than it should. The same résumé lies on the table.' : `${person.name}, ${person.title}`}
-        <span><a href="/table">{late ? 'Go to the table' : 'Quick view'}</a><a href="/cv">Plain CV</a></span>
+        {late ? t('This takes longer than it should. The same résumé lies on the table.', 'Что-то долго. То же самое резюме лежит на столе.') : `${person.name}, ${person.title}`}
+        <span><a href="/table">{late ? t('Go to the table', 'К столу') : t('Quick view', 'Быстрый просмотр')}</a><a href="/cv">{t('Plain CV', 'Обычное резюме')}</a></span>
       </p>
     </div>
   );

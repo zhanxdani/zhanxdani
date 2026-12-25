@@ -3,12 +3,15 @@ import { useStore } from '../state/store';
 import { sceneText, person } from '../content';
 import { play } from '../audio/sound';
 import { notOurs } from '../experience/park';
+import { pressed } from '../lang';
 
 const KONAMI = ['ArrowUp', 'ArrowUp', 'ArrowDown', 'ArrowDown', 'ArrowLeft', 'ArrowRight', 'ArrowLeft', 'ArrowRight', 'b', 'a'];
 
+/** The word nobody dares to order, in both languages. */
+const PINEAPPLE = /(pineapple|ананас)$/;
 /** The letters typed last. */
 let typed = '';
-/** Whether the word "pineapple" is being typed: its L is not the one that opens the loyalty card. */
+/** Whether that word is being typed: the key of its L is not the one that opens the loyalty card. */
 export const spelling = () => /pineappl?$/.test(typed);
 
 /** Keyboard easter eggs: the Konami code (reactor overload) and typing "pineapple". */
@@ -17,12 +20,12 @@ export function useEasterEggs() {
     let k = 0;
     const onKey = (e: KeyboardEvent) => {
       if (notOurs(e)) return;
-      const key = e.key.length === 1 ? e.key.toLowerCase() : e.key;
-      k = key === KONAMI[k] ? k + 1 : key === KONAMI[0] ? 1 : 0;
+      const is = (key: string) => (key.length === 1 ? pressed(e, key) : e.key === key);
+      k = is(KONAMI[k]) ? k + 1 : is(KONAMI[0]) ? 1 : 0;
       if (k === KONAMI.length) { k = 0; overload(); }
       if (e.key.length === 1) {
         typed = (typed + e.key.toLowerCase()).slice(-9);
-        if (typed === 'pineapple') { typed = ''; pineapple(); }
+        if (PINEAPPLE.test(typed)) { typed = ''; pineapple(); }
       }
     };
     window.addEventListener('keydown', onKey);

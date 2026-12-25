@@ -1,3 +1,4 @@
+import { t } from '../lang';
 import { useAlong, usePercent } from '../lib/along';
 import type { DinerState } from '../lib/wait';
 
@@ -26,9 +27,9 @@ export function Sign({ state, onEnter }: { state: DinerState; onEnter: () => voi
         <span className="neon-pane" ref={pane}><span ref={lit}><Tube /></span></span>
       </span>
       <span className="tb-3d-words">
-        <b>{ready ? 'Step inside' : 'See it in 3D'}</b>{' '}
-        {state === 'loading' && <small><span>warming up, </span>{now} %</small>}
-        {ready && <small>the diner is ready</small>}
+        <b>{ready ? t('Step inside', 'Войти') : t('See it in 3D', 'Открыть в 3D')}</b>{' '}
+        {state === 'loading' && <small><span>{t('warming up,', 'греется,')} </span>{now} %</small>}
+        {ready && <small>{t('the diner is ready', 'пиццерия готова')}</small>}
       </span>
     </a>
   );

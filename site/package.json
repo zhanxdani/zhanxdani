@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
-    "cv": "npm run build && node scripts/gen-cv-pdf.mjs"
+    "cv": "npm run build && node scripts/gen-cv-pdf.mjs",
+    "ru": "node scripts/ru.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

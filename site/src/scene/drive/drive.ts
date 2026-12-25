@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { t } from '../../lang';
 import { useStore } from '../../state/store';
 import { play } from '../../audio/sound';
 import { stamp } from '../../loyalty/card';
@@ -91,7 +92,7 @@ export function valet(quiet = false) {
   Object.assign(car, { x: HOME.x, z: HOME.z, y: 0, heading: HOME.heading, speed: 0, steer: 0, pitch: 0, roll: 0 });
   parkCar(HOME.x, HOME.z, HOME.heading, true);
   walker.remark = true;
-  if (!quiet) useStore.getState().toast$('The valet has parked the car.', 2600);
+  if (!quiet) useStore.getState().toast$(t('The valet has parked the car.', 'Парковщик поставил машину на место.'), 2600);
 }
 
 /** A toot. Three in a row and somebody answers: see easter/Ufo.tsx. */
@@ -170,7 +171,7 @@ export function drive(dt: number) {
   if (car.fire < 0 && v * MPH >= 87.2) {
     Object.assign(car, { fire: 0, fireX: car.x - fx * 1.2, fireZ: car.z - fz * 1.2, fireHeading: car.heading });
     stamp('88');
-    useStore.getState().toast$('88 MPH. This pizza will arrive yesterday.', 4200);
+    useStore.getState().toast$(t('88 MPH. This pizza will arrive yesterday.', '88 миль в час. Эта пицца приедет вчера.'), 4200);
   }
   if (car.fire >= 0) { car.fire += dt; if (car.fire > 14) car.fire = -1; }
   walker.dirty = true;

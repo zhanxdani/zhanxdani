@@ -11,6 +11,7 @@ import { DriveUi } from './DriveUi';
 import { Icon } from './Icon';
 import { pressing } from '../lib/typing';
 import { notOurs } from '../experience/park';
+import { t } from '../lang';
 import { TOUCH } from '../lib/capability';
 
 const MOVE = new Set(['KeyW', 'KeyA', 'KeyS', 'KeyD', 'ArrowUp', 'ArrowLeft', 'ArrowDown', 'ArrowRight', 'ShiftLeft', 'ShiftRight']);
@@ -101,7 +102,7 @@ export function WalkUi() {
   if (phase !== 'scene' || admin) return null;
   const roaming = walk && !zone && !driving;
   const zoneOffer = roaming && !!near && idle;
-  const offer = near && (PLACES[near]?.invite ?? `Open ${zones.find((z) => z.id === near)!.label}`);
+  const offer = near && (PLACES[near]?.invite ?? `${t('Open', 'Открыть:')} ${zones.find((z) => z.id === near)!.label}`);
   return (
     <>
       {zoneOffer && (
@@ -111,12 +112,12 @@ export function WalkUi() {
       )}
       {roaming && nearCar && idle && (
         <button className={`walk-open ${zoneOffer ? 'second' : ''}`} onClick={enterCar}>
-          {!TOUCH && <kbd>F</kbd>} Drive the car
+          {!TOUCH && <kbd>F</kbd>} {t('Drive the car', 'Сесть за руль')}
         </button>
       )}
       {roaming && nearCat && !zoneOffer && !nearCar && (
         <button className="walk-open" onClick={petCat}>
-          {!TOUCH && <kbd>E</kbd>} {catFriend ? 'Pet Schrödinger' : 'Pet the cat'}
+          {!TOUCH && <kbd>E</kbd>} {catFriend ? t('Pet Schrödinger', 'Погладить Шрёдингера') : t('Pet the cat', 'Погладить кота')}
         </button>
       )}
       <DriveUi />
@@ -124,7 +125,7 @@ export function WalkUi() {
       {roaming && stick && !over && (
         <>
           <Stick />
-          <button className="walk-jump" onPointerDown={() => { input.jump = true; }} aria-label="Jump"><Icon name="jump" /></button>
+          <button className="walk-jump" onPointerDown={() => { input.jump = true; }} aria-label={t('Jump', 'Прыгнуть')}><Icon name="jump" /></button>
         </>
       )}
     </>

@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { t } from '../lang';
 import { P } from '../lib/palette';
 import { useStore } from '../state/store';
 import { play } from '../audio/sound';
@@ -28,8 +29,8 @@ export function HiddenDuck() {
     const close = out && Math.hypot(x - AT[0], z - AT[1]) < (s.driving ? 3.4 : 2.2);
     if (close && !was.current) {
       hop.current = 0;
-      if (s.stamps.includes('duck')) s.toast$('Quack.', 1800);
-      else { stamp('duck'); window.setTimeout(() => useStore.getState().toast$('The debug duck. It already knew what was wrong.', 3800), 700); }
+      if (s.stamps.includes('duck')) s.toast$(t('Quack.', 'Кря.'), 1800);
+      else { stamp('duck'); window.setTimeout(() => useStore.getState().toast$(t('The debug duck. It already knew what was wrong.', 'Утка-отладчица. Она давно знала, в чём ошибка.'), 3800), 700); }
     }
     was.current = close;
     hop.current += Math.min(delta, 0.05);

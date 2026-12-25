@@ -5,6 +5,7 @@ import { PLACES } from '../scene/seat/places';
 import { useScreen } from '../state/screen';
 import { useStore } from '../state/store';
 import './seat.css';
+import { t } from '../lang';
 import { TOUCH } from '../lib/capability';
 
 /** What there is to say about the thing that is looked at: at the foot of the picture, or beside it on a phone that lies on its side. The picture makes room. */
@@ -26,8 +27,8 @@ function Card({ note }: { note: Note }) {
     <section ref={ref} className="seat-card" aria-live="polite">
       <div className="seat-told">
         <h2>{note.title}{note.small && <small>{note.small}</small>}</h2>
-        {[note.text ?? []].flat().map((t) => <p key={t}>{t}</p>)}
-        {note.tags && note.tags.length > 0 && <p className="tags">{note.tags.map((t) => <span key={t}>{t}</span>)}</p>}
+        {[note.text ?? []].flat().map((s) => <p key={s}>{s}</p>)}
+        {note.tags && note.tags.length > 0 && <p className="tags">{note.tags.map((s) => <span key={s}>{s}</span>)}</p>}
       </div>
       {(note.aside || note.link || note.does) && (
         <p className="seat-foot">
@@ -56,7 +57,7 @@ function Keys() {
       <input
         ref={ref}
         className="seat-type"
-        aria-label="A command for the lab computer"
+        aria-label={t('A command for the lab computer', 'Команда для компьютера в лаборатории')}
         autoCapitalize="off" autoComplete="off" autoCorrect="off" spellCheck={false} maxLength={40}
         value={typed}
         onChange={(e) => useComputer.setState({ typed: e.target.value })}
@@ -80,15 +81,15 @@ export function SeatUi() {
   // what there is to say about a thing may change every time it is pressed
   useStore((s) => s.said);
   if (!place) return null;
-  const { things } = place, note = things.find((t) => t.id === focus)?.note?.();
-  const named = things.find((t) => hovered === `thing-${t.id}` && t.id !== focus);
+  const { things } = place, note = things.find((it) => it.id === focus)?.note?.();
+  const named = things.find((it) => hovered === `thing-${it.id}` && it.id !== focus);
   return (
     <>
       <div className="seat-tag" ref={(el) => { head.tag = el; }} hidden={TOUCH || !named}><span>{named?.label}</span></div>
       {note && <Card key={focus} note={note} />}
       {focus === 'computer' && !TOUCH && <Keys />}
-      <ul className="seat-things" aria-label="Within reach">
-        {things.map((t) => <li key={t.id}><button data-thing={t.id} onFocus={() => face(t)} onClick={() => press(t)}>{t.label}</button></li>)}
+      <ul className="seat-things" aria-label={t('Within reach', 'Под рукой')}>
+        {things.map((it) => <li key={it.id}><button data-thing={it.id} onFocus={() => face(it)} onClick={() => press(it)}>{it.label}</button></li>)}
       </ul>
     </>
   );

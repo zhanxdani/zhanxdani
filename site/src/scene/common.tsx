@@ -1,9 +1,9 @@
-import { useTexture } from '@react-three/drei';
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
-import { HOUSE_PIZZA } from '../content';
 import { P } from '../lib/palette';
 import { useStore } from '../state/store';
+import { MAT } from './materials';
+import { useTexture } from './picture';
 import { pizzaShape } from './pizza';
 import type { ThreeElements, ThreeEvent } from '@react-three/fiber';
 
@@ -101,20 +101,15 @@ export function Hoverable({ hid: id, onActivate, children, disabled, glow, seate
 
 export const chrome = { color: P.chrome, metalness: 0.95, roughness: 0.25 };
 
-const setupPizza = (t: THREE.Texture | THREE.Texture[]) => {
-  for (const x of Array.isArray(t) ? t : [t]) {
-    x.colorSpace = THREE.SRGBColorSpace; x.anisotropy = 8;
-    // crop a hair inside the crust so the dark corners of the artwork never show on the rim
-    x.center.set(0.5, 0.5); x.repeat.set(0.975, 0.975);
-  }
+const setupPizza = (t: THREE.Texture) => {
+  t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 8;
+  // crop a hair inside the crust so the dark corners of the artwork never show on the rim
+  t.center.set(0.5, 0.5); t.repeat.set(0.975, 0.975);
 };
 
-/** The house's own pizza. Nothing shows it larger than its small picture is (scripts/hall/pack.py small). */
-const HOUSE = HOUSE_PIZZA.replace('/art/', '/art/small/');
-
-/** A pizza with a puffed rim. `art` is a square top-down painting of a whole pizza, laid over it from above. */
-export function Pizza({ radius = 0.26, art = HOUSE }: { radius?: number; art?: string }) {
-  const top = useTexture(art, setupPizza);
+/** The house's own pizza, with a puffed rim: a square top-down painting of a whole one is laid over it from above. */
+export function Pizza({ radius = 0.26 }: { radius?: number }) {
+  const top = useTexture(MAT.pizza, setupPizza);
   return (
     <mesh geometry={pizzaShape(radius)}>
       <meshStandardMaterial map={top} bumpMap={top} bumpScale={3} roughness={0.62} emissive="#ffffff" emissiveMap={top} emissiveIntensity={0.22} />

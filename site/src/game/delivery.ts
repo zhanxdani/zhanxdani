@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { about, figure, person, products, real, stats } from '../content';
 import { useStore, type Fact, type Game } from '../state/store';
+import { t } from '../lang';
 import { play } from '../audio/sound';
 import { BUTTES, SPEED, indoors, resolve, walker } from '../scene/walk/walk';
 import { leaveCar } from '../scene/drive/drive';
@@ -40,23 +41,23 @@ export const run = {
 
 /** The regulars, by the figure they are drawn as (scene/game/Figures.tsx keeps the same order). */
 export const REGULARS: string[][] = [
-  ['Sheriff Gamma', 'Deputy Proton', 'Ranger Photon'],
-  ['Mrs. Fission', 'Miss Geiger', 'Madame Curium', 'Aunt Tritium'],
-  ['Dr. Isotope', 'Professor Half-Life'],
-  ['Trucker Neutron', 'Cousin Muon'],
-  ['Old Man Quark', 'Grandpa Boson'],
-  ['Tourist Zorp', 'Visitor Blip'],
+  t(['Sheriff Gamma', 'Deputy Proton', 'Ranger Photon'], ['Шериф Гамма', 'Помощник Протон', 'Рейнджер Фотон']),
+  t(['Mrs. Fission', 'Miss Geiger', 'Madame Curium', 'Aunt Tritium'], ['Миссис Распад', 'Мисс Гейгер', 'Мадам Кюрий', 'Тётушка Тритий']),
+  t(['Dr. Isotope', 'Professor Half-Life'], ['Доктор Изотоп', 'Профессор Полураспад']),
+  t(['Trucker Neutron', 'Cousin Muon'], ['Дальнобойщик Нейтрон', 'Кузен Мюон']),
+  t(['Old Man Quark', 'Grandpa Boson'], ['Старик Кварк', 'Дедушка Бозон']),
+  t(['Tourist Zorp', 'Visitor Blip'], ['Турист Зорп', 'Гость Блип']),
   // the ones who walked in off the internet (scene/game/Memes.tsx)
-  ['Such Wow', 'Much Hungry'],
-  ['Chill Capy', 'Mr. Unbothered'],
-  ['Debug Duck', 'Quack Overflow'],
-  ['Sir Loaf', 'Chonk'],
-  ['Stock Photo Hacker', 'h4x0r Dave'],
-  ['404 Ghost', 'Boo Lean'],
-  ['Still Waiting', 'Sir Bones'],
-  ['Banana For Scale', 'Sir Peel'],
-  ['Beep Boop', 'Robo Bob'],
-  ['Trash Panda', 'Dumpster Dan'],
+  t(['Such Wow', 'Much Hungry'], ['Очень Вау', 'Такой Голодный']),
+  t(['Chill Capy', 'Mr. Unbothered'], ['Капибара на Чилле', 'Мистер Невозмутимость']),
+  t(['Debug Duck', 'Quack Overflow'], ['Утка-отладчица', 'Кряк Оверфлоу']),
+  t(['Sir Loaf', 'Chonk'], ['Сэр Батон', 'Толстяк']),
+  t(['Stock Photo Hacker', 'h4x0r Dave'], ['Хакер со стоковых фото', 'х4кер Дэйв']),
+  t(['404 Ghost', 'Boo Lean'], ['Призрак 404', 'Бу Леан']),
+  t(['Still Waiting', 'Sir Bones'], ['Всё Ещё Жду', 'Сэр Костяк']),
+  t(['Banana For Scale', 'Sir Peel'], ['Банан для масштаба', 'Сэр Кожура']),
+  t(['Beep Boop', 'Robo Bob'], ['Бип-Буп', 'Робо-Боб']),
+  t(['Trash Panda', 'Dumpster Dan'], ['Мусорная Панда', 'Дэн из бака']),
 ];
 
 /** Everything a golden order can hand over, drawn from the same content the zones show. */
@@ -64,7 +65,7 @@ export const FACTS: Fact[] = [
   ...stats.map((s) => ({ id: `stat-${s.id}`, title: figure(s.value, s.suffix), text: s.label })),
   ...about.stories.map((s, i) => ({ id: `story-${i}`, title: s.title, text: s.text })),
   { id: 'pitch', title: person.title, text: person.pitch },
-  { id: 'path', title: 'The road here', text: person.path.join(', then ') },
+  { id: 'path', title: t('The road here', 'Дорога сюда'), text: person.path.join(t(', then ', ', потом ')) },
   ...products.filter((p) => !p.secret).map((p) => ({ id: `product-${p.id}`, title: p.name, text: p.blurb })),
 ].filter((f) => real(f.title) && real(f.text));
 
@@ -188,7 +189,7 @@ function deliver() {
     score: g.score + points, combo, bestCombo: Math.max(g.bestCombo, combo), deliveries: run.n, carrying: false,
     customer: run.order.name, kind: run.order.kind, hue: run.order.hue, gold: run.order.gold, found, known: saved.facts.length, ...(fact ? { fact } : {}),
   });
-  flash(`${hot ? '' : 'Cold pizza '}+${points}${hot && combo > 1 ? ` ×${combo}` : ''}, ${Math.round(bonus)} s more`, o.gold && hot ? 'gold' : hot ? 'good' : 'bad');
+  flash(`${hot ? '' : t('Cold pizza ', 'Остыла: ')}+${points}${hot && combo > 1 ? ` ×${combo}` : ''}, ${t(`${Math.round(bonus)} s more`, `ещё ${Math.round(bonus)} с`)}`, o.gold && hot ? 'gold' : hot ? 'good' : 'bad');
 }
 
 /** A tumbleweed sent rolling across the line the courier has to run. */
@@ -239,7 +240,7 @@ export function tick(dt: number) {
       w.cool = 1.6;
       walker.stun = 0.8;
       if (run.carrying) run.heat = Math.max(0, run.heat - o.hot * 0.25);
-      flash(run.carrying ? 'Tumbleweed!  pizza cooling' : 'Tumbleweed!', 'bad');
+      flash(run.carrying ? t('Tumbleweed!  pizza cooling', 'Перекати-поле!  пицца остывает') : t('Tumbleweed!', 'Перекати-поле!'), 'bad');
     }
   }
 }
@@ -252,7 +253,7 @@ export function target(): { x: number; z: number } | null {
 
 /** The rank printed on the shift summary. */
 export const rank = (score: number) =>
-  score >= 8500 ? 'Critical mass' : score >= 5000 ? 'Chain reaction' : score >= 2500 ? 'Half-life hero' : score >= 800 ? 'Night-shift courier' : 'Trainee';
+  score >= 8500 ? t('Critical mass', 'Критическая масса') : score >= 5000 ? t('Chain reaction', 'Цепная реакция') : score >= 2500 ? t('Half-life hero', 'Герой полураспада') : score >= 800 ? t('Night-shift courier', 'Курьер ночной смены') : t('Trainee', 'Стажёр');
 
 
 declare global { interface Window { __game: { run: typeof run; start: typeof start; quit: typeof quit; tick: typeof tick; FACTS: Fact[] } } }

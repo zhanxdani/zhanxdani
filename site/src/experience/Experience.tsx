@@ -1,11 +1,12 @@
 import { useSeen } from './park';
-import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Canvas, events, useFrame } from '@react-three/fiber';
 import { EffectComposer, Bloom, Vignette, Noise, ChromaticAberration, ToneMapping, SMAA } from '@react-three/postprocessing';
 import { ToneMappingMode, type EffectComposer as Composer, type VignetteEffect } from 'postprocessing';
 import * as THREE from 'three';
 import { useStore } from '../state/store';
 import { Pizzeria } from '../scene/Pizzeria';
+import { useWhole } from '../scene/whole';
 import { CameraRig } from './CameraRig';
 import { Guide } from '../tour/Guide';
 import { P } from '../lib/palette';
@@ -35,7 +36,7 @@ const pointer: typeof events = (store) => {
   };
 };
 
-function Effects({ msaa }: { msaa: number }) {
+function Effects({ msaa, composer }: { msaa: number; composer: RefObject<Composer | null> }) {
   const mobile = useStore((s) => s.mobile);
   const reduced = useStore((s) => s.reducedMotion);
   const fx = useStore((s) => s.fx);
@@ -46,7 +47,7 @@ function Effects({ msaa }: { msaa: number }) {
   // edges are smoothed more or less without building all of this anew: while that goes on there is no picture
   const [first] = useState(msaa);
   return (
-    <EffectComposer ref={(c: Composer | null) => { if (c && c.multisampling !== msaa) c.multisampling = msaa; }} key={`${smaa}`} multisampling={first} enableNormalPass={false}>
+    <EffectComposer ref={(c: Composer | null) => { composer.current = c; if (c && c.multisampling !== msaa) c.multisampling = msaa; }} key={`${smaa}`} multisampling={first} enableNormalPass={false}>
       <Bloom ref={guard} luminanceThreshold={fx.bloomThreshold} luminanceSmoothing={0.3} intensity={fx.bloom} mipmapBlur radius={0.6} />
       {/* the sunlit dirt and the bulbs are both brighter than white: roll them off like film */}
       <ToneMapping mode={ToneMappingMode.ACES_FILMIC} />
@@ -80,6 +81,9 @@ function Time() {
   return null;
 }
 
+/** Sets nothing up before all of the scene has come. */
+const Whole = ({ children }: { children: (whole: ReturnType<typeof useWhole>) => ReactNode }) => children(useWhole());
+
 export function Experience() {
   const mobile = useStore((s) => s.mobile);
   // Quality follows the frame rate, one rung at a time: see ./quality and ./Pace. A preset on
@@ -97,6 +101,7 @@ export function Experience() {
   const rung = at.gfx === gfx && at.rung >= 0 ? Math.min(at.rung, rungs.length - 1) : adapt ? start : rungs.length - 1;
   const { dpr, msaa } = rungs[rung];
   const [warm, setWarm] = useState(false);
+  const composer = useRef<Composer>(null);
   useEffect(() => { useProto.setState({ dpr }); }, [dpr]);
   return (
     <Canvas
@@ -117,12 +122,18 @@ export function Experience() {
       <Time />
       {adapt && <Pace key={gfx} top={rungs.length - 1} start={start} onRung={(r) => setAt({ gfx, rung: r })} />}
       <Suspense fallback={null}>
-        <Guide />
-        <Pizzeria />
-        <CameraRig />
-        <Effects msaa={msaa} />
-        <DebugPanel />
-        <Warm samples={msaa} onWarm={() => setWarm(true)} />
+        <Whole>
+          {({ Building, last }) => (
+            <>
+              <Guide />
+              <Pizzeria Building={Building} />
+              <CameraRig />
+              <Effects msaa={msaa} composer={composer} />
+              <DebugPanel />
+              <Warm samples={msaa} last={last} composer={composer} onWarm={() => setWarm(true)} />
+            </>
+          )}
+        </Whole>
       </Suspense>
     </Canvas>
   );

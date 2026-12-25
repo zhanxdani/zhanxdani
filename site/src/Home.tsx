@@ -2,6 +2,7 @@ import { Component, lazy, Suspense, useCallback, useEffect, useMemo, useRef, use
 import { Outlet, useLocation, useNavigate } from 'react-router-dom';
 import { canRun3D, saving } from './lib/capability';
 import { usePark } from './experience/park';
+import { calm } from './lib/calm';
 import { begin, type DinerState } from './lib/wait';
 import { Loader } from './ui/Loader';
 import Table from './table/Table';
@@ -54,10 +55,11 @@ export function Home() {
     let dead = false;
     const go = () => {
       begin();
-      loadDiner().then((m) => {
+      loadDiner().then(async (m) => {
+        await calm();
         if (dead) return;
         setBuilt(true);
-        off = m.whenReady(() => setWarm(true));
+        off = m.whenReady(() => { calm().then(() => { if (!dead) setWarm(true); }); });
       }, () => setLost(true));
     };
     const idle = window.requestIdleCallback ?? ((f: () => void) => window.setTimeout(f, 1));

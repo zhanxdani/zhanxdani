@@ -1,27 +1,32 @@
 import { useMemo, useState } from 'react';
 import { HOUSE_PIZZA, real } from '../content';
 import type { Product } from '../content';
+import { some, t } from '../lang';
 import { useDesk } from './desk';
 import type { Frame } from './layout';
 
 type Fact = { key: string; label: string; text?: string; chips?: string[]; url?: string };
 
-const STAMP: Record<Product['status'], string> = { live: 'Live', demo: 'By invitation', idea: 'In the oven' };
-const TASTE: Record<Product['status'], string> = { live: 'It is live. Go and try it:', demo: 'Served by invitation for now. Read the menu at the door:', idea: 'Still in the oven. The smell is already here:' };
+const STAMP: Record<Product['status'], string> = t({ live: 'Live', demo: 'By invitation', idea: 'In the oven' }, { live: 'Работает', demo: 'По приглашениям', idea: 'В печи' });
+const TASTE: Record<Product['status'], string> = t(
+  { live: 'It is live. Go and try it:', demo: 'Served by invitation for now. Read the menu at the door:', idea: 'Still in the oven. The smell is already here:' },
+  { live: 'Уже работает. Зайдите и попробуйте:', demo: 'Пока подаётся по приглашениям. Меню висит у входа:', idea: 'Ещё в печи, но запах уже здесь:' },
+);
 /** Every box is printed in one colour, as pizza boxes are. */
 const INKS = ['#b5302a', '#1c5f5c', '#7d4212', '#2f4a86', '#74305c', '#3f6420', '#99451b', '#5a3f86'];
 
 /** A project is read slice by slice: each slice of its pizza is one thing worth knowing. */
 function factsOf(p: Product): Fact[] {
-  const out: Fact[] = [{ key: 'what', label: 'What it is', text: p.blurb }];
-  if (real(p.role)) out.push({ key: 'role', label: 'My part', text: p.role });
-  if (real(p.proud)) out.push({ key: 'proud', label: 'Proud of', text: p.proud });
+  const out: Fact[] = [{ key: 'what', label: t('What it is', 'Что это'), text: p.blurb }];
+  if (real(p.role)) out.push({ key: 'role', label: t('My part', 'Моя роль'), text: p.role });
+  if (real(p.proud)) out.push({ key: 'proud', label: t('Proud of', 'Чем горжусь'), text: p.proud });
   const more = p.highlights?.find(real);
-  if (more) out.push({ key: 'more', label: 'What else', text: more });
-  if (p.stack.length) out.push({ key: 'stack', label: 'Baked with', chips: p.stack });
+  if (more) out.push({ key: 'more', label: t('What else', 'Что ещё'), text: more });
+  if (p.stack.length) out.push({ key: 'stack', label: t('Baked with', 'На чём испечено'), chips: p.stack });
+  const label = t('Taste it', 'Попробовать');
   out.push(p.url
-    ? { key: 'taste', label: 'Taste it', text: TASTE[p.status], url: p.url }
-    : { key: 'taste', label: 'Taste it', text: p.status === 'idea' ? 'Still in the oven. Not served yet.' : 'A private kitchen: this one runs for its owner only.' });
+    ? { key: 'taste', label, text: TASTE[p.status], url: p.url }
+    : { key: 'taste', label, text: p.status === 'idea' ? t('Still in the oven. Not served yet.', 'Ещё в печи. Пока не подаём.') : t('A private kitchen: this one runs for its owner only.', 'Домашняя кухня: готовит только для своего хозяина.') });
   return out;
 }
 
@@ -58,8 +63,11 @@ export function PizzaBox({ p, f, i: nth, onToggle }: { p: Product; f: Frame; i: 
   // the first slice is already out when the box opens, so there is something to read at once
   const [taken, setTaken] = useState<number[]>([0]);
   const now = taken[taken.length - 1], fact = facts[now], left = facts.length - taken.length;
-  const take = (i: number) => setTaken((t) => [...t.filter((v) => v !== i), i]);
+  const take = (i: number) => setTaken((all) => [...all.filter((v) => v !== i), i]);
   const tab = open ? 0 : -1;
+  const howMany = left > 0
+    ? t(`${left} ${left === 1 ? 'slice' : 'slices'} left, take one`, `${some(left, 'Остался', 'Осталось', 'Осталось')} ${left} ${some(left, 'кусок', 'куска', 'кусков')}, берите`)
+    : t('Box empty. You know it all.', 'Коробка пуста. Теперь вы знаете всё.');
 
   return (
     <section
@@ -79,13 +87,13 @@ export function PizzaBox({ p, f, i: nth, onToggle }: { p: Product; f: Frame; i: 
                 style={{ clipPath: wedge(i, facts.length), transform: held ? away(i, facts.length, 16) : gone ? `${away(i, facts.length, 70)} scale(0.7)` : undefined, backgroundImage: seen ? `url(${p.pizza ?? HOUSE_PIZZA})` : undefined }}
                 onClick={() => take(i)}
                 tabIndex={tab}
-                aria-label={`${it.label}${gone && !held ? ' (eaten)' : ''}`}
+                aria-label={`${it.label}${gone && !held ? t(' (eaten)', ' (съедено)') : ''}`}
                 aria-pressed={held}
               />
             );
           })}
         </div>
-        <div className="pbox-count">{left > 0 ? `${left} ${left === 1 ? 'slice' : 'slices'} left, take one` : 'Box empty. You know it all.'}</div>
+        <div className="pbox-count">{howMany}</div>
       </div>
 
       <div className="pbox-lid">
@@ -94,8 +102,8 @@ export function PizzaBox({ p, f, i: nth, onToggle }: { p: Product; f: Frame; i: 
           <span className={`lid-stamp ${p.status}`}>{STAMP[p.status]}</span>
           <span className="lid-name">{p.name}</span>
           <span className="lid-kind">{p.kind}</span>
-          {p.secret && <span className="lid-tape">Classified</span>}
-          <span className="lid-hint">Open the box</span>
+          {p.secret && <span className="lid-tape">{t('Classified', 'Секретно')}</span>}
+          <span className="lid-hint">{t('Open the box', 'Открыть коробку')}</span>
         </button>
 
         <div className="lid-face lid-in" aria-hidden={!open}>
@@ -104,7 +112,7 @@ export function PizzaBox({ p, f, i: nth, onToggle }: { p: Product; f: Frame; i: 
               <h2>{p.name}</h2>
               <p>{p.kind}</p>
             </div>
-            <button type="button" className="lid-close" onClick={() => onToggle(p.id)} tabIndex={tab} aria-label={`Close ${p.name}`}>×</button>
+            <button type="button" className="lid-close" onClick={() => onToggle(p.id)} tabIndex={tab} aria-label={`${t('Close', 'Закрыть')} ${p.name}`}>×</button>
           </header>
           <nav>
             {facts.map((it, i) => (

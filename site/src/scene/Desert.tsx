@@ -1,12 +1,13 @@
 import { useLayoutEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { P } from '../lib/palette';
 import { useStore } from '../state/store';
+import { dunes } from './dunes';
 import { MAT, useMat } from './materials';
-import { APRON, LOT_R, ROAD, WORLD_R, fbm, groundY, isPaved, rng, roadPoint } from './terrain';
+import { useTexture } from './picture';
+import { APRON, LOT_R, ROAD, fbm, groundY, isPaved, rng, roadPoint } from './terrain';
 import { POLES, POLE_H, WIRES, poleAt, wireCurve } from './wires';
 
 const UP = new THREE.Vector3(0, 1, 0);
@@ -29,49 +30,11 @@ const place = (x: number, y: number, z: number, s: number | [number, number, num
   return new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(sx, sy, sz));
 };
 
-/**
- * The desert floor: one ring of sand from under the lot's rim out past the painted sky.
- * Its heights come from `groundY`, so drifts lap over the lot and dunes build with distance.
- */
+/** The desert floor. */
 function Sand() {
   const sand = useMat('sand', 1, 1);
-  const geo = useMemo(() => {
-    const NR = 38, NA = 132, r0 = 13.2;
-    const pos: number[] = [], uv: number[] = [], nor: number[] = [], col: number[] = [], idx: number[] = [];
-    const n = new THREE.Vector3();
-    for (let i = 0; i <= NR; i++) {
-      // rings packed tight at the lot's rim, where the sand's edge has to read
-      const r = r0 + (WORLD_R - r0) * Math.pow(i / NR, 1.6);
-      for (let j = 0; j <= NA; j++) {
-        const a = (j / NA) * Math.PI * 2;
-        const x = Math.cos(a) * r, z = Math.sin(a) * r;
-        const y = groundY(x, z);
-        pos.push(x, y, z);
-        uv.push(x / 4.65, z / 4.65);
-        const e = 0.35;
-        n.set(groundY(x - e, z) - groundY(x + e, z), 2 * e, groundY(x, z - e) - groundY(x, z + e)).normalize();
-        nor.push(n.x, n.y, n.z);
-        // crests catch a little more light than the hollows, and the sand is patchy
-        const shade = 0.8 + 0.16 * Math.min(1, Math.max(0, y / 1.6)) + 0.14 * fbm(x / 6 + 70, z / 6 + 70);
-        col.push(shade, shade * 0.97, shade * 0.94);
-      }
-    }
-    for (let i = 0; i < NR; i++) {
-      for (let j = 0; j < NA; j++) {
-        const a = i * (NA + 1) + j, b = a + NA + 1;
-        idx.push(a, a + 1, b, b, a + 1, b + 1);
-      }
-    }
-    const g = new THREE.BufferGeometry();
-    g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-    g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-    g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3));
-    g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3));
-    g.setIndex(idx);
-    return g;
-  }, []);
   return (
-    <mesh geometry={geo} userData={{ noCast: true }}>
+    <mesh geometry={dunes} userData={{ noCast: true }}>
       <meshStandardMaterial map={sand} color="#b08268" vertexColors roughness={1} />
     </mesh>
   );

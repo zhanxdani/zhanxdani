@@ -5,13 +5,17 @@
  *
  * These are the defaults. The operator console (hidden in the Data Lab terminal) can
  * replace any of them without a code change: see `content-overrides.ts` and the README.
+ *
+ * Everything is written in English here. Its Russian stands in `content.ru.ts`: whoever changes a text
+ * here changes it there too, and `npm run ru` says what has been forgotten.
  */
-import { pick } from './content-overrides';
+import { inRussian, pick } from './content-overrides';
+import { count, t } from './lang';
 
 /** False for an empty field and for a placeholder somebody still has to fill in: a visitor sees neither. */
 export const real = (v?: string): v is string => !!v?.trim() && !v.includes('TODO');
 /** A number the way the site writes it: 1470 and "+" become "1,470+". */
-export const figure = (value: number, suffix = '') => `${value.toLocaleString('en-US')}${suffix}`;
+export const figure = (value: number, suffix = '') => `${count(value)}${suffix}`;
 
 /** Links may only go where a link should: no script URLs from loaded content. */
 const safeUrl = (u: string, fallback = '') => (/^(https?:\/\/|mailto:|\/)/i.test(u) ? u : fallback);
@@ -59,7 +63,7 @@ export const person = {
 };
 
 /** What the downloaded PDF is called. */
-export const cvFile = `${person.name.trim().replace(/\s+/g, '-')}-CV.pdf`;
+export const cvFile = `${person.name.trim().replace(/\s+/g, '-')}-CV${t('', '-RU')}.pdf`;
 
 export type Product = {
   id: string;
@@ -153,7 +157,7 @@ const productsDefault: Product[] = [
   {
     id: 'the-path',
     art: '/art/the-path.webp',
-    artAlt: 'Poster: a snow leopard cub in an orange scarf on a road of lanterns that leads up to a tiled arch in the mountains.',
+    artAlt: 'Poster: a snow leopard cub in an orange scarf on a road of lanterns and crescents that leads up to a tiled arch in the mountains.',
     shot: '/art/shots/the-path.webp',
     shotAlt: 'The home screen of The Path in Russian, by day and by night: a snow leopard cub in a scarf before a mosque, and the first lesson, "What is Islam".',
     name: 'The Path',
@@ -290,8 +294,8 @@ const statsRaw = pick('stats', [
 ]);
 /** Every stat has an id: lists are keyed by it. */
 export const stats = statsRaw.map((s, i) => ({ ...s, id: s.id || `stat-${i + 1}` }));
-/** The same number wherever a text repeats it, so that no copy goes stale. */
-const said = (id: string, fallback: string) => { const s = stats.find((v) => v.id === id); return s ? figure(s.value, s.suffix) : fallback; };
+/** The same number wherever a text repeats it, so that no copy goes stale. The texts are English at this point, and so is the number. */
+const said = (id: string, fallback: string) => { const s = stats.find((v) => v.id === id); return s ? `${s.value.toLocaleString('en-US')}${s.suffix}` : fallback; };
 const TESTS = said('tests', 'Hundreds of'), BY_AI = said('ai', 'most');
 
 export const stack = pick('stack', {
@@ -428,12 +432,12 @@ export const education = pick('education', [
 ]);
 
 export const zones = [
-  { id: 'menu', label: 'Menu', hint: 'Products' },
-  { id: 'reactor', label: 'Reactor Oven', hint: 'Stack' },
-  { id: 'chef', label: 'AI Chef', hint: 'How I work with AI' },
-  { id: 'datalab', label: 'Data Lab', hint: 'Data science' },
-  { id: 'about', label: 'About', hint: 'Who I am' },
-  { id: 'delivery', label: 'Delivery', hint: 'Contact' },
+  { id: 'menu', label: t('Menu', 'Меню'), hint: t('Products', 'Продукты') },
+  { id: 'reactor', label: t('Reactor Oven', 'Печь-реактор'), hint: t('Stack', 'Стек') },
+  { id: 'chef', label: t('AI Chef', 'ИИ-повар'), hint: t('How I work with AI', 'Как я работаю с ИИ') },
+  { id: 'datalab', label: t('Data Lab', 'Лаборатория'), hint: t('Data science', 'Данные') },
+  { id: 'about', label: t('About', 'Обо мне'), hint: t('Who I am', 'Кто я') },
+  { id: 'delivery', label: t('Delivery', 'Доставка'), hint: t('Contact', 'Контакты') },
 ] as const;
 
 export type ZoneId = (typeof zones)[number]['id'];
@@ -493,5 +497,5 @@ export const tourText = pick('tourText', {
   contact: { name: 'Contact', heading: "Let's talk", way: 'Look round yourself' },
 });
 
-/** What the operator console edits: the current value of every section. */
-export const EDITABLE = { person, products, stats, stack, fuelRods, aiWorkflow, dataScience, about, experience, education, tableText, tourText, sceneText };
+/** What the operator console edits: the current value of every section, in English. Has to stay the last thing here: from this line on a visit in Russian has its texts. */
+export const EDITABLE = inRussian({ person, products, stats, stack, fuelRods, aiWorkflow, dataScience, about, experience, education, tableText, tourText, sceneText });

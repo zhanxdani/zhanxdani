@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { HOUSE_PIZZA, products } from '../../content';
+import type { Work } from '../../lib/calm';
 import { P } from '../../lib/palette';
 import { doughShape, pizzaShape } from '../pizza';
 import { BAY } from '../layout';
@@ -34,9 +35,10 @@ export function kioskPictures() {
 type Piece = { shape: THREE.BufferGeometry; at: THREE.Matrix4 };
 
 /** Several packed meshes as one, each where it is wanted. They are unpacked for that: packing gave each a scale of its own. */
-function joined(pieces: Piece[]) {
-  const v = new THREE.Vector3(), turn = new THREE.Matrix3();
-  return mergeGeometries(pieces.map(({ shape, at }) => {
+function* joined(pieces: Piece[]): Work<THREE.BufferGeometry> {
+  const v = new THREE.Vector3(), turn = new THREE.Matrix3(), loose: THREE.BufferGeometry[] = [];
+  for (const { shape, at } of pieces) {
+    yield;
     const g = new THREE.BufferGeometry(), n = shape.getAttribute('position').count;
     const pos = new Float32Array(n * 3), nor = new Float32Array(n * 3), from = shape.getAttribute('position'), face = shape.getAttribute('normal');
     turn.getNormalMatrix(at);
@@ -52,8 +54,10 @@ function joined(pieces: Piece[]) {
       g.setAttribute(name, new THREE.BufferAttribute(to, 2));
     }
     g.setIndex([...shape.getIndex()!.array]);
-    return g;
-  }))!;
+    loose.push(g);
+  }
+  yield;
+  return mergeGeometries(loose)!;
 }
 
 /** Something that was not in the bake, for the shader of what was: all of one paint, and lit like one place. */
@@ -75,7 +79,7 @@ export const SIGN_SCALE = Math.min(1, N / 4);
  * done here: the lit posters, the pizzas, the glass over them, and the toppings that fly out of the one
  * that is being looked at.
  */
-export function makeKiosk(loose: (name: string) => Loose, place: (name: string) => Place, still: THREE.Material, baked: Baked, pictures: ReturnType<typeof kioskPictures>) {
+export function* makeKiosk(loose: (name: string) => Loose, place: (name: string) => Place, still: THREE.Material, baked: Baked, pictures: ReturnType<typeof kioskPictures>) {
   const move = (x: number, y = 0, z = 0) => new THREE.Matrix4().makeTranslation(x, y, z);
   const bay = loose('kiosk_bay'), left = loose('kiosk_left'), right = loose('kiosk_right'), sign = loose('kiosk_sign'), dish = place('dish'), poster = place('poster');
   // (each is a fifth of a millimetre wider than its place: packing has rounded the edges, and through the gaps one would see the dark inside as a row of dots)
@@ -87,7 +91,8 @@ export function makeKiosk(loose: (name: string) => Loose, place: (name: string) 
   // what a pizza leans on
   const prop = painted(new THREE.CylinderGeometry(0.007, 0.007, 0.16, 6), 'chrome', dish.lit);
   products.forEach((_, i) => pieces.push({ shape: prop, at: move(bayX(i), DISH + 0.08, Z - 0.13) }));
-  const stand = new THREE.Mesh(joined(pieces), still);
+  const stand = new THREE.Mesh(yield* joined(pieces), still);
+  yield;
   stand.name = 'kiosk';
 
   const lit = new THREE.InstancedMesh(cellsOf(new THREE.PlaneGeometry(poster.w, poster.h), pictures.posters), new THREE.MeshBasicMaterial({ map: pictures.tex }), N);
@@ -100,6 +105,8 @@ export function makeKiosk(loose: (name: string) => Loose, place: (name: string) 
   for (let i = 0; i < spot.length; i++) spot[i] = dish.lit[i % 2];
   round.setAttribute('baked', new THREE.BufferAttribute(spot, 2));
   const pizzas = new THREE.InstancedMesh(cellsOf(round, pictures.pizzas), outdoors(new THREE.MeshStandardMaterial({ map: pictures.tex, bumpMap: pictures.tex, bumpScale: 3, roughness: 0.6 }), baked, { picture: true, cells: true }), N);
+  // (coloured from the start: with the first colour it would want another shader)
+  for (let i = 0; i < N; i++) pizzas.setColorAt(i, new THREE.Color(0));
   pizzas.name = 'pizzas';
 
   const half = new THREE.SphereGeometry(DOME, 32, 14, 0, Math.PI * 2, 0, Math.PI / 2), smoke = new THREE.InstancedBufferAttribute(new Float32Array(N), 1);

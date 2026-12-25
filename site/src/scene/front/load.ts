@@ -1,4 +1,7 @@
 import * as THREE from 'three';
+import type { GLTF } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { LETTERS } from '../../lang';
+import { piecemeal, type Work } from '../../lib/calm';
 import { fetchParts } from '../ktx';
 import { signLines } from '../signLines';
 import { sceneText } from '../../content';
@@ -25,7 +28,7 @@ export type Place = {
 
 /** Lettering is drawn on canvases: it has to wait for the fonts, though not for ever. */
 const fonts = () => Promise.race([
-  Promise.all(['Righteous', 'VT323'].map((f) => document.fonts?.load(`64px ${f}`))),
+  Promise.all(['Righteous', 'VT323'].map((f) => document.fonts?.load(`64px ${f}`, LETTERS))),
   new Promise((done) => { window.setTimeout(done, 4000); }),
 ]).catch(() => undefined);
 
@@ -46,11 +49,12 @@ function lotLight(picture: THREE.Texture) {
 
 async function build(gl: THREE.WebGLRenderer) {
   const pictures = kioskPictures();
-  const [gltf, light, mask, lot, art] = await fetchParts(gl, '/front/', ({ model, ktx, webp }) => Promise.all([model('front'), ktx('light', true), ktx('mask', true), webp('ground'), webp('/art/billboard.webp'), fonts(), pictures.ready]));
-  const baked: Baked = { light, mask };
+  const [gltf, light, mask, lot, art] = await fetchParts(gl, '/front/', ({ model, ktx, webp }) => Promise.all([model('front'), ktx('light', true), ktx('mask', true), webp('ground'), webp('/art/billboard.webp', THREE.ClampToEdgeWrapping, false), fonts(), pictures.ready]));
   ground.value = lot;
+  return piecemeal(assemble(gl, gltf, { light, mask }, lot, art, pictures));
+}
 
-  const { scene } = gltf;
+function* assemble(gl: THREE.WebGLRenderer, { scene }: GLTF, baked: Baked, lot: THREE.Texture, art: THREE.Texture, pictures: ReturnType<typeof kioskPictures>): Work<FrontParts> {
   scene.updateMatrixWorld(true);
   const meshes = new Map<string, THREE.Mesh>(), places = new Map<string, Place>();
   scene.traverse((o) => {
@@ -114,23 +118,41 @@ async function build(gl: THREE.WebGLRenderer) {
       uv[i * 2 + 1] = v.y / sheet.h + 0.5;
     }
     g.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
-    art.flipY = true;
-    art.needsUpdate = true;
     bill.material = outdoors(new THREE.MeshStandardMaterial({ map: art, roughness: 0.85 }), baked, { picture: true, lamps: floods });
   }
 
-  const letters = makeLetters(place('sign'), signLines(sceneText.sign), baked);
+  yield;
+  const letters = yield* makeLetters(place('sign'), signLines(sceneText.sign), baked);
+  yield;
   const writing = makeWriting(place, baked);
+  yield;
   const bulbs = makeBulbs(place);
-  const kiosk = makeKiosk(loose, place, still, baked, pictures);
+  yield;
+  const kiosk = yield* makeKiosk(loose, place, still, baked, pictures);
+  yield;
   const pies = makePies(gl, place('dish').lit, baked), worlds = makeWorlds(gl);
+  yield;
   const convertible = makeCar(loose, place, baked, { shape: writing.lid, ink: writing.ink });
   scene.add(turner, letters.mesh, writing.mesh, bulbs.mesh, bulbs.wires, pies.group, worlds.group);
 
   return { scene, place, turner, floods, letters, writing, bulbs, kiosk, pies, worlds, convertible, lightAt: lotLight(lot) };
 }
 
-export type FrontParts = Awaited<ReturnType<typeof build>>;
+export type FrontParts = {
+  scene: THREE.Group;
+  place: (name: string) => Place;
+  turner: THREE.Group;
+  floods: { value: number };
+  letters: Made<typeof makeLetters>;
+  writing: ReturnType<typeof makeWriting>;
+  bulbs: ReturnType<typeof makeBulbs>;
+  kiosk: Made<typeof makeKiosk>;
+  pies: ReturnType<typeof makePies>;
+  worlds: ReturnType<typeof makeWorlds>;
+  convertible: ReturnType<typeof makeCar>;
+  lightAt: ReturnType<typeof lotLight>;
+};
+type Made<F> = F extends (...a: never[]) => Work<infer T> ? T : never;
 
 /** One front to a renderer: what is on its graphics card is of no use to another. */
 const fronts = new WeakMap<THREE.WebGLRenderer, Promise<FrontParts>>();

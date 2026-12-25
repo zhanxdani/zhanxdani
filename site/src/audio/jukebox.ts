@@ -1,3 +1,4 @@
+import { t } from '../lang';
 import { load, loop, unload } from './player';
 
 /**
@@ -7,10 +8,10 @@ import { load, loop, unload } from './player';
 type Disc = { title: string; file: string; seconds: number };
 
 export const RECORDS: Disc[] = [
-  { title: 'Atomic Lullaby', file: 'tune-lullaby', seconds: 128 / 3 },
-  { title: 'Reactor Boogie', file: 'tune-boogie', seconds: 22.86 },
-  { title: 'Half-Life Slow Dance', file: 'tune-slowdance', seconds: 26.88 },
-  { title: 'Isotope Twist', file: 'tune-twist', seconds: 80 / 3 },
+  { title: t('Atomic Lullaby', 'Атомная колыбельная'), file: 'tune-lullaby', seconds: 128 / 3 },
+  { title: t('Reactor Boogie', 'Реакторное буги'), file: 'tune-boogie', seconds: 22.86 },
+  { title: t('Half-Life Slow Dance', 'Медленный танец полураспада'), file: 'tune-slowdance', seconds: 26.88 },
+  { title: t('Isotope Twist', 'Изотопный твист'), file: 'tune-twist', seconds: 80 / 3 },
 ];
 
 /** Which record is on, for whatever draws the machine. */

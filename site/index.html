@@ -6,17 +6,21 @@
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <meta name="theme-color" content="#1a100b" />
-    <title>Zhantonio's Pizza — Zhantai Dan, Full-stack / AI Product Engineer</title>
-    <meta name="description" content="Zhantai Dan (Zhantonio): Full-stack / AI Product Engineer in Prague. An interactive atomic-age pizzeria that doubles as a résumé. Plain CV at /cv." />
+    <!-- `data-ru` is the same in Russian. The build makes ru.html from it, which stands at /ru: a link to share, since a preview of a link is made without running the page -->
+    <title data-ru="Zhantonio's Pizza — Zhantai Dan, fullstack-разработчик ИИ-продуктов">Zhantonio's Pizza — Zhantai Dan, Full-stack / AI Product Engineer</title>
+    <meta name="description" content="Zhantai Dan (Zhantonio): Full-stack / AI Product Engineer in Prague. An interactive atomic-age pizzeria that doubles as a résumé. Plain CV at /cv." data-ru="Zhantai Dan (Zhantonio), fullstack-разработчик ИИ-продуктов, Прага. Резюме в виде интерактивной пиццерии атомного века. Обычное резюме: /cv." />
+    <link rel="alternate" hreflang="en" href="https://zhanxdani.vercel.app/" />
+    <link rel="alternate" hreflang="ru" href="https://zhanxdani.vercel.app/ru" />
     <meta property="og:title" content="Zhantonio's Pizza — Zhantai Dan" />
-    <meta property="og:description" content="Full-stack / AI Product Engineer. Baked by fission. Shipped to production." />
+    <meta property="og:description" content="Full-stack / AI Product Engineer. Baked by fission. Shipped to production." data-ru="Fullstack-разработчик ИИ-продуктов. Испечено мирным атомом. Доставлено в прод." />
+    <meta property="og:locale" content="en_US" data-ru="ru_RU" />
     <meta property="og:type" content="website" />
     <!-- social networks read this without running the page, so the address has to be a full one. They keep a picture for
          as long as its address stays the same: count up when it changes -->
     <meta property="og:image" content="https://zhanxdani.vercel.app/og.jpg?v=3" />
     <meta property="og:image:width" content="1200" />
     <meta property="og:image:height" content="630" />
-    <meta property="og:image:alt" content="A paper card that says Zhantai Dan, Full-stack / AI Product Engineer, in front of Zhantonio's Pizza, an atomic-age diner in the desert at dusk with its neon sign lit" />
+    <meta property="og:image:alt" content="A paper card that says Zhantai Dan, Full-stack / AI Product Engineer, in front of Zhantonio's Pizza, an atomic-age diner in the desert at dusk with its neon sign lit" data-ru="Бумажная карточка с именем Zhantai Dan перед пиццерией Zhantonio's Pizza: закусочная атомного века в пустыне, сумерки, горит неоновая вывеска" />
     <meta name="twitter:card" content="summary_large_image" />
     <meta name="twitter:image" content="https://zhanxdani.vercel.app/og.jpg?v=3" />
     <!-- whom the page is about, for search engines: the same as src/content.ts says -->
@@ -39,15 +43,38 @@
     <link rel="preload" href="/fonts/VT323.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="preload" href="/fonts/Righteous.woff2" as="font" type="font/woff2" crossorigin />
     <script>
-      // the loader's pictures are only for a visit that opens straight into the diner: anywhere
-      // else they would take bandwidth from the table
-      if (/^\/3d\b/.test(location.pathname) || /[?&](force3d|hq|proto|gfx|time)\b/.test(location.search)) {
-        ['breaker-panel', 'breaker-handle', innerWidth < innerHeight ? 'hero-portrait' : 'hero'].forEach(function (name) {
+      (function () {
+        function soon(as, type, href) {
           var l = document.createElement('link');
-          l.rel = 'preload'; l.as = 'image'; l.type = 'image/webp'; l.href = '/art/' + name + '.webp';
+          l.rel = 'preload'; l.as = as; l.type = type; l.href = href;
+          if (as === 'font') l.crossOrigin = '';
           document.head.appendChild(l);
-        });
-      }
+        }
+
+        // The language of this visit, before anything is drawn; src/lang.ts reads it from here. It is what the address asks
+        // for, else what was chosen here before, else the first of the browser's languages that the site speaks. Whoever
+        // reads Kyrgyz, Kazakh or Belarusian is taken to read Russian rather than English
+        var asked = /^\/(en|ru)\/?$/.exec(location.pathname) || /[?&]lang=(en|ru)\b/.exec(location.search), lang = asked && asked[1];
+        try { if (lang) localStorage.setItem('zp.lang', lang); else lang = localStorage.getItem('zp.lang'); } catch (e) { /* storage unavailable */ }
+        if (lang !== 'en' && lang !== 'ru') {
+          var own = navigator.languages || [navigator.language || ''], found = null;
+          for (var i = 0; i < own.length && !found; i++) found = /^(?:(en)|ru|ky|kk|be)\b/i.exec(own[i]);
+          lang = found && !found[1] ? 'ru' : 'en';
+        }
+        document.documentElement.lang = lang;
+        if (lang === 'ru') {
+          var title = document.querySelector('title[data-ru]');
+          if (title) document.title = title.getAttribute('data-ru');
+          soon('font', 'font/woff2', '/fonts/terminal-cyrillic.woff2');
+          soon('font', 'font/woff2', '/fonts/deco-cyrillic.woff2');
+        }
+
+        // the loader's pictures are only for a visit that opens straight into the diner: anywhere
+        // else they would take bandwidth from the table
+        if (/^\/3d\b/.test(location.pathname) || /[?&](force3d|hq|proto|gfx|time)\b/.test(location.search)) {
+          ['breaker-panel', 'breaker-handle', innerWidth < innerHeight ? 'hero-portrait' : 'hero'].forEach(function (name) { soon('image', 'image/webp', '/art/' + name + '.webp'); });
+        }
+      })();
     </script>
     <script>
       // for when the page stays empty: one more try comes by itself, since most things get lost only once; then the words
@@ -71,13 +98,13 @@
     <style>
       /* for the words in #lost. They stand in the page itself because the style sheet can get lost as well */
       #lost { position: fixed; inset: 0; display: grid; place-content: center; justify-items: start; padding: 24px; background: #1a100b; color: #f4e7c5; font: 400 16px/1.5 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; }
-      #lost[hidden], #root:not(:empty) ~ #lost { display: none; }
+      #lost[hidden], #root:not(:empty) ~ #lost, html[lang='en'] #lost :lang(ru), html[lang='ru'] #lost :lang(en) { display: none; }
       #lost h1 { margin: 0; font: 400 40px/1.1 Righteous, system-ui, sans-serif; }
       #lost p { max-width: 24em; margin: 14px 0 22px; text-wrap: balance; }
-      #lost h1 + p { margin: 6px 0 0; color: #ffc267; }
+      #lost h1 ~ .as { margin: 6px 0 0; color: #ffc267; }
       #lost div { display: flex; flex-wrap: wrap; gap: 10px; }
       #lost a { padding: 10px 18px; border: 1px solid #b9a58d; border-radius: 99px; color: #fff8e8; text-decoration: none; }
-      #lost a:first-child { border-color: #c2361f; background: #c2361f; }
+      #lost .pdf { border-color: #c2361f; background: #c2361f; }
     </style>
     <noscript><style>#lost[hidden] { display: grid; }</style></noscript>
   </head>
@@ -87,9 +114,15 @@
          The PDF needs no script -->
     <main id="lost" role="alert" hidden>
       <h1>Zhantai Dan</h1>
-      <p>Full-stack / AI Product Engineer</p>
-      <p>This page did not come up in your browser. Here is the résumé as a PDF.</p>
-      <div><a href="/cv.pdf">CV as PDF</a><a href="">Try again</a><a href="https://www.linkedin.com/in/zhantaidan">LinkedIn</a></div>
+      <p lang="en" class="as">Full-stack / AI Product Engineer</p>
+      <p lang="ru" class="as">Fullstack-разработчик ИИ-продуктов</p>
+      <p lang="en">This page did not come up in your browser. Here is the résumé as a PDF.</p>
+      <p lang="ru">Страница в вашем браузере не открылась. Вот резюме в PDF.</p>
+      <div>
+        <a lang="en" class="pdf" href="/cv.pdf">CV as PDF</a><a lang="en" href="">Try again</a>
+        <a lang="ru" class="pdf" href="/cv-ru.pdf">Резюме в PDF</a><a lang="ru" href="">Ещё раз</a>
+        <a href="https://www.linkedin.com/in/zhantaidan">LinkedIn</a>
+      </div>
     </main>
     <script nomodule>window.lost()</script>
     <script type="module" src="/src/main.tsx"></script>

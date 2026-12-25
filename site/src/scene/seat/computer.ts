@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import { create } from 'zustand';
 import { play } from '../../audio/sound';
 import { dataScience, person } from '../../content';
+import { LETTERS, t as tr } from '../../lang';
 import { P } from '../../lib/palette';
 import { useStore } from '../../state/store';
 import { makeCrtMaterial, textCanvas } from '../CrtMaterial';
@@ -27,50 +28,57 @@ export const useComputer = create<State>(() => ({ page: 'home', at: 0, typed: ''
 export type Line = { text: string; does?: string; kind?: 'title' | 'dim' };
 
 const { projects, series, tools, intro } = dataScience;
-const most = Math.max(...series), BACK: Line = { text: 'back', does: 'back' };
+const most = Math.max(...series), BACK: Line = { text: tr('back', 'назад'), does: 'back' };
 
+const WITH = tr('What I work with', 'С чем я работаю');
 /** What a page says, before it is broken into lines. */
 export function say(page: Page): Line[] {
   const gap = { text: '' };
   if (page === 'home') return [
-    { text: 'Data Lab', kind: 'title' }, { text: intro, kind: 'dim' }, gap,
+    { text: tr('Data Lab', 'Лаборатория данных'), kind: 'title' }, { text: intro, kind: 'dim' }, gap,
     ...projects.map((p, i) => ({ text: p.name, does: `open ${i + 1}` })),
-    { text: 'Rain, event by event', does: 'rain' }, { text: 'What I work with', does: 'tools' }, { text: 'Operator console', does: 'operator' },
+    { text: tr('Rain, event by event', 'Дождь, событие за событием'), does: 'rain' }, { text: WITH, does: 'tools' }, { text: tr('Operator console', 'Консоль оператора'), does: 'operator' },
   ];
-  if (page === 'tools') return [{ text: 'What I work with', kind: 'title' }, gap, ...tools.map((t) => ({ text: `- ${t}` })), gap, BACK];
-  if (page === 'rain') return [{ text: 'Rain per event, millimetres', kind: 'title' }];
+  if (page === 'tools') return [{ text: WITH, kind: 'title' }, gap, ...tools.map((t) => ({ text: `- ${t}` })), gap, BACK];
+  if (page === 'rain') return [{ text: tr('Rain per event, millimetres', 'Дождь по событиям, миллиметры'), kind: 'title' }];
   const p = projects[Number(page.slice(8)) - 1];
-  return [{ text: p.name, kind: 'title' }, gap, { text: p.text }, gap, ...(p.tools.length ? [{ text: `Built with ${p.tools.join(', ')}`, kind: 'dim' } as const, gap] : []), { text: 'open the repository', does: 'visit' }, BACK];
+  return [{ text: p.name, kind: 'title' }, gap, { text: p.text }, gap, ...(p.tools.length ? [{ text: `${tr('Built with', 'Сделано на:')} ${p.tools.join(', ')}`, kind: 'dim' } as const, gap] : []), { text: tr('open the repository', 'открыть репозиторий'), does: 'visit' }, BACK];
 }
 /** The chart's reading for the bar that is chosen. */
-export const reading = (at: number) => (at < series.length ? `Event ${at + 1} of ${series.length}: ${series[at]} mm` : `${series.length} events, the wettest ${most} mm`);
+export const reading = (at: number) => (at < series.length
+  ? tr(`Event ${at + 1} of ${series.length}: ${series[at]} mm`, `Событие ${at + 1} из ${series.length}: ${series[at]} мм`)
+  : tr(`${series.length} events, the wettest ${most} mm`, `Событий: ${series.length}, самое дождливое: ${most} мм`));
 
 const go = (page: Page, at = 0) => useComputer.setState({ page, at, answer: '' });
-const open = (n: number) => { if (!projects[n - 1]) return `There are ${projects.length} projects: open 1 shows the first.`; go(`project ${n}`); };
+const open = (n: number) => { if (!projects[n - 1]) return tr(`There are ${projects.length} projects: open 1 shows the first.`, `Проектов: ${projects.length}. Команда «открыть 1» покажет первый.`); go(`project ${n}`); };
 
 /** What it understands. What a command returns is the answer. */
 const COMMANDS: Record<string, (rest: string) => string | void> = {
-  help: () => 'ls, open 1, rain, tools, whoami, date, clear, operator, exit',
+  help: () => tr('ls, open 1, rain, tools, whoami, date, clear, operator, exit', 'домой, открыть 1, дождь, инструменты, кто, дата, консоль, выход'),
   ls: () => go('home'),
   open: (n) => open(Number(n) || 1),
   rain: () => go('rain', series.indexOf(most)),
   tools: () => go('tools'),
   visit: () => {
     const p = projects[Number(useComputer.getState().page.slice(8)) - 1];
-    if (!p) return 'Open a project first.';
+    if (!p) return tr('Open a project first.', 'Сначала откройте проект.');
     window.open(p.url, '_blank', 'noreferrer');
   },
-  whoami: () => `A visitor. The lab belongs to ${person.name}, ${person.location}.`,
-  date: () => new Date().toLocaleString('en-GB', { dateStyle: 'full', timeStyle: 'short' }),
+  whoami: () => tr(`A visitor. The lab belongs to ${person.name}, ${person.location}.`, `Гость. Хозяин лаборатории: ${person.name}, ${person.location}.`),
+  date: () => new Date().toLocaleString(tr('en-GB', 'ru-RU'), { dateStyle: 'full', timeStyle: 'short' }),
   clear: () => {},
   operator: () => useStore.getState().set({ admin: true }),
   exit: () => { useStore.setState({ focus: null }); stepBack(); },
-  hello: () => 'Hello. Type help to see what I can do.',
-  pizza: () => 'The kitchen is behind you.',
-  sudo: () => 'Nice try.',
-  rm: () => 'It is all on punched cards. Nothing to delete.',
+  hello: () => tr('Hello. Type help to see what I can do.', 'Привет. Наберите «помощь» и увидите, что я умею.'),
+  pizza: () => tr('The kitchen is behind you.', 'Кухня у вас за спиной.'),
+  sudo: () => tr('Nice try.', 'Хорошая попытка.'),
+  rm: () => tr('It is all on punched cards. Nothing to delete.', 'Здесь всё на перфокартах. Удалять нечего.'),
 };
-const SAME: Record<string, string> = { home: 'ls', back: 'ls', dir: 'ls', cd: 'ls', plot: 'rain', cat: 'open', cls: 'clear', admin: 'operator', console: 'operator', quit: 'exit', logout: 'exit', hi: 'hello', '?': 'help', man: 'help' };
+const SAME: Record<string, string> = {
+  home: 'ls', back: 'ls', dir: 'ls', cd: 'ls', plot: 'rain', cat: 'open', cls: 'clear', admin: 'operator', console: 'operator', quit: 'exit', logout: 'exit', hi: 'hello', '?': 'help', man: 'help',
+  домой: 'ls', назад: 'ls', открыть: 'open', дождь: 'rain', график: 'rain', инструменты: 'tools', кто: 'whoami', дата: 'date', очистить: 'clear', консоль: 'operator', выход: 'exit', выйти: 'exit',
+  помощь: 'help', помоги: 'help', справка: 'help', привет: 'hello', пицца: 'pizza', удалить: 'rm',
+};
 
 /** The commands that can be pressed on the page that is open: on the chart every bar can be chosen too, but does nothing. */
 const choices = () => { const { page } = useComputer.getState(); return page === 'rain' ? [...series.map(() => ''), 'back'] : say(page).flatMap((l) => l.does ?? []); };
@@ -83,7 +91,7 @@ export function run(text: string) {
   const line = /^\d+$/.test(word) ? choices()[Number(word) - 1] : undefined;
   if (line === '') return useComputer.setState({ at: Number(word) - 1 });
   const command = COMMANDS[SAME[word] ?? word] ?? (line && (() => run(line)));
-  const answer = command ? command(rest.join(' ')) : `I do not know "${word.slice(0, 20)}". Type help.`;
+  const answer = command ? command(rest.join(' ')) : tr(`I do not know "${word.slice(0, 20)}". Type help.`, `Не знаю слова «${word.slice(0, 20)}». Наберите «помощь».`);
   if (answer) useComputer.setState({ answer });
 }
 
@@ -198,7 +206,7 @@ export function makeTerminal() {
 
   let shown = '', opened = 0, last = '';
   // the lettering may still be on its way
-  void document.fonts?.load('40px VT323').then(() => { shown = ''; });
+  void document.fonts?.load('40px VT323', LETTERS).then(() => { shown = ''; });
   return {
     mat,
     /** `t` in seconds. Draws only what has changed since the last time. */

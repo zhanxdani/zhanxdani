@@ -1,6 +1,7 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { t } from '../lang';
 import { P } from '../lib/palette';
 import { useStore } from '../state/store';
 import { play } from '../audio/sound';
@@ -17,7 +18,10 @@ const cat = { x: SPOT[0], z: SPOT[1], heading: 0.5, pace: 0 };
 const to = new THREE.Vector3();
 const turn = (from: number, to: number) => Math.atan2(Math.sin(to - from), Math.cos(to - from));
 
-const PURRS = ['Purr.', 'Schrödinger is both pleased and not.', 'Purr. More, or possibly less.', 'The cat allows it.'];
+const PURRS = t(
+  ['Purr.', 'Schrödinger is both pleased and not.', 'Purr. More, or possibly less.', 'The cat allows it.'],
+  ['Мур.', 'Шрёдингер и доволен, и нет.', 'Мур. Ещё, а может, и хватит.', 'Кот не против.'],
+);
 
 /** A scratch behind the ear. The first one makes a friend, who follows the courier from then on. */
 export function petCat() {
@@ -25,7 +29,7 @@ export function petCat() {
   play('meow', 0.95 + Math.random() * 0.15);
   if (!s.catFriend) {
     befriendCat();
-    window.setTimeout(() => useStore.getState().toast$('Schrödinger purrs, and decides to come along.', 3600), 600);
+    window.setTimeout(() => useStore.getState().toast$(t('Schrödinger purrs, and decides to come along.', 'Шрёдингер мурлычет и решает пойти с вами.'), 3600), 600);
   } else s.toast$(PURRS[Math.floor(Math.random() * PURRS.length)], 2200);
 }
 

@@ -1,11 +1,12 @@
 import { useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { P } from '../lib/palette';
 import { useStore } from '../state/store';
 import { day } from './daylight';
 import { SUN_AZIMUTH } from './layout';
+import { MAT } from './materials';
+import { useTexture } from './picture';
 
 const R = 60;
 /** The painting is mirrored twice around the horizon, so each copy spans half the circle. */
@@ -104,17 +105,19 @@ function moonTexture() {
 /** Where the moon is seen: low over the desert to the right of the sign, where the home view has sky to spare. */
 const MOON_SEEN = new THREE.Vector3(Math.sin(2.62) * Math.cos(0.1), Math.sin(0.1), Math.cos(2.62) * Math.cos(0.1)).multiplyScalar(56);
 
+const setSky = (t: THREE.Texture) => {
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = THREE.MirroredRepeatWrapping;
+  t.needsUpdate = true;
+};
+
 /**
  * The backdrop: a painted sky wrapped around the diorama, its glow turned to where the sun
  * stands, re-tinted through the day by `daylight.ts`; the stars, the sun's disc and the moon.
  * The sand that runs out to meet it is the terrain in Desert.tsx.
  */
 export function Sky() {
-  const sky = useTexture('/art/sky.webp', (t) => {
-    t.colorSpace = THREE.SRGBColorSpace;
-    t.wrapS = THREE.MirroredRepeatWrapping;
-    t.needsUpdate = true;
-  });
+  const sky = useTexture(MAT.sky, setSky);
   const reduced = useStore((s) => s.reducedMotion);
   const paint = useRef<THREE.ShaderMaterial>(null);
   const cap = useRef<THREE.MeshBasicMaterial>(null);

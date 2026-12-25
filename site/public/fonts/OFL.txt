@@ -3,6 +3,9 @@ Righteous: Copyright (c) 2011 by Brian J. Bonislawsky DBA Astigmatic (AOETI) (as
 Monoton: Copyright (c) 2011 by vernon adams. All rights reserved.
 IBM Plex Mono: Copyright 2017 IBM Corp. All rights reserved.
 Kalam: Copyright (c) 2014 Indian Type Foundry (info@indiantypefoundry.com)
+Russian letters to go with them (made by site/scripts/fonts/cyrillic.py):
+terminal-cyrillic, deco-cyrillic, neon-cyrillic: drawn for this site after the forms of VT323, Righteous and Monoton
+hand-cyrillic: Copyright 2016 The Pangolin Project Authors (https://github.com/googlefonts/pangolin), scaled and slanted
 
 This Font Software is licensed under the SIL Open Font License, Version 1.1.
 This license is copied below, and is also available with a FAQ at:

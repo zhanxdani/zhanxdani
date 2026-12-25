@@ -35,8 +35,28 @@ function noCircles(): Plugin {
   };
 }
 
+/** The page once more with its Russian texts in place, for /ru: whatever makes a preview of a link reads the page as it was sent. */
+function russianDoor(): Plugin {
+  return {
+    name: 'russian-door',
+    generateBundle: {
+      order: 'post',
+      handler(_, bundle) {
+        const page = bundle['index.html'];
+        if (page?.type !== 'asset') return this.error('there is no index.html to make ru.html from');
+        const source = String(page.source)
+          .replace(/<html lang="en">/, '<html lang="ru">')
+          .replace(/<title data-ru="([^"]*)">[^<]*<\/title>/, '<title>$1</title>')
+          .replace(/ content="[^"]*" data-ru="([^"]*)"/g, ' content="$1"');
+        if (!source.includes('<html lang="ru">') || source.includes('data-ru="')) this.error('a data-ru in index.html stands where russianDoor() does not look for it');
+        this.emitFile({ type: 'asset', fileName: 'ru.html', source });
+      },
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [react(), noCircles()],
+  plugins: [react(), noCircles(), russianDoor()],
   define: { __CONTENT_BRANCH__: JSON.stringify(contentBranch()) },
   build: {
     target: 'es2020',

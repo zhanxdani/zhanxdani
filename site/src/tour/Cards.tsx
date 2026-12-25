@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import { HOUSE_PIZZA, aiWorkflow, cvFile, dataScience, earlier, education, experience, figure, person, products, real, stack, stats, tourText } from '../content';
+import { t } from '../lang';
 import { flagship, holding, lookInto } from '../scene/seat/counter';
 import { useStore } from '../state/store';
 import type { StopId } from './stops';
@@ -10,7 +11,7 @@ const first = products[flagship], menu = products.filter((p) => !p.secret);
 const host = (url: string) => url.replace(/^https?:\/\/(www\.)?/, '').replace(/\/$/, '');
 const small = (url: string) => url.replace(/^\/art\/([\w-]+\.webp)$/, '/art/small/$1');
 /** What there is besides the stack of the products. */
-const SKILLS: [string, string[]][] = [['Data', dataScience.tools], ['Design', stack.design], ['Earlier', earlier]];
+const SKILLS: [string, string[]][] = [[t('Data', 'Данные'), dataScience.tools], [t('Design', 'Дизайн'), stack.design], [t('Earlier', 'Раньше'), earlier]];
 const Out = ({ to, children }: { to: string; children: ReactNode }) => <a href={to} target="_blank" rel="noreferrer">{children}</a>;
 
 const CARDS: Record<StopId, { title: string; body: ReactNode }> = {
@@ -89,11 +90,11 @@ const CARDS: Record<StopId, { title: string; body: ReactNode }> = {
       <>
         <p className="slip-mail"><a href={`mailto:${person.email}`}>{person.email}</a></p>
         <p className="slip-links">
-          <a href={person.links.cvPdf} download={cvFile}>CV as PDF</a>
+          <a href={person.links.cvPdf} download={cvFile}>{t('CV as PDF', 'Резюме в PDF')}</a>
           {real(person.links.linkedin) && <Out to={person.links.linkedin}>LinkedIn</Out>}
           <Out to={person.links.github}>GitHub</Out>
         </p>
-        {person.openTo.length > 0 && <><p>Open to</p><ul className="slip-open">{person.openTo.map((t) => <li key={t}>{t}</li>)}</ul></>}
+        {person.openTo.length > 0 && <><p>{t('Open to', 'Открыт к предложениям')}</p><ul className="slip-open">{person.openTo.map((o) => <li key={o}>{o}</li>)}</ul></>}
       </>
     ),
   },

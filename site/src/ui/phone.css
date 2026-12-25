@@ -16,8 +16,8 @@
 .pb-who { position: fixed; top: var(--t); left: var(--l); display: flex; flex-direction: column; justify-content: center; max-width: calc(100vw - var(--l) - var(--r) - 146px); height: 44px; padding: 0 10px; border: 1px solid var(--rim); border-radius: 13px; background: var(--plate); }
 .pb-who b, .pb-who span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .pb-who b { font: 400 17px/1.1 'Righteous', sans-serif; color: var(--cream); }
-/* (32 letters of 0.4 em: all of what the owner does is to be read on every phone) */
-.pb-who span { font-size: clamp(13.5px, (100vw - 184px) / 12.9, 17px); line-height: 1; color: var(--lamp); }
+/* (a letter is 0.4 em wide: all of what the owner does is to be read on every phone) */
+.pb-who span { font-size: clamp(13px, (100vw - 184px) / (var(--title) * 0.403), 17px); line-height: 1; color: var(--lamp); }
 .pb-stop { position: fixed; top: var(--t); left: var(--l); display: flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px 0 13px; border: 0; border-radius: 99px; background: var(--tomato); color: #fff6dc; font: inherit; font-size: 20px; white-space: nowrap; cursor: pointer; box-shadow: 0 3px 0 #8f2a22; }
 .pb-icons { position: fixed; top: var(--t); right: var(--r); display: flex; gap: 4px; }
 /* (beside a panel they would hide the top of what it is about) */
@@ -29,6 +29,8 @@
 .pb-drop { position: fixed; top: calc(var(--t) + 52px); right: var(--r); width: 250px; max-height: calc(100vh - var(--t) - 64px); max-height: calc(100dvh - var(--t) - 64px); overflow: auto; overscroll-behavior: contain; padding: 6px; border: 1px solid var(--rim); border-radius: 16px; background: rgba(26,16,11,0.97); box-shadow: 0 18px 40px rgba(0,0,0,0.55); animation: pb-drop 0.18s ease-out; }
 .pb-drop .doing { height: 48px; font-size: 21px; }
 .pb-drop .doing .ic { width: 28px; height: 28px; }
+.pb-lang { display: flex; align-items: center; justify-content: space-between; padding: 6px 6px 6px 52px; font-size: 21px; }
+.pb-lang .lang-switch { --plate-h: 44px; box-shadow: inset 0 0 0 1px var(--rim); }
 .pb-links { display: flex; justify-content: space-around; margin-top: 5px; border-top: 1px dashed rgba(184,137,63,0.45); font-size: 19px; }
 .pb-links a { padding: 13px 8px 10px; }
 @keyframes pb-drop { from { opacity: 0; transform: translateY(-10px); } }

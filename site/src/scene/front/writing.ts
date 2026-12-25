@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { P } from '../../lib/palette';
 import { person, products, sceneText, zones } from '../../content';
+import { t as tr } from '../../lang';
 import { halves } from '../signLines';
 import notes from './baked.json';
 import { SIGN_SCALE } from './kiosk';
@@ -194,16 +195,16 @@ export function makeWriting(place: (name: string) => Place, baked: Baked) {
   const pen = new Pen();
   pen.write(place('reader'), person.tagline, { size: 0.205, ink: DARK, sharp: 290 });
   const menu = place('menu');
-  pen.write({ ...menu, at: menu.at.clone().scale(new THREE.Vector3().setScalar(SIGN_SCALE)) }, 'ATOMIC MENU', { size: 0.235, ink: '#8f1c12', gap: 0.12, sharp: 360 });
+  pen.write({ ...menu, at: menu.at.clone().scale(new THREE.Vector3().setScalar(SIGN_SCALE)) }, tr('ATOMIC MENU', 'АТОМНОЕ МЕНЮ'), { size: 0.235, ink: '#8f1c12', gap: 0.12, sharp: 360 });
   zones.forEach((z, i) => pen.write(place(`plate${i}`), z.label.toUpperCase(), { size: 0.165, ink: PLATES[i], sharp: 420 }));
 
   // the billboard: Atomo says it on the blank right-hand side of the painting, clear of the pizza
   const bill = place('bill'), [l1, l2] = person.slogan.split('. ').map((s, i, a) => (i < a.length - 1 ? `${s}.` : s)), X = 1.3, room = 1.85;
-  pen.write(bill, `${sceneText.billboardChef} says:`, { font: 'VT323', size: 0.16, ink: '#6b4a2b', x: X, y: 1.05, room });
+  pen.write(bill, `${sceneText.billboardChef} ${tr('says:', 'говорит:')}`, { font: 'VT323', size: 0.16, ink: '#6b4a2b', x: X, y: 1.05, room });
   const first = halves(l1);
   [...first, ...halves(l2 ?? '')].forEach((t, i) => pen.write(bill, t, { size: 0.285, ink: i < first.length ? '#b52a1c' : '#1f4d4a', x: X, y: 0.73 - i * 0.305, room, sharp: 260 }));
   pen.solid(bill, 1.55, 0.012, { ink: '#6b4a2b', x: X, y: -0.42 });
-  ['From idea and design', 'to code, AI and data.', 'One engineer.', 'Zero agents in between.'].forEach((t, i) => pen.write(bill, t, { font: 'VT323', size: 0.15, ink: '#4a3524', x: X, y: [-0.58, -0.74, -0.97, -1.13][i], room }));
+  tr(['From idea and design', 'to code, AI and data.', 'One engineer.', 'Zero agents in between.'], ['От идеи и дизайна', 'до кода, ИИ и данных.', 'Один инженер.', 'Ноль посредников.']).forEach((t, i) => pen.write(bill, t, { font: 'VT323', size: 0.15, ink: '#4a3524', x: X, y: [-0.58, -0.74, -0.97, -1.13][i], room }));
 
   const road = place('road'), lines = sceneText.roadSign.split('\n');
   pen.figure(road, 1.72, 0.84, { ink: '#f1e6c8', sharp: 170 }, frame(1.72, 0.84, 0.06, 0.018));
@@ -216,20 +217,20 @@ export function makeWriting(place: (name: string) => Place, baked: Baked) {
 
   for (const side of ['open0', 'open1']) {
     const board = place(side);
-    pen.write(board, 'OPEN', { size: 0.215, ink: P.tomato, y: 0.1, room: 0.5, sharp: 420 });
+    pen.write(board, tr('OPEN', 'ОТКРЫТО'), { size: 0.215, ink: P.tomato, y: 0.1, room: 0.5, sharp: 420 });
     for (const y of [0.225, -0.025]) pen.solid(board, 0.46, 0.012, { ink: P.tomato, y });
     pen.figure(board, 0.26, 0.26, { ink: '#1f5d5b', y: -0.17, sharp: 420 }, atom(0.12));
   }
   const crate = place('stencil0');
-  pen.write(crate, 'ATOMIC', { size: 0.12, ink: '#5a2516', y: 0.085, gap: 0.03, sharp: 380 });
-  pen.write(crate, 'TOMATOES', { size: 0.12, ink: '#5a2516', y: -0.07, gap: 0.03, sharp: 380 });
+  pen.write(crate, tr('ATOMIC', 'АТОМНЫЕ'), { size: 0.12, ink: '#5a2516', y: 0.085, gap: 0.03, sharp: 380 });
+  pen.write(crate, tr('TOMATOES', 'ТОМАТЫ'), { size: 0.12, ink: '#5a2516', y: -0.07, gap: 0.03, sharp: 380 });
   pen.figure(place('stencil1'), 0.26, 0.26, { ink: '#5a2516', sharp: 340 }, atom(0.115));
 
   const pump = place('pump');
-  pen.write(pump, 'TOMATO', { size: 0.07, ink: '#8f1c12', y: 0.27, room: 0.28, sharp: 560 });
+  pen.write(pump, tr('TOMATO', 'ТОМАТ'), { size: 0.07, ink: '#8f1c12', y: 0.27, room: 0.28, sharp: 560 });
   pen.figure(pump, 0.26, 0.26, { ink: '#8f1c12', y: 0.085, sharp: 460 }, atom(0.12));
   pen.write(pump, '95', { size: 0.17, ink: DARK, y: -0.14, sharp: 460 });
-  pen.write(pump, 'SAUCE', { font: 'VT323', size: 0.09, ink: DARK, y: -0.285, gap: 0.08, sharp: 560 });
+  pen.write(pump, tr('SAUCE', 'СОУС'), { font: 'VT323', size: 0.09, ink: DARK, y: -0.285, gap: 0.08, sharp: 560 });
 
   // one card to every pizza, and over what nobody is to know about yet a strip of tape
   const at = (name: string, i: number): Place => { const p = place(name); return { ...p, at: new THREE.Matrix4().makeTranslation((i - (products.length - 1) / 2) * notes.bay, 0, 0).multiply(p.at) }; };
@@ -249,7 +250,7 @@ export function makeWriting(place: (name: string) => Place, baked: Baked) {
   pen.figure(lid, 0.44, 0.44, { ink: P.tomato, sharp: 330 }, frame(0.44, 0.44, 0.03, 0.007));
   pen.figure(lid, 0.2, 0.2, { ink: P.tomato, y: 0.085, sharp: 460 }, atom(0.095));
   pen.write(lid, "ZHANTONIO'S", { size: 0.062, ink: P.tomato, y: -0.07, room: 0.38, sharp: 640 });
-  pen.write(lid, 'ATOMIC DELIVERY', { size: 0.045, ink: P.tomato, y: -0.145, room: 0.38, sharp: 640 });
+  pen.write(lid, tr('ATOMIC DELIVERY', 'АТОМНАЯ ДОСТАВКА'), { size: 0.045, ink: P.tomato, y: -0.145, room: 0.38, sharp: 640 });
 
   const { sheet, front, lid: onLid, show } = pen.done((p) => p === lid);
   const ink = (o: { away?: { value: THREE.Vector4 } } = {}) => outdoors(new THREE.MeshStandardMaterial({ roughness: 0.7, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2 }), baked, { ink: sheet, ...o });

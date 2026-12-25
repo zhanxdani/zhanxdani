@@ -1,8 +1,10 @@
 import * as THREE from 'three';
+import { piecemeal, type Work } from '../../lib/calm';
+import { caughtUp } from '../card';
 import { fuelRods } from '../../content';
 import { fetchParts } from '../ktx';
 import { hang } from './hang';
-import { PLACES, lightByBake, makeGlass, makeLit, makeMirror, makeNotice } from './light';
+import { lightByBake, makeGlass, makeLit, makeMirror, makeNotice } from './light';
 import { photograph } from './mirror';
 import { makeTerminal, setGlass } from '../seat/computer';
 import { makeDials, makeNotices, makeReadings, makeScope, makeTelevision } from './screens';
@@ -105,26 +107,37 @@ const MOVES = {
   ],
 } as const;
 
-async function build(gl: THREE.WebGLRenderer) {
-  const [gltf, inLab, inKitchen, forRoom, forProps, forKitchen, props, propsOrm, kitchen, kitchenOrm, floor, floorOrm, tin, wood, paper, laminate, poster] = await fetchParts(gl, '/hall/', ({ model, ktx, webp, light, grey, round }) => {
-    /** Takes the photograph that things near one place mirror. */
-    const mirrorOf = async (place: keyof typeof PLACES) => {
-      const [near, far] = await Promise.all([round(`probe-${place}-lamps`), round(`probe-${place}-sky`)]);
-      const mirror = makeMirror(photograph(gl, near, far), place);
+type Files = Awaited<ReturnType<typeof fetchFiles>>;
+const fetchFiles = (gl: THREE.WebGLRenderer) => fetchParts(gl, '/hall/', ({ model, ktx, webp, light, grey, round }) => {
+  const inLab = makeMirror('lab'), inKitchen = makeMirror('kitchen');
+  /** Takes the photographs that things near these two places mirror, one after the other. Nobody has to wait for them until the first picture is drawn. */
+  const mirrored = (async () => {
+    const shots = ([['lab', inLab], ['kitchen', inKitchen]] as const).map(([place, mirror]) => Promise.all([mirror, round(`probe-${place}-lamps`), round(`probe-${place}-sky`)] as const));
+    for (const shot of shots) shot.catch(() => { /* said again when it is its turn */ });
+    const film = new THREE.PMREMGenerator(gl);
+    for (const shot of shots) {
+      const [mirror, near, far] = await shot, room = await photograph(gl, film, near, far);
+      mirror.tRoom.value = room;
+      mirror.uBlur.value = room.mipmaps!.length - 1;
       near.dispose(); far.dispose();
-      return mirror;
-    };
-    return Promise.all([
-      model('hall'),
-      mirrorOf('lab'), mirrorOf('kitchen'),
-      Promise.all([light('lamps-room'), grey('own-room'), grey('sky-room')]),
-      Promise.all([ktx('lamps-props', true), grey('own-props'), grey('sky-props')]),
-      Promise.all([ktx('lamps-kitchen', true), grey('core-kitchen'), grey('sky-kitchen')]),
-      ktx('props'), ktx('props-orm'), ktx('kitchen'), ktx('kitchen-orm'), ktx('floor'), ktx('floor-orm'),
-      webp('tin', THREE.RepeatWrapping), webp('/art/wood.webp', THREE.RepeatWrapping), webp('/art/wallpaper.webp', THREE.MirroredRepeatWrapping),
-      webp('laminate', THREE.RepeatWrapping), webp('poster'),
-    ]);
-  });
+      await caughtUp(gl);
+    }
+    film.dispose();
+  })();
+  mirrored.catch(() => { /* then they mirror nothing */ });
+  return Promise.all([
+    model('hall'),
+    { inLab, inKitchen, mirrored },
+    Promise.all([light('lamps-room'), grey('own-room'), grey('sky-room')]),
+    Promise.all([ktx('lamps-props', true), grey('own-props'), grey('sky-props')]),
+    Promise.all([ktx('lamps-kitchen', true), grey('core-kitchen'), grey('sky-kitchen')]),
+    ktx('props'), ktx('props-orm'), ktx('kitchen'), ktx('kitchen-orm'), ktx('floor'), ktx('floor-orm'),
+    webp('tin', THREE.RepeatWrapping), webp('/art/wood.webp', THREE.RepeatWrapping), webp('/art/wallpaper.webp', THREE.MirroredRepeatWrapping),
+    webp('laminate', THREE.RepeatWrapping), webp('poster'),
+  ]);
+});
+
+function* assemble([gltf, { inLab, inKitchen, mirrored }, forRoom, forProps, forKitchen, props, propsOrm, kitchen, kitchenOrm, floor, floorOrm, tin, wood, paper, laminate, poster]: Files) {
   for (const t of [floor, floorOrm]) t.wrapS = t.wrapT = THREE.RepeatWrapping;
   tin.colorSpace = THREE.NoColorSpace;
 
@@ -147,7 +160,11 @@ async function build(gl: THREE.WebGLRenderer) {
     if (axis === 'y') o.rotateY(angle); else if (axis === 'z') o.rotateZ(angle); else o.rotateX(angle);
   };
 
-  const readings = makeReadings(), terminal = makeTerminal(), scope = makeScope(), television = makeTelevision(), notices = makeNotices(), dials = makeDials();
+  yield;
+  const readings = makeReadings(), terminal = makeTerminal(), scope = makeScope(), television = makeTelevision();
+  yield;
+  const notices = makeNotices(), dials = makeDials();
+  yield;
   const pen = rule(part('live_paper'), part('live_pen'));
   setGlass(part('live_term'));
   const chart = { tSeries: { value: readings.tex }, uRun: { value: 0 }, uPen: { value: pen.along }, uPaper: { value: pen.size } };
@@ -194,11 +211,12 @@ async function build(gl: THREE.WebGLRenderer) {
     m.updateMatrix();
     m.matrixAutoUpdate = false;
   }
+  yield;
   // before the needles are hung: they show where the faces are
   const faces = new THREE.Mesh(liftFaces(part('kitchen'), [0, 1, 2].map((i) => part(`live_needle${i}`))), lightByBake(surface({ map: dials, roughness: 0.35 }), cook));
   faces.userData.noCast = true;
   scene.add(faces);
-  for (const [set, hooks] of Object.entries(MOVES)) hang(part(`${set}_moving`), hooks.map(part));
+  for (const [set, hooks] of Object.entries(MOVES)) { yield; hang(part(`${set}_moving`), hooks.map(part)); }
 
   // one fuel rod was modelled: there is one for every name on the board
   const rod = part('live_rod-mesh'), rods = new THREE.InstancedMesh(rod.geometry, rod.material, fuelRods.length);
@@ -215,16 +233,16 @@ async function build(gl: THREE.WebGLRenderer) {
   // the roof and the outer walls already keep the sun off these
   for (const name of ['floor', 'ceiling', 'paper']) part(name).userData.noCast = true;
 
-  return { scene, part, turn, readings, terminal, scope, television, notices, chart, pen, rods: { mesh: rods, stood } };
+  return { scene, part, turn, readings, terminal, scope, television, notices, chart, pen, rods: { mesh: rods, stood }, mirrored };
 }
 
-export type HallParts = Awaited<ReturnType<typeof build>>;
+export type HallParts = ReturnType<typeof assemble> extends Work<infer T> ? T : never;
 
 /** One hall to a renderer: what is on its graphics card is of no use to another. */
 const halls = new WeakMap<THREE.WebGLRenderer, Promise<HallParts>>();
 
 export function loadHall(gl: THREE.WebGLRenderer) {
   let hall = halls.get(gl);
-  if (!hall) halls.set(gl, hall = build(gl));
+  if (!hall) halls.set(gl, hall = fetchFiles(gl).then((files) => piecemeal(assemble(files))));
   return hall;
 }

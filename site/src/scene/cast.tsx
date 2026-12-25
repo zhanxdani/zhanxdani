@@ -1,5 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import * as THREE from 'three';
+import { atOnce, inTurn, type Work } from '../lib/calm';
+import { useStore } from '../state/store';
 import { lightAll } from './hall/live';
 import { swap } from './shader';
 
@@ -46,7 +48,7 @@ const REACH: [number, number][] = [[0.02, 0.3], [0.055, 0.4], [0.14, 0.3]];
 const lum = (c: THREE.Color) => c.r * 0.21 + c.g * 0.72 + c.b * 0.07;
 
 /** Everything that moves together, as one shape: where it is, its colour, and its finish (rough, metal, how much it shines by itself, weave). */
-function pour(parts: THREE.Mesh[], joint: THREE.Object3D) {
+function* pour(parts: THREE.Mesh[], joint: THREE.Object3D): Work<THREE.BufferGeometry> {
   const home = joint.matrixWorld.clone().invert(), corner = new THREE.Vector3(), nor = new THREE.Vector3(), at = new THREE.Vector3(), size = new THREE.Vector3();
   const pieces = parts.map((m) => {
     const lies = home.clone().multiply(m.matrixWorld), p = (m.geometry as THREE.BoxGeometry).parameters;
@@ -58,6 +60,7 @@ function pour(parts: THREE.Mesh[], joint: THREE.Object3D) {
   });
   const position: number[] = [], normal: number[] = [], color: number[] = [], finish: number[] = [], index: number[] = [];
   for (const { lies, turn, shape, look } of pieces) {
+    yield;
     const from = position.length / 3, pos = shape.attributes.position, face = shape.attributes.normal;
     const glow = (look.emissiveIntensity * lum(look.emissive)) / Math.max(lum(look.color), 0.02), weave = Math.max(0, WEAVES.indexOf(look.userData.weave));
     for (let i = 0; i < pos.count; i++) {
@@ -166,6 +169,7 @@ export function Cast({ children, look = '', lamps = true }: { children: ReactNod
   const root = useRef<THREE.Group>(null);
   useLayoutEffect(() => {
     const g = root.current!, joints = new Map<THREE.Object3D, THREE.Mesh[]>(), material = finish(), made: THREE.Mesh[] = [];
+    let gone = false;
     g.updateWorldMatrix(true, true);
     g.traverse((o) => {
       const m = o as THREE.Mesh, mat = m.material as THREE.MeshStandardMaterial;
@@ -174,17 +178,22 @@ export function Cast({ children, look = '', lamps = true }: { children: ReactNod
       while (joint !== g && !joint.userData.joint) joint = joint.parent!;
       joints.set(joint, [...(joints.get(joint) ?? []), m]);
     });
-    joints.forEach((parts, joint) => {
-      const one = new THREE.Mesh(pour(parts, joint), material);
-      one.name = 'cast';
-      one.receiveShadow = true;
-      one.raycast = () => {};
-      parts.forEach((m) => { m.visible = false; });
-      joint.add(one);
-      made.push(one);
-    });
-    if (lamps) lightAll(g);
-    return () => { made.forEach((m) => { m.removeFromParent(); m.geometry.dispose(); }); material.dispose(); };
+    const work = function* (): Work {
+      for (const [joint, parts] of joints) {
+        const one = new THREE.Mesh(yield* pour(parts, joint), material);
+        if (gone) { one.geometry.dispose(); return; }
+        one.name = 'cast';
+        one.receiveShadow = true;
+        one.raycast = () => {};
+        parts.forEach((m) => { m.visible = false; });
+        joint.add(one);
+        made.push(one);
+      }
+      if (lamps) lightAll(g);
+    };
+    // as long as the scene has not been drawn there is time
+    if (useStore.getState().built) atOnce(work()); else inTurn(work());
+    return () => { gone = true; made.forEach((m) => { m.removeFromParent(); m.geometry.dispose(); }); material.dispose(); };
   }, [look, lamps]);
   return <group ref={root}>{children}</group>;
 }

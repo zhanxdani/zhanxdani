@@ -52,7 +52,7 @@
 .placemat-over { margin: 0; font: 400 24px/1 'Righteous', sans-serif; color: var(--teal); }
 /* the name is as large as its length lets it be */
 .placemat h1 { margin: 10px 0 0 -6px; font: 400 min(118px, calc(1300px / var(--all)))/1 'Righteous', sans-serif; letter-spacing: -1px; color: var(--red); white-space: nowrap; }
-.placemat-title { margin: 8px 0 0; font-size: 26px; line-height: 1.2; font-weight: 600; color: var(--teal); }
+.placemat-title { margin: 8px 0 0; font-size: min(26px, calc(905px / var(--title))); line-height: 1.2; font-weight: 600; color: var(--teal); }
 .placemat-pitch { margin: 16px 0 0; font-size: 20px; line-height: 1.4; max-width: 530px; }
 /* the way so far, as a road: a wide stroke for the asphalt and a dashed one for its middle */
 .placemat-road { position: relative; margin: 14px -34px 0; }
@@ -60,12 +60,12 @@
 .placemat-road path { fill: none; stroke: #4a4540; stroke-width: 18; }
 .placemat-road path + path { stroke: #ffd98a; stroke-width: 2.5; stroke-dasharray: 13 10; }
 .placemat-path { list-style: none; display: flex; height: 134px; margin: 0; padding: 0; }
-.placemat-path li { flex: 1; position: relative; padding: calc(var(--y) + 23px) 10px 0; text-align: center; font-size: 16px; line-height: 1.2; font-weight: 600; }
+.placemat-path li { flex: 1; position: relative; text-wrap: balance; padding: calc(var(--y) + 23px) 10px 0; text-align: center; font-size: 16px; line-height: 1.2; font-weight: 600; }
 .placemat-path i { position: absolute; left: 50%; top: var(--y); width: 28px; height: 28px; margin: -14px 0 0 -14px; border-radius: 50%; background: var(--paper); border: 6px solid var(--red); box-shadow: 1px 2px 3px rgba(58,31,18,0.5); }
 .placemat-path li:last-child i { background: #ffcf4d; }
 .placemat-foot { display: flex; justify-content: space-between; align-items: center; gap: 20px; margin-top: 2px; }
-.placemat-links { display: flex; gap: 10px; }
-.placemat-links a { padding: 9px 17px; border-radius: 99px; background: var(--teal); color: #fff6dc; font-weight: 600; font-size: 16px; text-decoration: none; }
+.placemat-links { flex: none; display: flex; gap: 10px; }
+.placemat-links a { white-space: nowrap; padding: 9px 15px; border-radius: 99px; background: var(--teal); color: #fff6dc; font-weight: 600; font-size: 16px; text-decoration: none; }
 .placemat-links a:first-child { background: var(--red); }
 .placemat-links a:hover, .lid-link:hover, .viewer-go:hover { filter: brightness(1.18); }
 .placemat-meta { margin: 0; text-align: right; font-size: 14.5px; line-height: 1.35; }
@@ -179,9 +179,9 @@
 .receipt h3 { margin: 13px 0 10px; padding: 6px 0; text-align: center; font: 600 17px/1 'IBM Plex Mono', monospace; border: 2px dashed currentColor; border-width: 2px 0; }
 .receipt-row { margin-bottom: 11px; }
 .receipt-row b { display: block; font-size: 15px; }
-/* the date stands where a till prints the price; under a long line it moves to its own */
-.receipt-row div { display: flex; flex-wrap: wrap; column-gap: 12px; color: #6b4120; }
-.receipt-row i { margin-left: auto; font-style: normal; }
+/* the date stands where a till prints the price, and a long line goes on below itself */
+.receipt-row div { display: flex; column-gap: 12px; color: #6b4120; }
+.receipt-row i { flex: none; margin-left: auto; font-style: normal; }
 .receipt-row p { margin: 3px 0 0; }
 .receipt-thanks { margin: 16px 0 0; text-align: center; }
 
@@ -247,7 +247,7 @@
 .narrow .placemat-emblem { width: 62px; height: 62px; right: 40px; top: 36px; }
 .narrow .placemat-over { font-size: 21px; }
 .narrow .placemat h1 { margin: 36px 0 0 -4px; font-size: min(88px, calc(690px / var(--word))); line-height: 0.95; white-space: normal; }
-.narrow .placemat-title { font-size: 21px; }
+.narrow .placemat-title { font-size: 21px; text-wrap: balance; }
 .narrow .placemat-pitch { font-size: 18.5px; max-width: none; }
 .narrow .placemat-road { margin: 20px 0 18px; }
 .narrow .placemat-road svg { display: none; }
@@ -258,7 +258,7 @@
 .narrow .placemat-foot { flex-direction: column-reverse; align-items: flex-start; gap: 14px; }
 .narrow .placemat-meta { text-align: left; font-size: 16px; }
 .narrow .placemat-links { gap: 8px; }
-.narrow .placemat-links a { padding: 9px 14px; }
+.narrow .placemat-links a { padding: 9px 12px; }
 .narrow .tickets { flex-wrap: wrap; gap: 26px 20px; }
 .narrow .ticket { flex: 0 0 calc(50% - 10px); }
 .narrow .notes { flex-direction: column; gap: 18px; }
@@ -268,6 +268,10 @@
 .narrow .tb-shout h2 { font-size: 44px; }
 .narrow .tb-shout p { font-size: 20px; }
 .narrow .viewer { padding-left: 24px; padding-right: 24px; }
+
+/* ---------- in Russian the same things take more letters ---------- */
+.receipt:lang(ru) { line-height: 1.3; }
+.table-app .napkin:lang(ru) h2 { font-size: 48px; }
 
 @media (prefers-reduced-motion: reduce) {
   .pbox-lid, .slice, .lens-view, .lens::before, .viewer::before, .viewer-reel img, .viewer-go { transition: none; }

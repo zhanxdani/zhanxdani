@@ -74,7 +74,6 @@ function Cacti() {
 export function Ground() {
   // packed dirt at the scale of the sand around it, so the lot reads as worn ground, not a slab
   const dirt = useMat('sand', LOT_R * 2 / 4.65);
-  const tracks = useMemo(() => tireTracks(), []);
   return (
     <group>
       <Sky />
@@ -86,7 +85,7 @@ export function Ground() {
       {/* tyre tracks worn into it */}
       <mesh position={[0, 0.012, 0]} rotation={[-Math.PI / 2, 0, 0]} renderOrder={1}>
         <planeGeometry args={[TRACKS_SPAN, TRACKS_SPAN]} />
-        <meshStandardMaterial color="#4b2a1b" alphaMap={tracks} transparent opacity={0.5} depthWrite={false} roughness={1} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} onBeforeCompile={TRACKS} customProgramCacheKey={TRACKS_KEY} />
+        <meshStandardMaterial color="#4b2a1b" alphaMap={tireTracks} transparent opacity={0.5} depthWrite={false} roughness={1} polygonOffset polygonOffsetFactor={-2} polygonOffsetUnits={-2} onBeforeCompile={TRACKS} customProgramCacheKey={TRACKS_KEY} />
       </mesh>
       <Desert />
       <Cacti />

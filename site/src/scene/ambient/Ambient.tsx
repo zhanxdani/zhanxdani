@@ -1,10 +1,10 @@
 import { useLayoutEffect, useRef, useMemo } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { lightAll } from '../hall/live';
 import { MAT } from '../materials';
+import { useTexture } from '../picture';
 import { P } from '../../lib/palette';
 import { Pizza } from '../common';
 import { useStore } from '../../state/store';

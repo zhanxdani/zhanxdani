@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { play } from '../audio/sound';
 import { tourText } from '../content';
 import { notOurs, usePark } from '../experience/park';
+import { pressed, t } from '../lang';
 import { pressing } from '../lib/typing';
 import { day } from '../scene/daylight';
 import { useStore } from '../state/store';
@@ -40,7 +41,7 @@ export function Tour() {
       <h2>{tourText.invite}</h2>
       <p>{tourText.inviteText}</p>
       <button className="tour-go" onClick={() => begin()}><Car />{tourText.begin}</button>
-      <button className="tour-no" aria-label="Not now" onClick={() => { remember(); setInvited(true); }}><Cross /></button>
+      <button className="tour-no" aria-label={t('Not now', 'Не сейчас')} onClick={() => { remember(); setInvited(true); }}><Cross /></button>
     </aside>
   );
 }
@@ -117,7 +118,7 @@ function Ride() {
         (cards[s.aim()].querySelector<HTMLElement>('a, button') ?? road.current!.querySelector('button')!).focus({ preventScroll: true });
         return;
       }
-      if (['Tab', 'Enter', 'Shift', 'm', 'M'].includes(e.key) || (e.key === ' ' && pressing(e.target))) return;
+      if (['Tab', 'Enter', 'Shift'].includes(e.key) || pressed(e, 'm') || (e.key === ' ' && pressing(e.target))) return;
       e.stopPropagation();
       if (e.key === 'Escape') { e.preventDefault(); play('tap'); leave(); return; }
       const i = s.aim(), next = i + 1, last = i - 1;
@@ -179,7 +180,7 @@ function Ride() {
 
   return (
     <div className="tour" ref={root}>
-      <div className="tour-scroll" ref={box} tabIndex={0} role="region" aria-label="Tour of the diner">
+      <div className="tour-scroll" ref={box} tabIndex={0} role="region" aria-label={t('Tour of the diner', 'Экскурсия по пиццерии')}>
         <div className="tour-track" style={{ '--n': LAST } as React.CSSProperties}>
           {STOPS.map((s, i) => <i key={s.id} className="tour-snap" style={{ '--i': i } as React.CSSProperties} />)}
           <div className="tour-stage" ref={stage}>
@@ -187,7 +188,7 @@ function Ride() {
               <section key={s.id} className={`tour-card slip-${s.id} ${s.side}`} data-stop={s.id} aria-labelledby={`tour-${s.id}`}><Card id={s.id} /></section>
             ))}
             <div className="tour-road" ref={road}>
-              <button className="tour-play" aria-pressed={playing} aria-label="Let the tour go by itself" title={playing ? 'Stop here' : 'Let it go by itself'} onClick={() => setPlaying(!playing)}>
+              <button className="tour-play" aria-pressed={playing} aria-label={t('Let the tour go by itself', 'Пусть экскурсия идёт сама')} title={playing ? t('Stop here', 'Остановиться здесь') : t('Let it go by itself', 'Пусть идёт сама')} onClick={() => setPlaying(!playing)}>
                 <svg viewBox="0 0 20 20" aria-hidden><path d={playing ? 'M5 3h4v14H5zM11 3h4v14h-4z' : 'M5 2.5v15L17.5 10z'} /></svg>
               </button>
               <div className="road">
@@ -202,12 +203,12 @@ function Ride() {
                   <div className="road-car" ref={car} aria-hidden onPointerDown={take} onPointerMove={take} onPointerUp={take} onPointerCancel={take}><Car /></div>
                 </div>
               </div>
-              <button className="tour-leave" title="Leave the tour (Esc)" aria-label="Leave the tour" onClick={() => leave()}><Cross /></button>
+              <button className="tour-leave" title={t('Leave the tour (Esc)', 'Выйти из экскурсии (Esc)')} aria-label={t('Leave the tour', 'Выйти из экскурсии')} onClick={() => leave()}><Cross /></button>
             </div>
           </div>
         </div>
       </div>
-      <p className="tour-said" aria-live="polite">{`${NAMES[stop]}, stop ${stop + 1} of ${LAST + 1}`}</p>
+      <p className="tour-said" aria-live="polite">{t(`${NAMES[stop]}, stop ${stop + 1} of ${LAST + 1}`, `${NAMES[stop]}, остановка ${stop + 1} из ${LAST + 1}`)}</p>
     </div>
   );
 }

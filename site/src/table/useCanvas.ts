@@ -58,6 +58,8 @@ export function useCanvas({ plane, onView, onHand }: { plane: Size; onView: (v: 
   const aim = useRef<View | null>(null);
   /** The plane goes on by itself after a push. */
   const coasting = useRef(false);
+  /** The scale has changed since the plane last stood still. */
+  const zooming = useRef(false);
   const anim = useRef(0), due = useRef(0), rest = useRef(0), drawn = useRef(1);
   const dragged = useRef(false);
   const report = useRef({ plane, onView, onHand });
@@ -70,13 +72,14 @@ export function useCanvas({ plane, onView, onHand }: { plane: Size; onView: (v: 
     if (!el || !vp) return;
     // (asked before anything is written: asked afterwards, the browser would have to work out the page in between)
     const size = { w: vp.clientWidth, h: vp.clientHeight };
-    // while the scale changes the browser stretches the picture it has; once it stands, it draws the text anew and sharp
-    const scales = moving && (v.k !== drawn.current || el.classList.contains('zooming'));
-    el.classList.toggle('zooming', scales);
+    // as long as it moves, the browser pushes and stretches the picture it has of the table; without being told so, it would
+    // draw all of it anew whenever it takes the place for a new fraction of a dot. Once it stands, the text is drawn sharp
+    el.classList.toggle('moving', moving);
+    zooming.current = moving && (zooming.current || v.k !== drawn.current);
     drawn.current = v.k;
-    // moved by a fraction of a dot, all of the table would be drawn anew for every frame; moved by whole ones, it is only pushed
+    // and moved by whole dots of the screen, the picture stays sharp on the way too
     const dot = window.devicePixelRatio || 1, whole = (n: number) => Math.round(n * dot) / dot;
-    const at = scales ? v : { k: v.k, x: whole(v.x), y: whole(v.y) };
+    const at = zooming.current ? v : { k: v.k, x: whole(v.x), y: whole(v.y) };
     el.style.transform = `translate3d(${at.x}px, ${at.y}px, 0) scale(${at.k})`;
     report.current.onView(at, size, moving);
   }, []);
@@ -235,14 +238,17 @@ export function useCanvas({ plane, onView, onHand }: { plane: Size; onView: (v: 
       const p = local(e), v = view.current;
       if (pts.size === 1) {
         if (!pulling) {
-          if (Math.hypot(p.x - start.x, p.y - start.y) < (e.pointerType === 'mouse' ? 4 : 6)) return;
+          const mouse = e.pointerType === 'mouse', slop = mouse ? 4 : 6, dx = p.x - start.x, dy = p.y - start.y, far = Math.hypot(dx, dy);
+          if (far < slop) return;
           dragged.current = pulling = true;
           vp.setPointerCapture(e.pointerId);
           vp.classList.add('grabbing');
           halt();
           report.current.onHand();
+          // a pointer keeps hold of the very spot it took; under a finger the way that told a pull from a press is left out, or the table would jump
+          const all = mouse ? 1 : 1 - slop / far;
+          put({ k: v.k, x: v.x + dx * all, y: v.y + dy * all });
         } else put({ k: v.k, x: v.x + p.x - prev.x, y: v.y + p.y - prev.y });
-        // (what it took to tell a pull from a press is not made up for: that would be a jump)
         pts.set(e.pointerId, p);
         trail.push([e.timeStamp, p.x, p.y]);
       } else if (pts.size === 2) {

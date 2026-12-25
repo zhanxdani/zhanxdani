@@ -7,8 +7,8 @@
   background: radial-gradient(rgba(255,255,255,0.09) 1px, transparent 1.4px) 0 0 / 24px 24px; }
 .tb-viewport.grabbing { cursor: grabbing; }
 .tb-world { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
-/* while the scale changes the browser stretches the picture it has, instead of drawing all of it anew for every frame */
-.tb-world.zooming { will-change: transform; }
+/* on its way the browser pushes and stretches the picture it has of the table, instead of drawing all of it anew */
+.tb-world.moving { will-change: transform; }
 .tb-world > * { position: absolute; }
 .tb-world > section { isolation: isolate; }
 

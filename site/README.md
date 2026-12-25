@@ -54,8 +54,9 @@ sheet, arrows to move, `+` and `-` to zoom, `0` for the whole table, Esc to let 
 The table moves with the hand, and goes on a little by itself when it is let go. What comes from a wheel, a key or a button
 is followed rather than jumped to, so that the steps of a mouse wheel become one movement (`table/useCanvas.ts`). For that to be
 smooth it may cost next to nothing: however much comes in, the plane is written to the page once a frame and at whole
-dots of the screen, so that the browser only shifts a finished picture; the names, outlines and marks above it are one more
-such picture. And whatever is being built for the 3D meanwhile waits for as long as somebody moves the table (`lib/calm.ts`).
+dots of the screen, and for as long as it moves it is marked as moving (`will-change`), so that the browser only shifts a
+finished picture. (Without the mark it draws all of the table anew whenever it takes its place for a new fraction of a dot, and
+on a screen with two or three dots to a pixel that is often.) The names, outlines and marks above it are one more such picture. And whatever is being built for the 3D meanwhile waits for as long as somebody moves the table (`lib/calm.ts`).
 
 **The 3D diner** is at `/3d`, behind the "See it in 3D" button at the top of the table. While the
 visitor reads the table, the diner is fetched and built out of sight (`Home.tsx`): the canvas is
@@ -311,7 +312,7 @@ src/
   lib/calm.ts              long work in small pieces, and none of it while somebody moves the table
   table/Table.tsx          the table at /: the résumé laid flat on a pan-and-zoom canvas
   table/layout.ts          where everything lies, on a wide screen and on a phone, with one pizza or with eight
-  table/useCanvas.ts       its camera: drag, wheel, pinch, glide to a frame. While the scale changes the browser stretches the
+  table/useCanvas.ts       its camera: drag, wheel, pinch, glide to a frame. On its way the browser pushes and stretches the
                            picture it has, and draws the letters sharp again once it stands
   table/desk.ts            what is under the pointer, what is picked, which boxes are open, what was pushed aside
   table/Sheets.tsx         the papers; PizzaBox.tsx the boxes; Things.tsx what lies between them; Viewer.tsx the stereo viewer
@@ -521,7 +522,7 @@ and converted to WebP, except the product screenshots in `shots/`. No stock imag
 | Files | Where it shows | Made with |
 | --- | --- | --- |
 | `hero.webp`, `hero-portrait.webp` | loader backdrop (landscape and portrait phones) | Higgsfield |
-| `og.jpg` | what a shared link shows, 1200 by 630 | the scene itself (`?time=dusk&hq`), with a paper card laid over it |
+| `og.jpg`, `og-ru.jpg` | what a shared link shows, 1200 by 630, in English and (at `/ru`) in Russian | the scene itself (`?time=dusk&hq`), with a paper card laid over it |
 | `sky.webp` | the backdrop: painted at golden hour, tinted in a shader for the other hours | Higgsfield |
 | `sand.webp`, `wood.webp` | desert sand and the dirt lot, the diner's back wall | Figma AI image generation |
 | `billboard.webp` | roadside billboard | Figma AI image generation |

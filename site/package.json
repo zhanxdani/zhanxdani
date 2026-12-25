@@ -9,7 +9,8 @@
     "lint": "oxlint",
     "preview": "vite preview",
     "cv": "npm run build && node scripts/gen-cv-pdf.mjs",
-    "ru": "node scripts/ru.mjs"
+    "ru": "node scripts/ru.mjs",
+    "pace": "node scripts/pace.mjs"
   },
   "dependencies": {
     "@react-three/drei": "^10.7.9",

@@ -171,6 +171,8 @@
 .tour.small:not(.tall) .tour-card { width: min(37em, 56vw); }
 .tour.small:not(.tall) :is(.slip-stand, .slip-world) { --foot: 1.1em; }
 .tour.small:not(.tall) .slip-small { display: none; }
+/* (one below the other, eight pizzas were read with a magnifying glass) */
+.tour.small:not(.tall) .slip-menu { display: grid; grid-template-columns: 1fr 1fr; column-gap: 1em; }
 
 /* on a phone the sound is beside the road, or under it where the road is at the top */
 .hud.phone.touring .pb-icons { z-index: 2; top: calc(var(--t) + 66px); }

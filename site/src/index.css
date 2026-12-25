@@ -28,6 +28,8 @@ button { font-family: inherit; }
 /* the diner, kept ready behind the table until it is asked for */
 .diner-layer { position: fixed; inset: 0; isolation: isolate; }
 .diner-layer.parked { visibility: hidden; pointer-events: none; }
+/* the graphics card took the picture away: the page says so until it has opened anew */
+.gl-out { position: fixed; inset: 0; z-index: 90; display: grid; place-content: center; margin: 0; padding: 24px; background: #1a100b; color: #f4e7c5; font: 400 16px/1.5 'IBM Plex Mono', ui-monospace, Menlo, Consolas, monospace; text-align: center; text-wrap: balance; }
 
 /* the owner's reminder that what they see is a draft: admin/AdminHost.tsx */
 .draft-bar { position: fixed; top: 12px; left: 50%; transform: translateX(-50%); z-index: 70; display: flex; align-items: center; gap: 10px; width: max-content; max-width: calc(100vw - 16px); padding: 6px 8px 6px 16px; border: 1px solid var(--hazard); border-radius: 20px; background: #1f1209; color: var(--hazard); font: 600 13px/1.25 'IBM Plex Mono', ui-monospace, monospace; box-shadow: 0 6px 18px rgba(0,0,0,0.5); }

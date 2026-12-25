@@ -54,11 +54,21 @@ export function found<T>(name: string): T | null {
   return left;
 }
 
+/** Puts by how everything stands, for the page that comes next. */
+const putBy = () => keepers.forEach((now, name) => { const as = now(); if (as) sessionStorage.setItem(name, JSON.stringify(as)); });
+
+/** Opens this very page anew, at `path` if one is given, to go on as it was left. */
+export function reopen(path?: string) {
+  try { putBy(); } catch { /* storage unavailable */ }
+  if (path) window.location.assign(path);
+  else window.location.reload();
+}
+
 /** Opens this very page in the other language. The address carries the choice as well, for browsers that keep nothing. */
 export function speak(next: Lang) {
   try {
     localStorage.setItem(KEPT, next);
-    keepers.forEach((now, name) => { const as = now(); if (as) sessionStorage.setItem(name, JSON.stringify(as)); });
+    putBy();
   } catch { /* storage unavailable */ }
   const to = new URL(window.location.href);
   to.searchParams.set('lang', next);

@@ -1,4 +1,4 @@
-import { useSeen } from './park';
+import { usePark, useSeen, wentOut } from './park';
 import { Suspense, useEffect, useMemo, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { Canvas, events, useFrame } from '@react-three/fiber';
 import { EffectComposer, Bloom, Vignette, Noise, ChromaticAberration, ToneMapping, SMAA } from '@react-three/postprocessing';
@@ -101,12 +101,14 @@ export function Experience() {
   const rung = at.gfx === gfx && at.rung >= 0 ? Math.min(at.rung, rungs.length - 1) : adapt ? start : rungs.length - 1;
   const { dpr, msaa } = rungs[rung];
   const [warm, setWarm] = useState(false);
+  // with its picture taken away the scene draws nothing more: what the card would be given again is not all there any longer
+  const out = usePark((s) => !!s.out);
   const composer = useRef<Composer>(null);
   useEffect(() => { useProto.setState({ dpr }); }, [dpr]);
   return (
     <Canvas
       events={pointer}
-      frameloop={!warm ? 'never' : seen ? 'always' : 'demand'}
+      frameloop={!warm || out ? 'never' : seen ? 'always' : 'demand'}
       shadows="percentage"
       dpr={dpr}
       camera={EYES}
@@ -117,6 +119,8 @@ export function Experience() {
         gl.setClearColor(P.haze);
         // asking after faults in a shader makes the page wait until it is built
         gl.debug.checkShaderErrors = import.meta.env.DEV;
+        // the picture can be taken away at any time: what happens then is for Home to say
+        gl.domElement.addEventListener('webglcontextlost', wentOut);
       }}
     >
       <Time />

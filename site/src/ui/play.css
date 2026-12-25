@@ -93,9 +93,12 @@
 /* a shift's bar needs the middle of the top, and the window at its end most of what is under it */
 @media (max-width: 1140px) { .hud:is(.playing, .over) .card { display: none; } }
 /* what else there is to say waits under the bar */
-.hud.playing .toast { top: 138px; }
+.hud.wide.playing .toast { top: 138px; }
+/* nobody changes the language in the middle of a shift, and the bar comes close to the toggle */
+.hud.playing .lang-switch { display: none; }
 /* the card of a golden customer lies along the foot, where a narrower window has the hint */
 @media (max-width: 1100px) { .hud:has(.game-fact) .hint { display: none; } }
 @media (max-width: 900px) { .hud.playing .ways { display: none; } }
+@media (max-width: 1100px) { .hud.playing .ways:lang(ru) { display: none; } }
 
 @media (prefers-reduced-motion: reduce) { .game-clock.low, .game-over, .game-fact, .walk-open { animation: none; } }

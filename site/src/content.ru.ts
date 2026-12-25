@@ -25,13 +25,13 @@ export const RU: Record<string, string> = {
   'Full-stack developer': 'Fullstack-разработчик',
   'Founder of AI startups': 'Основатель ИИ-стартапов',
   'Currently deep in data science.': 'Сейчас с головой в data science.',
-  'Product companies looking for a one-person idea-to-production engineer': 'Продуктовые компании, которым нужен один инженер на весь путь от идеи до продакшена',
+  'Product companies looking for a one-person idea-to-production engineer': 'Продуктовые компании, где нужен один инженер от идеи до продакшена',
   'Co-founding AI ventures': 'Новые ИИ-проекты в роли сооснователя',
 
   // ---------- products
   Marketplace: 'Маркетплейс',
   'Poster: hikers meet a guide on horseback by a yurt and an alpine lake under the Tian Shan peaks.': 'Плакат: путешественники встречают конного гида у юрты и горного озера под вершинами Тянь-Шаня.',
-  'Tour marketplace for Kyrgyzstan: travellers book local guides directly, with no agents in between.': 'Маркетплейс туров по Кыргызстану: путешественники бронируют местных гидов напрямую, без посредников.',
+  'Tour marketplace for Kyrgyzstan: travellers book local guides directly, with no agents in between.': 'Маркетплейс туров по Кыргызстану: туристы бронируют местных гидов напрямую, без посредников.',
   'Founder. Product, design, architecture and code.': 'Основатель. Продукт, дизайн, архитектура и код.',
   'From first commit to a live marketplace in 8 weeks: catalog with moderation, requests through a Telegram bot, verified reviews, three languages, dashboards for travellers, organizers, moderators and admins.': 'От первого коммита до работающего маркетплейса за 8 недель: каталог с модерацией, заявки через Telegram-бота, проверенные отзывы, три языка, кабинеты для путешественников, организаторов, модераторов и администраторов.',
   'About 40 tours from 30 local organizers in 7 regions are on the site (December 2026).': 'На сайте около 40 туров от 30 местных организаторов из 7 регионов (декабрь 2026).',
@@ -51,7 +51,7 @@ export const RU: Record<string, string> = {
   'Poster: an athlete swings a kettlebell beside a fruit smoothie and a stopwatch.': 'Плакат: спортсмен с гирей, рядом фруктовый смузи и секундомер.',
   'Workouts, progress tracking, a smoothie menu and a PRO plan for a fitness coach.': 'Тренировки, дневник прогресса, меню смузи и подписка PRO для фитнес-тренера.',
   'Solo developer and designer.': 'Один, и разработка, и дизайн.',
-  'Caught a bug only iPhones could see: WebKit cancels a navigation that starts while the app boots. Every Mini App change is now also checked in WebKit.': 'Поймал ошибку, которую видели только iPhone: WebKit отменяет переход, начатый во время запуска приложения. Теперь каждое изменение проверяется и в WebKit.',
+  'Caught a bug only iPhones could see: WebKit cancels a navigation that starts while the app boots. Every Mini App change is now also checked in WebKit.': 'Поймал ошибку, которую видели только iPhone: WebKit отменяет переход, начатый при запуске приложения. Теперь каждая правка проверяется и в WebKit.',
   'Two Fit-Fresh screens in Russian, with demo data: the week of workouts on the home screen, and a weight chart on the progress screen.': 'Два экрана Fit-Fresh с демонстрационными данными: неделя тренировок на главном экране и график веса на экране прогресса.',
 
   'The Path': 'Путь',
@@ -145,7 +145,7 @@ export const RU: Record<string, string> = {
   // ---------- data
   'Data Lab': 'Лаборатория данных',
   'Python pipelines, ETL that survives bad days, and charts that tell the truth.': 'Пайплайны на Python, ETL, который переживает плохие дни, и графики, которые говорят правду.',
-  'Rain-event ETL pipeline that keeps running on fallback data when Open-Meteo is unavailable.': 'ETL-пайплайн дождевых событий: когда Open-Meteo недоступен, продолжает работать на запасных данных.',
+  'Rain-event ETL pipeline that keeps running on fallback data when Open-Meteo is unavailable.': 'ETL-пайплайн дождевых событий: без Open-Meteo продолжает работать на запасных данных.',
   'The app from my bachelor thesis: pollution risk for the rivers Bečva (Czechia) and Chu (Kyrgyzstan), in Python and GIS. It runs on real water levels and demo nitrate values.': 'Приложение из моей бакалаврской работы: риск загрязнения рек Бечва (Чехия) и Чу (Кыргызстан), Python и ГИС. Уровни воды настоящие, значения нитратов демонстрационные.',
   GIS: 'ГИС',
   'Machine learning': 'Машинное обучение',
@@ -154,7 +154,7 @@ export const RU: Record<string, string> = {
 
   // ---------- about
   'From pixels to production.': 'От пикселей до продакшена.',
-  'I started as a graphic designer, moved into UX/UI, then taught myself to build what I designed. Today I run my own AI products end to end: idea, design, code, data, launch.': 'Я начинал графическим дизайнером, перешёл в UX/UI, а потом сам научился собирать то, что рисую. Сегодня веду свои ИИ-продукты от начала до конца: идея, дизайн, код, данные, запуск.',
+  'I started as a graphic designer, moved into UX/UI, then taught myself to build what I designed. Today I run my own AI products end to end: idea, design, code, data, launch.': 'Начинал графическим дизайнером, перешёл в UX/UI, потом научился сам собирать то, что рисую. Сегодня веду свои ИИ-продукты целиком: идея, дизайн, код, данные, запуск.',
   'This pizzeria is the design portfolio: every chrome edge, light bulb and CRT screen here was built in code, and the posters are generated artwork I art-directed.': 'Эта пиццерия и есть портфолио дизайнера: каждая хромированная кромка, лампочка и экран здесь собраны в коде, а плакаты сгенерированы под моим арт-руководством.',
   'Based in Prague. English, Russian and Czech.': 'Живу в Праге. Говорю по-английски, по-русски и по-чешски.',
   'Moved production in one morning.': 'Переезд за одно утро.',
@@ -172,7 +172,7 @@ export const RU: Record<string, string> = {
   'Technical Team Lead': 'Руководитель технической команды',
   'Jun 2019 – Sep 2021': 'июнь 2019 – сент. 2021',
   'Led the technical team behind the KAMI NIMBLE, a compact city truck.': 'Руководил технической командой, которая делала KAMI NIMBLE, компактный городской грузовик.',
-  'IT company in Bishkek, then freelance': 'ИТ-компания в Бишкеке, затем фриланс',
+  'IT company in Bishkek, then freelance': 'ИТ-компания в Бишкеке, фриланс',
   'Graphic and UX/UI designer, web developer': 'Графический и UX/UI-дизайнер, веб-разработчик',
   'Graphic design, interfaces and websites, then freelance web and digital projects.': 'Графический дизайн, интерфейсы и сайты, затем веб- и digital-проекты на фрилансе.',
   'Czech University of Life Sciences Prague': 'Чешский университет естественных наук в Праге (ČZU)',

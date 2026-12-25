@@ -11,7 +11,14 @@
 .ad-nav button.on { color: var(--ph); border-left-color: var(--ph); background: rgba(255, 194, 103, 0.1); }
 .ad-main { grid-area: main; overflow: auto; padding: 18px 24px 40px; scrollbar-width: thin; scrollbar-color: var(--line) transparent; }
 .ad-main > * { max-width: 860px; }
-.ad-main h2 { margin: 0 0 4px; font: 600 20px/1.2 'IBM Plex Mono', ui-monospace, monospace; color: var(--ph); }
+.ad-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 6px; }
+.ad-tongue { display: flex; border: 1px solid var(--line); border-radius: 6px; overflow: hidden; }
+.ad-tongue button { padding: 8px 14px; border: 0; background: none; color: var(--dim); font: inherit; font-size: 13px; line-height: 1; cursor: pointer; }
+.ad-tongue button:hover { color: var(--cream); }
+.ad-tongue button.on { background: var(--ph); color: var(--tube); }
+.ad-tongue button:focus-visible { outline: 2px solid var(--lamp-hot); outline-offset: -3px; }
+.ad-lacking { display: inline-block; min-width: 18px; margin-left: 8px; padding: 2px 5px; border-radius: 9px; background: #ff8f80; color: var(--tube); font-size: 11px; line-height: 14px; text-align: center; }
+.ad-main h2 { margin: 0; font: 600 20px/1.2 'IBM Plex Mono', ui-monospace, monospace; color: var(--ph); }
 .ad-help { color: var(--dim); margin: 0 0 14px; font-size: 13px; }
 .ad-help b { color: var(--cream); font-weight: 600; }
 .ad a { color: var(--lamp-hot); }
@@ -45,6 +52,12 @@
 .ad textarea { resize: vertical; min-height: 60px; }
 .ad input:focus-visible, .ad textarea:focus-visible, .ad select:focus-visible { outline: none; border-color: var(--lamp-hot); box-shadow: 0 0 0 2px rgba(255, 224, 168, 0.25); }
 .ad input[readonly] { color: var(--dim); }
+/* a text in Russian, below its English */
+.ad-phrases { display: grid; gap: 14px; }
+.ad-phrase { display: grid; gap: 4px; justify-items: start; }
+.ad-en { color: var(--dim); font-size: 13px; white-space: pre-line; overflow-wrap: anywhere; }
+.ad .ad-phrase.lacks :is(input, textarea) { border-color: #ff8f80; }
+.ad ::placeholder { color: color-mix(in srgb, var(--dim) 75%, transparent); }
 /* a group inside a group: one quiet rule down the side, not a box in a box */
 .ad-fields .ad-fields { padding-left: 14px; border-left: 2px solid var(--line); }
 

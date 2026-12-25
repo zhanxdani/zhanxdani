@@ -1,11 +1,13 @@
 import { useEffect, useRef, useState } from 'react';
 import { EDITABLE, MAX_PRODUCTS, slug } from '../content';
-import { clearDraft, conform, knownShapes, readDraft, writeDraft, type Bundle } from '../content-overrides';
+import { clearDraft, conform, knownShapes, onlyWords, readDraft, writeDraft, type Bundle, type Words } from '../content-overrides';
+import { lang, speak, type Lang } from '../lang';
 import { CONFIG } from './config';
 import { GitHubError, publish, readPublished, verifyWrite } from './github';
 import { createVault, forgetVault, hasVault, openVault, session } from './vault';
-import { Field } from './Fields';
+import { Field, Lacking, type Desk } from './Fields';
 import { HINTS, SECTIONS } from './labels';
+import { kept, lacking, reworded, says, texts } from './russian';
 import './admin.css';
 
 type Data = Record<string, unknown>;
@@ -56,10 +58,14 @@ function explain(e: unknown) {
   return 'Не удалось связаться с GitHub. Проверьте интернет и попробуйте ещё раз.';
 }
 
-/** Leaves the page showing the site, not the console, after a reload. */
-function reloadToSite() {
+/** Asks before unsaved work is lost with the page. */
+const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+
+/** Leaves the page showing the site, not the console, after a reload, in the language that was being edited. */
+function reloadToSite(next: Lang = lang) {
+  window.removeEventListener('beforeunload', warn); // what is to be kept has been kept
   if (window.location.hash === '#operator') window.history.replaceState(null, '', window.location.pathname + window.location.search);
-  window.location.reload();
+  if (next === lang) window.location.reload(); else speak(next);
 }
 
 function Gate({ onUnlock }: { onUnlock: (token: string) => void }) {
@@ -141,23 +147,39 @@ function Gate({ onUnlock }: { onUnlock: (token: string) => void }) {
 function Editor({ token, onLock, onForget, dirty, setDirty }: { token: string; onLock: () => void; onForget: () => void; dirty: boolean; setDirty: (d: boolean) => void }) {
   const [draft] = useState(readDraft);
   const [data, setData] = useState<Data | null>(() => (draft ? fit(draft.data) : null));
+  // the Russian that has been written here, by its English; and for an English text changed here, the one it was made from
+  const [own, setOwn] = useState<Words>(draft?.ru ?? {});
+  const [origin, setOrigin] = useState<Words>({});
+  const [tongue, setTongue] = useState<Lang>(lang);
   const [base, setBase] = useState(draft ? (draft.published ? 'Открыта опубликованная версия: хостинг её ещё собирает.' : 'Открыт черновик из этого браузера.') : '');
   const [section, setSection] = useState<string>(KEYS[0]);
   const [note, setNote] = useState<Note | null>(null);
   const [busy, setBusy] = useState(false);
-  const shapes = knownShapes();
 
   useEffect(() => {
     if (draft) return;
     let live = true;
     readPublished(token).then(
-      (b) => { if (!live) return; setData(fit(b?.data)); setBase(b && Object.keys(b.data).length ? 'Открыта версия из репозитория.' : 'Правок ещё не было: открыты исходные данные сайта.'); },
+      (b) => { if (!live) return; setData(fit(b?.data)); setOwn(b?.ru ?? {}); setBase(b && Object.keys(b.data).length ? 'Открыта версия из репозитория.' : 'Правок ещё не было: открыты исходные данные сайта.'); },
       (e) => { if (!live) return; setData(fit(null)); setBase('Репозиторий прочитать не удалось: открыто то, что сайт показывает сейчас.'); if (e instanceof GitHubError && e.status === 401) setNote({ kind: 'error', text: explain(e) }); },
     );
     return () => { live = false; };
   }, [draft, token]);
 
   if (!data) return <p className="ad-loading">Читаю репозиторий…</p>;
+
+  const without = lacking(own, data);
+  const desk: Desk = {
+    shapes: knownShapes(),
+    onReword: (from, to) => setOrigin((o) => ({ ...o, [to]: o[from] ?? from })),
+    russian: tongue === 'en' ? undefined : {
+      typed: (en) => own[en] ?? says(own, en) ?? '',
+      fallback: (en) => says({}, en) ?? '',
+      before: (en) => (en in origin && says(own, origin[en])) || '',
+      lacking: (content) => lacking(own, content),
+      onChange: (en, ru) => { setOwn((o) => reworded(o, en, ru)); setDirty(true); },
+    },
+  };
 
   const check = () => {
     const errs = problems(data);
@@ -167,16 +189,19 @@ function Editor({ token, onLock, onForget, dirty, setDirty }: { token: string; o
 
   const preview = () => {
     if (!check()) return;
-    try { writeDraft({ rev: Date.now(), data: clean(data) as Data }); }
+    try { writeDraft({ rev: Date.now(), data: clean(data) as Data, ru: kept(own) }); }
     catch { return setNote({ kind: 'error', text: 'Черновик не поместился в память браузера: слишком много новых картинок. Опубликуйте правки или уберите часть картинок.' }); }
-    reloadToSite();
+    reloadToSite(tongue);
   };
+
+  /** The content as visitors get it. */
+  const pack = (): Bundle => { const said = clean(data) as Data; return { rev: Date.now(), data: said, ru: kept(own, texts(said)) }; };
 
   const doPublish = async () => {
     if (!check()) return;
-    if (!window.confirm(`Опубликовать правки в ${CONFIG.repo}, ветка «${CONFIG.branch}»?`)) return;
+    if (!window.confirm(`Опубликовать правки в ${CONFIG.repo}, ветка «${CONFIG.branch}»?${without ? ` Фраз без русского перевода: ${without}, на русской версии сайта они останутся на английском.` : ''}`)) return;
     setBusy(true);
-    const bundle: Bundle = { rev: Date.now(), data: clean(data) as Data };
+    const bundle = pack();
     try {
       const done = await publish(token, bundle, (text) => setNote({ kind: 'info', text }));
       // until the hosting has rebuilt, this browser keeps showing what was just published
@@ -193,7 +218,7 @@ function Editor({ token, onLock, onForget, dirty, setDirty }: { token: string; o
 
   const exportJson = () => {
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([JSON.stringify({ rev: Date.now(), data: clean(data) }, null, 2)], { type: 'application/json' }));
+    a.href = URL.createObjectURL(new Blob([JSON.stringify(pack(), null, 2)], { type: 'application/json' }));
     a.download = 'content.json';
     a.click();
     URL.revokeObjectURL(a.href);
@@ -201,9 +226,9 @@ function Editor({ token, onLock, onForget, dirty, setDirty }: { token: string; o
 
   const importJson = async (file: File) => {
     try {
-      const j = JSON.parse(await file.text()) as { data?: Data };
+      const j = JSON.parse(await file.text()) as { data?: Data; ru?: unknown };
       if (!j || typeof j !== 'object' || !j.data || typeof j.data !== 'object') throw new Error('shape');
-      setData(fit(j.data)); setDirty(true);
+      setData(fit(j.data)); setOwn(onlyWords(j.ru)); setDirty(true);
       setNote({ kind: 'info', text: 'Файл загружен в редактор. Проверьте и сохраните.' });
     } catch {
       setNote({ kind: 'error', text: 'Это не файл content.json из этой консоли.' });
@@ -213,16 +238,23 @@ function Editor({ token, onLock, onForget, dirty, setDirty }: { token: string; o
   return (
     <>
       <nav className="ad-nav" aria-label="Разделы">
-        {KEYS.map((k) => <button key={k} type="button" className={k === section ? 'on' : ''} aria-current={k === section} onClick={() => setSection(k)}>{SECTIONS[k] ?? k}</button>)}
+        {KEYS.map((k) => <button key={k} type="button" className={k === section ? 'on' : ''} aria-current={k === section} onClick={() => setSection(k)}>{SECTIONS[k] ?? k}<Lacking n={desk.russian?.lacking(data[k])} /></button>)}
       </nav>
       <main className="ad-main">
-        <h2>{SECTIONS[section] ?? section}</h2>
-        {HINTS[section] && <p className="ad-help">{HINTS[section]}</p>}
-        <Field key={section} k={section} path={section} value={data[section]} shapes={shapes} bare onChange={(v) => { setData({ ...data, [section]: v }); setDirty(true); }} />
+        <div className="ad-top">
+          <h2>{SECTIONS[section] ?? section}</h2>
+          <div className="ad-tongue" role="group" aria-label="Язык текстов">
+            {([['en', 'English'], ['ru', 'Русский']] as const).map(([l, name]) => <button key={l} type="button" className={l === tongue ? 'on' : ''} aria-pressed={l === tongue} onClick={() => setTongue(l)}>{name}</button>)}
+          </div>
+        </div>
+        {desk.russian
+          ? <p className="ad-help">Русский текст стоит под своим английским. Числа, картинки, ссылки и порядок у обоих языков общие, их меняют в английской версии.</p>
+          : HINTS[section] && <p className="ad-help">{HINTS[section]}</p>}
+        <Field key={section} k={section} path={section} value={data[section]} desk={desk} bare onChange={(v) => { setData({ ...data, [section]: v }); setDirty(true); }} />
       </main>
       <footer className="ad-foot">
         <p className={`ad-note ${note?.kind ?? 'info'}`} role="status">
-          {note ? <>{note.text} {note.link && <a href={note.link} target="_blank" rel="noreferrer">Коммит ↗</a>}</> : <>{base}{dirty && ' Есть несохранённые правки.'}</>}
+          {note ? <>{note.text} {note.link && <a href={note.link} target="_blank" rel="noreferrer">Коммит ↗</a>}</> : <>{base}{dirty && ' Есть несохранённые правки.'}{without > 0 && ` Фраз без русского перевода: ${without}.`}</>}
         </p>
         <div className="ad-row">
           <button type="button" className="ad-btn" disabled={busy} onClick={preview} title="Сохраняет черновик в этом браузере и показывает сайт с правками. Посетители его не видят.">Сохранить и посмотреть</button>
@@ -256,7 +288,6 @@ export default function Admin({ onClose }: { onClose: () => void }) {
 
   useEffect(() => {
     if (!dirty) return;
-    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);

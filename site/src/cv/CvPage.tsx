@@ -152,7 +152,7 @@ export function CvPage() {
       </section>
 
       <section className="cv-in cv-part">
-        <h2>{t('Data science', 'Работа с данными')}</h2>
+        <h2>Data science</h2>
         <div>
           {dataScience.projects.map((d) => (
             <article key={d.name}>
@@ -166,7 +166,7 @@ export function CvPage() {
       <section className="cv-in cv-part">
         <h2>{t('Skills', 'Навыки')}</h2>
         <dl className="cv-skills">
-          <div><dt>{t('Current stack', 'Сейчас в работе')}</dt><dd>{inUse.join(', ')}</dd></div>
+          <div><dt>{t('Current stack', 'Стек сейчас')}</dt><dd>{inUse.join(', ')}</dd></div>
           <div><dt>{t('Data science', 'Данные')}</dt><dd>{dataScience.tools.join(', ')}</dd></div>
           <div><dt>{t('Design', 'Дизайн')}</dt><dd>{stack.design.join(', ')}</dd></div>
           {earlier.length > 0 && <div><dt>{t('Earlier', 'Раньше')}</dt><dd>{earlier.join(', ')}</dd></div>}

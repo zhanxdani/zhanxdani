@@ -1,3 +1,5 @@
+import { MAX_PRODUCTS } from '../content';
+
 /** Russian captions for the operator console. Anything not listed is shown under its own key. */
 export const SECTIONS: Record<string, string> = {
   person: 'Профиль',
@@ -40,10 +42,13 @@ export const LONG = new Set(['blurb', 'proud', 'text', 'pitch', 'intro', 'artAlt
 /** Fields that hold a picture. */
 export const IMAGES: Record<string, [number, number]> = { art: [1024, 768], pizza: [512, 512], shot: [1520, 784], shotPhone: [460, 920] };
 
+/** Fields that are the same in every language. */
+export const SAME = new Set(['id', 'status', 'at', 'timeZone', 'email', 'links', 'url', ...Object.keys(IMAGES)]);
+
 /** A line of guidance under a section's title. */
 export const HINTS: Record<string, string> = {
   person: 'Имя, контакты и ссылки: их показывают Delivery, About и страница /cv.',
-  products: 'Каждый проект: пицца под колпаком в киоске и карточка в меню. В киоске помещается до 7. На странице /cv первый проект показан крупно, остальные списком.',
+  products: `Каждый проект: пицца под колпаком в киоске и карточка в меню. В киоске помещается до ${MAX_PRODUCTS}. На странице /cv первый проект показан крупно, остальные списком.`,
   stats: 'Крупные цифры: AI Chef, стол и страница /cv.',
   fuelRods: 'Стержни в печи: от 1 до 12, по одному на технологию.',
   aiWorkflow: 'Шаги процесса и реплики робота-повара.',

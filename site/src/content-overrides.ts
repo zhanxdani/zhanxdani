@@ -92,12 +92,20 @@ export async function loadOverrides() {
   if (ru) words = new Map(Object.entries({ ...await ru, ...(draft ?? live)?.ru }));
 }
 
-const NUMBER = /\d[\d,]*[+%]?/;
+/** A text with a `#` where its first number stands, and that number as Russian writes it. */
+export function numberless(text: string): [text: string, number: string] | null {
+  const n = /\d[\d,]*[+%]?/.exec(text)?.[0];
+  return n ? [text.replace(n, '#'), n.replace(/,/g, '\u00a0')] : null;
+}
+
 /** The Russian for a text, if there is one: under the text itself, or under the text with a `#` where its number stands. */
 export function russianFor(text: string, from: { get(en: string): string | undefined } = words): string | undefined {
-  const whole = from.get(text), n = whole === undefined && NUMBER.exec(text)?.[0];
-  return n ? from.get(text.replace(n, '#'))?.replace('#', n.replace(/,/g, '\u00a0')) : whole || undefined;
+  const whole = from.get(text), bare = whole === undefined ? numberless(text) : null;
+  return bare ? from.get(bare[0])?.replace('#', bare[1]) : whole || undefined;
 }
+
+/** Names stay as they are in every language, so Russian is missed only where a text reads like a phrase: several words, one of them in small letters. */
+export const needsRussian = (text: string) => /\s/.test(text) && /(^|\s)[a-z]{2,}/.test(text);
 
 /**
  * The last step of `content.ts`: puts the Russian, on a visit in Russian, in the place of every text that has one. The

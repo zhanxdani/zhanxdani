@@ -27,6 +27,8 @@
 .pb-icons .ic { width: 25px; height: 25px; }
 .pb-more.fresh::after { content: ''; position: absolute; top: 1px; right: 1px; width: 11px; height: 11px; border-radius: 50%; background: var(--lamp); box-shadow: 0 0 0 2px var(--espresso), 0 0 10px rgba(255,177,74,0.8); animation: pb-dot 0.7s ease-out 2; }
 .pb-drop { position: fixed; top: calc(var(--t) + 52px); right: var(--r); width: 250px; max-height: calc(100vh - var(--t) - 64px); max-height: calc(100dvh - var(--t) - 64px); overflow: auto; overscroll-behavior: contain; padding: 6px; border: 1px solid var(--rim); border-radius: 16px; background: rgba(26,16,11,0.97); box-shadow: 0 18px 40px rgba(0,0,0,0.55); animation: pb-drop 0.18s ease-out; }
+/* (in Russian the same things take more letters) */
+.pb-drop:lang(ru) { width: min(312px, calc(100vw - var(--l) - var(--r))); }
 .pb-drop .doing { height: 48px; font-size: 21px; }
 .pb-drop .doing .ic { width: 28px; height: 28px; }
 .pb-lang { display: flex; align-items: center; justify-content: space-between; padding: 6px 6px 6px 52px; font-size: 21px; }
@@ -59,12 +61,17 @@
 
 /* ---------- on its side ---------- */
 .hud.phone:not(.upright) .pb-drop { width: min(470px, calc(100vw - var(--l) - var(--r))); }
+.hud.phone:not(.upright) .pb-drop:lang(ru) { width: min(480px, calc(100vw - var(--l) - var(--r))); }
 .hud.phone:not(.upright) .doings { display: grid; grid-template-columns: 1fr 1fr; column-gap: 6px; }
+.hud.phone:not(.upright) .doings:lang(ru) { grid-template-columns: max-content 1fr; }
 .hud.phone:not(.upright) .walk-open { bottom: calc(var(--b) + 6px); }
 .hud.phone:not(.upright) .walk-open.second { bottom: calc(var(--b) + 60px); }
 .hud.phone:not(.upright) .speedo { left: 50%; bottom: var(--b); }
 .hud.phone:not(.upright) .walk-open.drive-out { left: calc(50% + 66px); bottom: calc(var(--b) + 6px); transform: none; }
 .hud.phone:not(.upright) .game-bar { grid-template: 'cells goal quit' auto 'heat heat heat' 7px / 200px 1fr auto; column-gap: 14px; align-items: center; width: min(560px, calc(100vw - var(--l) - var(--r) - 112px)); }
+/* (there is not much room for a customer's name beside the figures, but it may take two lines) */
+.hud.phone:not(.upright) .game-goal { font-size: 19px; }
+.hud.phone:not(.upright) .game-who { white-space: normal; line-height: 1; }
 .hud.phone:not(.upright) .game-fact { bottom: var(--b); width: min(460px, calc(100vw - 360px)); }
 
 @media (prefers-reduced-motion: reduce) { .pb-drop, .pb-veil, .pb-more.fresh::after { animation: none; } }

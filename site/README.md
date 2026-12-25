@@ -28,7 +28,8 @@ Regenerate the synthesized sounds or the PDF of the CV:
 ```bash
 node scripts/gen-sounds.mjs          # what a press sounds like: public/sounds/*.ogg and .m4a (needs ffmpeg)
 node scripts/gen-tunes.mjs           # the jukebox's four records (one of them: gen-tunes.mjs tune-boogie)
-npm run cv                           # builds the site and prints /cv to public/cv.pdf (needs Chrome)
+npm run cv                           # builds the site and prints /cv to public/cv.pdf and cv-ru.pdf (needs Chrome)
+npm run ru                           # which texts of the content have no Russian yet (see "Two languages")
 ```
 
 ## The table and the diner
@@ -49,6 +50,12 @@ be pushed about with the mouse, and the red phone leads to the napkin. "Follow Z
 those who would rather be shown round: a cursor goes from sheet to sheet in under a minute and says a line at
 each (`tableText.tour` in `content.ts`); whoever moves the table is let go. Keys: Tab from sheet to
 sheet, arrows to move, `+` and `-` to zoom, `0` for the whole table, Esc to let go.
+
+The table moves with the hand, and goes on a little by itself when it is let go. What comes from a wheel, a key or a button
+is followed rather than jumped to, so that the steps of a mouse wheel become one movement (`table/useCanvas.ts`). For that to be
+smooth it may cost next to nothing: however much comes in, the plane is written to the page once a frame and at whole
+dots of the screen, so that the browser only shifts a finished picture; the names, outlines and marks above it are one more
+such picture. And whatever is being built for the 3D meanwhile waits for as long as somebody moves the table (`lib/calm.ts`).
 
 **The 3D diner** is at `/3d`, behind the "See it in 3D" button at the top of the table. While the
 visitor reads the table, the diner is fetched and built out of sight (`Home.tsx`): the canvas is
@@ -73,9 +80,12 @@ measurement: quick to ninety, then a per cent every one to three seconds with th
 (the sign on the table writes them out from ninety-nine on, where a slow device waits longest),
 never a hundred by itself, and a run up to a hundred as soon as everything is there. The browser turns the drums
 and the needle on its own (Web Animations on `transform`), so they go on while the scene is being built.
-Building is cut into portions (`experience/Warm.tsx`): shaders first, then a few things at a time into a tiny
-picture nobody sees, waiting for the graphics card after each. Without that the page froze for about seven seconds
-at the end, with it for less than two (measured without a graphics card).
+Building is cut into portions. What is worked out rather than fetched (the dunes, the lettering, the sheets of posters and
+pizzas, the figures) says by a `yield` where it may be interrupted, and goes on in pieces of eight milliseconds
+(`piecemeal` in `lib/calm.ts`). React draws the scene once, when all of it is there (`scene/whole.ts`), and not anew with every
+file that comes. Then the graphics card gets it (`experience/Warm.tsx`): shaders first, then a few things at a time into a tiny
+picture nobody sees, waiting for the card after each. All of these ask first whether the table lies still. Measured without a
+graphics card, and with nobody moving: fourteen pauses of the page that one could feel, two seconds together, became three of a quarter.
 
 Addresses from before still work: `/table` goes to `/`, and `/` with a scene parameter
 (`?force3d`, `?hq`, `?proto`, `?gfx=`, `?time=`) goes to `/3d` with it.
@@ -87,11 +97,39 @@ product of the list served on the tablecloth and the others under it. A product 
 screenshot (`shot`, and `shotPhone` for the first one) and falls back to its poster.
 
 `public/cv.pdf` is that same page printed by headless Chrome (`scripts/gen-cv-pdf.mjs`), so the two
-cannot disagree: real text, tagged, with working links. The `@media print` rules in `cv.css` keep it
-to one A4 page; they leave out the pictures, the workflow steps and the second sentence about tools
+cannot disagree: real text, tagged, with working links. `public/cv-ru.pdf` is the same in Russian. The `@media print`
+rules in `cv.css` keep each to one A4 page; they leave out the pictures, the workflow steps and the second sentence about tools
 that only their owner can open. The script says how many pages came out, so look at that number after
-adding text. On GitHub the `CV PDF` workflow prints it again whenever the content or the page
-changes on `main`.
+adding text: Russian needs more room, and has less to spare. On GitHub the `CV PDF` workflow prints both again whenever the
+content or the page changes on `main`.
+
+## Two languages
+
+Everything is there in English and in Russian: the table, the diner down to its signs and the computer in the lab, the plain
+CV, the PDF. The toggle (`ui/LangSwitch.tsx`), a chrome bat between EN and RU, stands in the bar of the table, over the plain CV, on
+the loader and at the upper right of the diner; a phone has it in the menu there.
+
+Which one a visitor gets is decided at the top of `index.html`, before anything is drawn: what the address asks for
+(`/ru`, `/en`, or `?lang=ru` on any page), else what was chosen here before (`zp.lang` in the browser's `localStorage`), else the
+first of the browser's own languages that the site speaks. Whoever reads Kyrgyz, Kazakh or Belarusian gets Russian. `/ru` is the
+link to share: the build writes `ru.html` for it out of the `data-ru` in `index.html` (`russianDoor()` in `vite.config.ts`), so that the
+preview of the link is in Russian too.
+
+The language stays the same until the page is opened anew (`lang.ts`), so every text is a plain constant, and the toggle opens the page
+again. The table is then found as it was left: the place, the open boxes, what was pushed aside.
+
+- **What the site says about me** is written in `content.ts` in English, and `content.ru.ts` holds the Russian, by the English
+  sentence. `#` stands for a number in both, so a new count does not need a new translation. A sentence without one
+  is shown in English, and `npm run ru` lists these.
+- **The words of the interface** stand where they are used, both side by side: `t('Close', 'Закрыть')`. `some()` picks the right one
+  of the three Russian forms for a number of things, `count()` writes numbers the way the language does.
+- **Names stay as they are**, but for two products that have a Russian one of their own: The Path is «Путь», Pult is «Пульт».
+- **Letters**: four of the five typefaces know no Cyrillic. `scripts/fonts/cyrillic.py` makes letters that go with each. Only those who
+  read Russian fetch them.
+- **Keys** are taken by their place on the board (`pressed()`), so `M`, `T` and the others work with a Russian layout switched on.
+
+In English on purpose: what is painted on the things of 1955 (the jukebox, the lab's machines, the test card), and what the lab's computer
+types while nobody sits at it.
 
 ## Edit the content
 
@@ -142,6 +180,11 @@ links may only be `http(s)`, `mailto:` or site paths, pictures may only come fro
 broken or missing `content.json` leaves the defaults in place. The kiosk seats at most eight
 products.
 
+The switch «English | Русский» beside the title of a section shows its texts in Russian, each under the English it stands for. What is
+typed there goes before `content.ru.ts`, and an emptied field gives the built-in text back. When an English sentence has
+been changed its Russian no longer fits, and visitors see the English until a new one is written: the console counts such phrases,
+marks them, and offers the former translation to start from. Publishing keeps the Russian in the same `content.json`, under `ru`.
+
 Build-time settings, both optional:
 
 | Variable | Default | Meaning |
@@ -150,13 +193,14 @@ Build-time settings, both optional:
 | `VITE_CONTENT_BRANCH` | the branch being built (`CF_PAGES_BRANCH`, `VERCEL_GIT_COMMIT_REF`, else git) | branch the console commits to |
 
 Files: `src/content-overrides.ts` (loading and fitting), `src/admin/` (console, vault, GitHub
-calls), `public/content.json` (the published overrides; `{ "rev": 0, "data": {} }` means none).
+calls, `russian.ts` for the Russian texts), `public/content.json` (the published overrides; `{ "rev": 0, "data": {} }` means none).
 
 ## Project layout
 
 ```
 src/
-  content.ts               all text and data: the defaults (edit this)
+  content.ts               all text and data: the defaults (edit this); content.ru.ts the same sentences in Russian
+  lang.ts                  the language of the visit, and the words of the interface in both (see "Two languages")
   content-overrides.ts     published content.json and local drafts, fitted to the defaults
   admin/                   operator console: password vault, form editor, GitHub publishing
   state/store.ts           zustand store: phase, zone, easter-egg flags, walk mode, driving, the loyalty card, the game's score sheet
@@ -193,6 +237,7 @@ src/
     common.tsx             Hoverable (lamp glow on hover, click), Pizza
     cast.tsx               casts a figure of dozens of small parts in one piece: the guests, the courier, the cat, the flying scooter
     ktx.ts                 the loader of baked files (meshopt, KTX2); asks again for one that got lost on the way
+    whole.ts, structure.ts  all the scene is made of, awaited in one place
     pizza.ts, signLines.ts, shader.ts  the shape of a pizza; how the sign's text falls into two rows; swapping a piece of a three.js shader
     materials.tsx          generated material sheets for what is not modelled in Blender: useMat (tiling), useDisc, usePicture
     walk/                  walk mode: walk.ts (courier state, colliders for feet and for the car, zone reach), Walker.tsx (the courier,
@@ -241,6 +286,7 @@ src/
                            between them), scroll.ts (a page that scrolls by stops), Tour.tsx (road, invitation, keys), Cards.tsx (what the
                            papers say), Guide.tsx (its place in the scene, and the wheel that leads into it), tour.css
   ui/
+    LangSwitch.tsx         the toggle for the language, lang-switch.css
     Loader.tsx             the breaker panel: a gauge, a counter with tenths and a lever that is pulled down (unlocks audio)
     Counter.tsx, loader.css  the counter's drums, and the panel's look
     Hud.tsx, hud.css       what lies over the picture: name card, ways to the plain résumé, hint, zones, and the plate at the lower right
@@ -262,6 +308,7 @@ src/
   experience/park.ts       whether the scene is parked (kept ready, drawing only on demand)
   experience/Warm.tsx      hands the finished scene to the graphics card a little at a time, so that the page stays alive
   lib/wait.ts, along.ts    the wait for the 3D in per cent, and what moves along with it
+  lib/calm.ts              long work in small pieces, and none of it while somebody moves the table
   table/Table.tsx          the table at /: the résumé laid flat on a pan-and-zoom canvas
   table/layout.ts          where everything lies, on a wide screen and on a phone, with one pizza or with eight
   table/useCanvas.ts       its camera: drag, wheel, pinch, glide to a frame. While the scale changes the browser stretches the

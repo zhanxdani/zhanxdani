@@ -1,6 +1,6 @@
 name: CV PDF
 
-# Prints /cv to site/public/cv.pdf again when the content or the page changes,
+# Prints /cv to site/public/cv.pdf and, in Russian, to cv-ru.pdf again when the content or the page changes,
 # the operator console's "publish" included.
 on:
   workflow_dispatch:
@@ -31,15 +31,15 @@ jobs:
           cache-dependency-path: site/package-lock.json
       - run: npm ci
       - run: npm run cv
-      - name: Commit the PDF if it changed
+      - name: Commit the PDFs if they changed
         run: |
-          if [ -z "$(git status --porcelain public/cv.pdf)" ]; then
+          if [ -z "$(git status --porcelain public/cv.pdf public/cv-ru.pdf)" ]; then
             echo "Nothing changed."
             exit 0
           fi
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add public/cv.pdf
+          git add public/cv.pdf public/cv-ru.pdf
           git commit -m "Print the CV again"
           # the profile page's Pulse job can push to main at the same moment
           for attempt in 1 2 3; do

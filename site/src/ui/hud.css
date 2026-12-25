@@ -26,6 +26,13 @@
 .card-title { margin-top: 2px; font-size: 20px; line-height: 1.15; color: var(--lamp); }
 .card-meta { display: flex; gap: 14px; margin-top: 2px; font-size: 18px; line-height: 1.2; color: var(--dim); }
 .hud.reading .card { padding-block: 5px; }
+/* (Russian takes more letters for the same, and a small window has no more room for them) */
+@media (max-width: 860px) {
+  .ways:lang(ru) { gap: 6px; }
+  .ways:lang(ru) .skip { padding: 0 11px; font-size: 14px; }
+  .ways:lang(ru) .lang-switch { gap: 7px; padding: 0 8px; }
+  .card:lang(ru) :is(.card-title, small) { font-size: 18px; }
+}
 
 /* ---------- along the foot ---------- */
 .foot { position: fixed; left: 14px; right: 14px; bottom: 14px; display: grid; grid-template-columns: minmax(0, 1fr) auto minmax(min-content, 1fr); align-items: end; gap: 14px; }
@@ -85,6 +92,8 @@
 /* ---------- what happens now and then ---------- */
 .toast { position: fixed; top: 76px; left: calc((100vw - var(--aside)) / 2); transform: translateX(-50%); display: flex; align-items: center; gap: 12px; width: max-content; max-width: calc(100vw - var(--aside) - 28px); padding: 9px 20px 10px; border: 2px solid var(--lamp); border-radius: 10px; background: #1f1209; color: var(--lamp-hot); font-size: 23px; line-height: 1.12; pointer-events: none; box-shadow: 0 0 26px rgba(255,177,74,0.4); animation: toast-in 0.3s ease; }
 .toast .ic { width: 28px; height: 28px; color: var(--cream); }
+/* (where the middle of the window reaches as far as the card with the name, it waits under that) */
+@media (max-width: 1180px) { .hud.wide:not(.reading, .playing) .toast { top: 120px; } }
 @keyframes toast-in { from { transform: translate(-50%, -12px); opacity: 0; } }
 .glitch { position: fixed; inset: 0; pointer-events: none; background: repeating-linear-gradient(0deg, rgba(0,0,0,0) 0 3px, rgba(255,194,103,0.09) 3px 4px); animation: glitch 0.32s steps(4) 1; mix-blend-mode: screen; }
 @keyframes glitch { 0% { transform: translateX(-6px); opacity: 1; } 50% { transform: translateX(5px) skewX(2deg); } 100% { transform: none; opacity: 0; } }

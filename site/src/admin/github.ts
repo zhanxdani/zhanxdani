@@ -1,5 +1,5 @@
 import { CONFIG } from './config';
-import type { Bundle } from '../content-overrides';
+import { onlyWords, type Bundle } from '../content-overrides';
 
 const API = 'https://api.github.com';
 
@@ -49,7 +49,7 @@ export async function readPublished(token: string): Promise<Bundle | null> {
   try {
     const text = await api<string>(token, `/contents/${filePath(CONFIG.contentFile)}?ref=${encodeURIComponent(CONFIG.branch)}`, { raw: true });
     const j = JSON.parse(text) as Bundle;
-    return j && typeof j.data === 'object' && j.data ? { rev: Number(j.rev) || 0, data: j.data } : null;
+    return j && typeof j.data === 'object' && j.data ? { rev: Number(j.rev) || 0, data: j.data, ru: onlyWords(j.ru) } : null;
   } catch (e) {
     if (e instanceof GitHubError && e.status === 404) return null;
     if (e instanceof SyntaxError) return null;
@@ -99,7 +99,7 @@ export async function publish(token: string, bundle: Bundle, onStep: (s: string)
       const blob = await post<{ sha: string }>(token, '/git/blobs', { content: base64, encoding: 'base64' });
       tree.push({ path: filePath(name), mode: '100644', type: 'blob', sha: blob.sha });
     }
-    tree.push({ path: filePath(CONFIG.contentFile), mode: '100644', type: 'blob', content: `${JSON.stringify({ rev: bundle.rev, data }, null, 2)}\n` });
+    tree.push({ path: filePath(CONFIG.contentFile), mode: '100644', type: 'blob', content: `${JSON.stringify({ ...bundle, data }, null, 2)}\n` });
     onStep('Создаю коммит…');
     const newTree = await post<{ sha: string }>(token, '/git/trees', { base_tree: commit.tree.sha, tree });
     const newCommit = await post<{ sha: string; html_url: string }>(token, '/git/commits', { message: 'Update site content from the operator console', tree: newTree.sha, parents: [head.object.sha] });

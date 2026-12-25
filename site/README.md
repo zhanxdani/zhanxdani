@@ -117,7 +117,8 @@ link to share: the build writes `ru.html` for it out of the `data-ru` in `index.
 preview of the link is in Russian too.
 
 The language stays the same until the page is opened anew (`lang.ts`), so every text is a plain constant, and the toggle opens the page
-again. The table is then found as it was left: the place, the open boxes, what was pushed aside.
+again. The table is then found as it was left: the place, the open boxes and the slice one was reading, what was pushed aside. The
+diner goes on from the same panel or stop of the tour as soon as the lever is pulled (`keep()` and `found()`).
 
 - **What the site says about me** is written in `content.ts` in English, and `content.ru.ts` holds the Russian, by the English
   sentence. `#` stands for a number in both, so a new count does not need a new translation. A sentence without one

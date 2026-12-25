@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { HOUSE_PIZZA, real } from '../content';
 import type { Product } from '../content';
 import { some, t } from '../lang';
@@ -63,7 +63,8 @@ export function PizzaBox({ p, f, i: nth, onToggle }: { p: Product; f: Frame; i: 
   // the first slice is already out when the box opens, so there is something to read at once
   const [taken, setTaken] = useState(() => { const out = (slices.get(p.id) ?? []).filter((i) => i < facts.length); return out.length ? out : [0]; });
   const now = taken[taken.length - 1], fact = facts[now], left = facts.length - taken.length;
-  const take = (i: number) => { const out = [...taken.filter((v) => v !== i), i]; slices.set(p.id, out); setTaken(out); };
+  const take = (i: number) => setTaken((all) => [...all.filter((v) => v !== i), i]);
+  useEffect(() => { slices.set(p.id, taken); }, [p.id, taken]);
   const tab = open ? 0 : -1;
   const howMany = left > 0
     ? t(`${left} ${left === 1 ? 'slice' : 'slices'} left, take one`, `${some(left, 'Остался', 'Осталось', 'Осталось')} ${left} ${some(left, 'кусок', 'куска', 'кусков')}, берите`)

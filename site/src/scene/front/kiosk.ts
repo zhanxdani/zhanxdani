@@ -29,6 +29,7 @@ export function kioskPictures() {
   const posters = products.map((p) => { const at = sheet.room(W, H); waits.push(sheet.picture(p.art, at)); return at.cell; });
   const tops = new Map<string, Cell>();
   for (const url of pizzas) { const at = sheet.room(R, R); waits.push(sheet.picture(url, at, 0.025)); tops.set(url, at.cell); }
+  sheet.filled();
   return { tex: sheet.tex, posters, pizzas: products.map((p) => tops.get(p.pizza ?? HOUSE_PIZZA)!), ready: Promise.all(waits) };
 }
 

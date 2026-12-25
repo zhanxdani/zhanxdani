@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { calm } from '../lib/calm';
+import { spent } from './card';
 import { again, unpack } from './picture';
 
 /**
@@ -33,14 +34,14 @@ function loaders(gl: THREE.WebGLRenderer, dir: string, packed: KTX2Loader) {
     return t;
   };
   /** Baked light changes slowly: it is never seen smaller than it is, and can do without the smaller copies. */
-  const light = async (name: string) => { const t = await webp(name); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.anisotropy = 1; return t; };
+  const light = async (name: string) => { const t = spent(await webp(name)); t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.anisotropy = 1; return t; };
   return {
     webp,
     light,
     /** The same without colour. */
     grey: async (name: string) => { const t = await light(name); t.format = THREE.RedFormat; t.colorSpace = THREE.NoColorSpace; return t; },
     /** A compressed picture for the model's own layout. A soft one has nothing in it that a finer filter would bring out, and the filter is dear. */
-    ktx: async (name: string, soft = false) => { const t = await again(() => packed.loadAsync(`${dir}${name}.ktx2`)); await calm(); t.anisotropy = soft ? 1 : sharp; return t; },
+    ktx: async (name: string, soft = false) => { const t = spent(await again(() => packed.loadAsync(`${dir}${name}.ktx2`))); await calm(); t.anisotropy = soft ? 1 : sharp; return t; },
     /** A panorama, for what polished things mirror. */
     round: async (name: string) => {
       const t = await unpack(`${dir}${name}.webp`);

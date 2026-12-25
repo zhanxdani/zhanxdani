@@ -1,6 +1,25 @@
 import type * as THREE from 'three';
 import { breath, piecemeal } from '../lib/calm';
 
+/**
+ * Once the graphics card has a picture, the copy of it in the page's own memory is of no use, and a baked layer of light is
+ * four megabytes there. This lets go of the copy as soon as the picture has gone over. Only for pictures that nothing here
+ * changes, copies or reads afterwards: they cannot be given to the card a second time. (A card that loses all it was
+ * given is not given it again piece by piece either: the page is opened anew for that, see Home.)
+ */
+export function spent<T extends THREE.Texture>(picture: T) {
+  picture.onUpdate = () => {
+    picture.onUpdate = null!;
+    const image = picture.image as (Partial<ImageBitmap> & { tagName?: string }) | null;
+    if (image?.close) image.close();
+    else if (image?.tagName === 'CANVAS') (image as HTMLCanvasElement).width = (image as HTMLCanvasElement).height = 0;
+    for (const level of picture.mipmaps ?? []) (level as { data: unknown }).data = null;
+    // and what cannot be given a second time is not taken away either: a part of the scene that goes takes its pictures along otherwise
+    picture.dispose = () => {};
+  };
+  return picture;
+}
+
 /** Milliseconds after which the scene is drawn with whatever shaders there are, and those that one portion of it may take. */
 const PATIENCE = 20000, SPELL = 4000;
 

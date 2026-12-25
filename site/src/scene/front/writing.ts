@@ -3,6 +3,7 @@ import { P } from '../../lib/palette';
 import { person, products, sceneText, zones } from '../../content';
 import { t as tr } from '../../lang';
 import { halves } from '../signLines';
+import { spent } from '../card';
 import notes from './baked.json';
 import { SIGN_SCALE } from './kiosk';
 import { outdoors, type Baked } from './light';
@@ -120,7 +121,8 @@ class Pen {
       i.draw!(ctx, i.sharp * k);
       ctx.restore();
     }
-    const sheet = new THREE.CanvasTexture(c);
+    // (nothing is written on it after this: eight megabytes of canvas for a picture that is two on the card)
+    const sheet = spent(new THREE.CanvasTexture(c));
     sheet.format = THREE.RedFormat;
     sheet.flipY = false;
     sheet.anisotropy = 8;

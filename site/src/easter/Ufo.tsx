@@ -33,7 +33,7 @@ function hull() {
 }
 
 /**
- * A secret: honk the car's horn three times running, or type "ufo", and a saucer drops in,
+ * A secret: honk the car's horn three times running, or type "ufo" (or "нло"), and a saucer drops in,
  * lifts a pizza up its beam and leaves. Over the car if somebody is at the wheel, otherwise
  * over the pickup spot in front of the diner.
  */
@@ -50,7 +50,7 @@ export function Ufo() {
     const key = (e: KeyboardEvent) => {
       if (e.key.length !== 1 || notOurs(e)) return;
       typed = (typed + e.key.toLowerCase()).slice(-3);
-      if (typed === 'ufo') { typed = ''; summonUfo(); }
+      if (typed === 'ufo' || typed === 'нло') { typed = ''; summonUfo(); }
     };
     window.addEventListener('zp-ufo', on);
     window.addEventListener('keydown', key);

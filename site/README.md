@@ -381,7 +381,7 @@ GSAP (camera flights) · Web Audio (sound) · lil-gui (`#debug`) · zustand · r
   conversation, with the contact links, and comes up by itself, though never over a running shift.
   Under it is the secret menu: seven hidden things, each with a hint. They are: pet the cat by the
   diner (it then follows you, and rides in the car); find the rubber duck far out behind the diner;
-  honk three times in a row, or type `ufo`; reach 88 mph on the highway; plus the marquee letter,
+  honk three times in a row, or type `ufo` (`нло`); reach 88 mph on the highway; plus the marquee letter,
   the Konami code and `pineapple` below. Five secrets unlock gold paint for the car. The card is
   kept in the browser's `localStorage`.
 - `M` toggles sound: the record on the jukebox, and a short sound for whatever is pressed. Nothing else makes a noise.

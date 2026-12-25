@@ -55,7 +55,7 @@ button.pcard:hover, .pcard:focus-visible { border-color: var(--lamp-hot); box-sh
 .steps li::before { counter-increment: s; content: counter(s); flex: none; display: inline-grid; place-items: center; width: 23px; height: 23px; border: 1px solid var(--ph); border-radius: 50%; font-size: 17px; }
 @keyframes drop { from { transform: translateY(-10px); opacity: 0; } to { transform: none; opacity: 1; } }
 .stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 9px; margin: 10px 0; }
-.stat { padding: 7px 10px 8px; border: 1px solid color-mix(in srgb, var(--ph) 40%, transparent); border-radius: 9px; }
+.stat { padding: 7px 5px 8px 9px; border: 1px solid color-mix(in srgb, var(--ph) 40%, transparent); border-radius: 9px; }
 .stat b { display: block; font-size: 32px; line-height: 1; }
 .stat span { display: block; margin-top: 4px; font-size: 17px; line-height: 1.08; }
 

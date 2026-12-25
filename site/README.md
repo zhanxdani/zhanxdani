@@ -314,7 +314,8 @@ src/
   table/Table.tsx          the table at /: the résumé laid flat on a pan-and-zoom canvas
   table/layout.ts          where everything lies, on a wide screen and on a phone, with one pizza or with eight
   table/useCanvas.ts       its camera: drag, wheel, pinch, glide to a frame. On its way the browser pushes and stretches the
-                           picture it has, and draws the letters sharp again once it stands
+                           picture it has, and draws the letters sharp again once it stands. A finger that goes up, down or
+                           across keeps it on a straight line, though no thumb goes quite straight
   table/desk.ts            what is under the pointer, what is picked, which boxes are open, what was pushed aside
   table/Sheets.tsx         the papers; PizzaBox.tsx the boxes; Things.tsx what lies between them; Viewer.tsx the stereo viewer
   table/Layers.tsx         the list at the left; Overlay.tsx names, outlines, marks and cursors, drawn above the canvas at one size;

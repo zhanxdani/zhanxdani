@@ -119,8 +119,10 @@ export function Experience() {
         gl.setClearColor(P.haze);
         // asking after faults in a shader makes the page wait until it is built
         gl.debug.checkShaderErrors = import.meta.env.DEV;
-        // the picture can be taken away at any time: what happens then is for Home to say
-        gl.domElement.addEventListener('webglcontextlost', wentOut);
+        // the picture can be taken away at any time: what happens then is for Home to say.
+        // (A scene taken off the page gives its picture back by itself half a second later, which reads the same:
+        // by then its canvas is off the page too, and that is no loss.)
+        gl.domElement.addEventListener('webglcontextlost', () => { if (gl.domElement.isConnected) wentOut(); });
       }}
     >
       <Time />

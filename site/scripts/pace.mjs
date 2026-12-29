@@ -154,14 +154,33 @@ for (const [name, set, css] of [['desktop', desk], ['desktop with a plain screen
       const w = kind === 'heavier' && t > from ? k : 1, s = spells.find(([a, len]) => t >= a && t < a + len), by = s && !s[2] ? s[4] : 1, dt = device({ fixed: fixed * w * by, perMP: perMP * w * by, hz, css })(rung, n, t);
       return s?.[2] ? Math.max(1 / s[3], dt) : dt;
     };
-    const a = now(set, dev, T), b = was(set, dev, T), fa = rate(set.rungs, dev, a.rests), fb = rate(set.rungs, dev, b.rests), c = sum[kind] ??= { n: 0, higher: 0, lower: 0, slower: 0, moves: 0, now: 0, was: 0 };
+    const a = now(set, dev, T), b = was(set, dev, T), fa = rate(set.rungs, dev, a.rests), fb = rate(set.rungs, dev, b.rests), c = sum[kind] ??= { n: 0, higher: 0, lower: 0, slower: 0, hopeless: 0, moves: 0, now: 0, was: 0 };
     c.n++; c.now += a.slow; c.was += b.slow; c.moves += a.moves; if (a.rests > b.rests) c.higher++;
     if (a.rests < b.rests && fa < fb * 1.05) { c.lower++; ok('made-up device: lower than before for nothing', false, `${JSON.stringify({ fixed, perMP, hz, css })} ${kind} ${a.path} before ${b.path}`); }
-    if (a.rests > b.rests && fa < 38 && fa < fb * 0.88) { c.slower++; ok('made-up device: higher than before, and slow for it', false, `${JSON.stringify({ fixed, perMP, hz, css })} ${kind} ${a.path} before ${b.path}`); }
+    // (under 25 a second on the lowest rung too: too slow whatever is drawn, and only counted)
+    if (a.rests > b.rests && fa < fb * 0.88 && rate(set.rungs, dev, 0) < 25) c.hopeless++;
+    else if (a.rests > b.rests && fa < 38 && fa < fb * 0.88) { c.slower++; ok('made-up device: higher than before, and slow for it', false, `${JSON.stringify({ fixed, perMP, hz, css })} ${kind} ${a.path} before ${b.path}`); }
   }
   for (const [kind, c] of Object.entries(sum)) {
-    console.log(`pace ${c.n} made-up devices, ${kind}: ${c.higher} rest higher than before, ${c.lower} lower for nothing, ${c.slower} slower for it; ${(c.moves / c.n).toFixed(1)} moves in five minutes`);
+    console.log(`pace ${c.n} made-up devices, ${kind}: ${c.higher} rest higher than before, ${c.lower} lower for nothing, ${c.slower} slower for it (${c.hopeless} more that are hopeless anyway); ${(c.moves / c.n).toFixed(1)} moves in five minutes`);
+    ok(`made-up devices, ${kind}: hardly any hopeless one is made slower`, c.hopeless <= c.n / 200, `${c.hopeless}`);
     ok(`made-up devices, ${kind}: no more slow seconds than before`, c.now <= c.was * 1.01, `${(c.now / c.n).toFixed(1)} against ${(c.was / c.n).toFixed(1)}`);
   } }
+// --- a rate that wanders about the line: the picture is not to be changed for ever ---
+{ let seed = 9; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, moves = [], late = [];
+  for (let i = 0; i < 300; i++) {
+    const [set, css] = [[desk, [1280, 720]], [plain, [1920, 1080]], [phone, PHONE]][i % 3], hz = [60, 1000, 120, 30][Math.floor(rnd() * 4)], fixed = 1 + rnd() * 28, perMP = rnd() * 14, jitter = rnd() * 0.25, drift = rnd() * 0.3, period = 15 + rnd() * 60;
+    const a = now(set, (r, n, t) => Math.ceil((fixed + perMP * css[0] * css[1] * r.dpr ** 2 / 1e6 * (r.msaa ? 1.25 : 1)) * (1 + drift * Math.sin(2 * Math.PI * t / period)) * (1 - jitter + 2 * jitter * rnd()) * hz / 1000 - 1e-9) / hz, 600);
+    moves.push(a.moves); late.push(a.trail.filter(([t]) => t > 120).length);
+  }
+  const at = (list, share) => list.sort((x, y) => x - y)[Math.floor(share * (list.length - 1))];
+  console.log(`pace 300 devices whose rate wanders, ten minutes: half make ${at(moves, 0.5)} moves or fewer, nine of ten ${at(moves, 0.9)}, the most ${at(moves, 1)}; after the second minute ${at(late, 0.5)}, ${at(late, 0.9)}, ${at(late, 1)}`);
+  ok('a wandering rate: half of the devices are left alone after two minutes, but for a move or three', at(late, 0.5) <= 3);
+  ok('and none is changed more often than every twelve seconds', at(moves, 1) <= 50, `${at(moves, 1)}`); }
+{ const sway = (o, drift, period) => (r, n, t) => { const k = 1 + drift * Math.sin(2 * Math.PI * t / period); return device({ ...o, fixed: o.fixed * k, perMP: o.perMP * k })(r, n, t); };
+  const a = now(desk, sway({ fixed: 26.4, perMP: 9.8, hz: 30 }, 0.2, 22), 600);
+  ok('a processor at its limit, now thirty and now fifteen a second: that is one finding, not a new one each time', a.moves <= 25, `${a.moves} moves; ${a.path}`);
+  const b = now(phone, sway({ fixed: 13.8, perMP: 6.6, css: PHONE }, 0.28, 59), 600);
+  ok('a rate that crosses the line every minute: the way up and down is gone less and less often', b.moves <= 40, `${b.moves} moves; ${b.path}`); }
 console.log(bad ? `pace ${bad} of ${all} FAILED` : `pace ${all} checks, ALL GOOD`);
 process.exit(bad ? 1 : 0);

@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { listen } from './beat';
 import { makePace } from './pace';
@@ -9,11 +9,12 @@ import type { Rung } from './quality';
  * Those count that somebody sees, from the moment the lever has thrown. While nobody does, the scene draws nothing,
  * and that is the time to hear at what rate the browser calls for pictures by itself.
  */
-export function Pace({ rungs, start, seen, onRung }: { rungs: readonly Rung[]; start: number; seen: boolean; onRung: (i: number) => void }) {
-  const [pace] = useState(() => makePace(rungs, start));
+export function Pace({ rungs, start, seen, idle, onRung }: { rungs: readonly Rung[]; start: number; seen: boolean; idle: boolean; onRung: (i: number) => void }) {
+  const [pace] = useState(() => makePace(rungs, start)), tell = useRef(onRung);
 
-  useEffect(() => { window.__pace = pace; }, [pace]);
-  useEffect(() => (seen ? undefined : listen((held) => pace.hold(held))), [seen, pace]);
+  // (the picture may stand on a rung of a judge before this one)
+  useEffect(() => { window.__pace = pace; tell.current(pace.rung); }, [pace]);
+  useEffect(() => (idle ? listen((held) => pace.hold(held)) : undefined), [idle, pace]);
 
   useFrame((_, dt) => {
     const next = pace.frame(dt, seen && !document.hidden);

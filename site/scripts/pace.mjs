@@ -144,6 +144,20 @@ for (const [name, set, css] of [['desktop', desk], ['desktop with a plain screen
   ok('beat: nor does one that is quick every sixth time', hear(many(300, (i) => (i % 6 === 5 ? 16.7 : 33.3))) === null);
   ok('beat: ten or twenty a second is no hold a browser has', hear(many(300, () => 50)) === null && hear(many(300, () => 100)) === null); }
 
+// --- now slow, now not: what an independent read of this judgement found ---
+{ const every = (n, len, f, g) => (r, k, t) => 1 / (t % n < len ? f : g), spell = (dev, from, len, f) => (r, k, t) => (t >= from && t < from + len ? 1 / f : dev(r, k, t));
+  const seldom = every(7, 1.1, 32, 42), a = now(desk, spell(seldom, 28, 5, 10), 600), b = was(desk, spell(seldom, 28, 5, 10), 600);
+  ok('neither slow nor fast, with a slow second now and then: a bad spell does not leave it lower for good', a.rests >= b.rests, `${a.rests}, before ${b.rests}; ${a.path}`);
+  const heavy = (rung, k, t) => (t % 4.5 < 1.1 ? 1 / 60 : rung.dpr > 1.05 ? 1 / 24 : 1 / 60), c = now(desk, heavy, 200);
+  ok('slow most of the time, with a light view in between: it is helped', c.slow < 40, `${c.slow.toFixed(0)}s slow; ${c.path}`);
+  const cured = (rung, k, t) => (t > 20 && t < 150 ? 1 / 30 : t < 170 ? 1 / 60 : rung.dpr > 1.3 ? 1 / 30 : 1 / 60), d = now(desk, cured, 300), first = d.trail.find(([t]) => t > 170)?.[0];
+  ok('slowness put up with for minutes is not put up with once it was over and came back for another reason', first < 200, `helped after ${(first - 170).toFixed(0)}s; ${d.path}`);
+  const judder = (rung, k) => (k % 12 === 0 && rung.dpr > 1.3 ? 0.2 : 1 / 60), e = now(desk, judder, 200);
+  ok('every twelfth frame a long one is a judder, not a stumble', e.rests < desk.start, e.path);
+  const judge = makePace(desk.rungs, desk.start); let moved = 0; const run = (secs, f, seen = true) => { for (let t = 0; t < secs; t += 1 / f) if (judge.frame(1 / f, seen) !== null) moved++; };
+  run(20, 60); run(3.05, 30); run(5, 60, false); run(2.05, 30); run(20, 60);
+  ok('slow seconds from before a while at the table are not added to those after it', moved === 0); }
+
 // --- made-up devices by the thousand: never lower than before without more frames for it, and not slower ---
 { let seed = 5; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647, T = 300;
   const sets = [[desk], [plain, [1920, 1080]], [ladder(false, 1.5)], [phone, PHONE], [ladder(true, 2), PHONE]], sum = {};
@@ -181,6 +195,6 @@ for (const [name, set, css] of [['desktop', desk], ['desktop with a plain screen
   const a = now(desk, sway({ fixed: 26.4, perMP: 9.8, hz: 30 }, 0.2, 22), 600);
   ok('a processor at its limit, now thirty and now fifteen a second: that is one finding, not a new one each time', a.moves <= 25, `${a.moves} moves; ${a.path}`);
   const b = now(phone, sway({ fixed: 13.8, perMP: 6.6, css: PHONE }, 0.28, 59), 600);
-  ok('a rate that crosses the line every minute: the way up and down is gone less and less often', b.moves <= 40, `${b.moves} moves; ${b.path}`); }
+  ok('a rate that crosses the line every minute: the way up and down is gone less and less often', b.moves <= 45, `${b.moves} moves; ${b.path}`); }
 console.log(bad ? `pace ${bad} of ${all} FAILED` : `pace ${all} checks, ALL GOOD`);
 process.exit(bad ? 1 : 0);

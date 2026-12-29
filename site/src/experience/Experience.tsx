@@ -88,7 +88,7 @@ export function Experience() {
   const mobile = useStore((s) => s.mobile);
   // Quality follows the frame rate: see ./quality and ./pace. A preset on
   // trial (`?proto`) brings a ladder of its own, or holds one rung.
-  const seen = useSeen();
+  const seen = useSeen(), idle = useStore((s) => s.phase !== 'loading') && !seen;
   const gfx = useProto((s) => s.gfx);
   const preset = GFX[gfx];
   const { rungs, start } = useMemo(() => {
@@ -126,7 +126,7 @@ export function Experience() {
       }}
     >
       <Time />
-      {adapt && <Pace key={gfx} rungs={rungs} start={start} seen={seen} onRung={(r) => setAt({ gfx, rung: r })} />}
+      {adapt && <Pace key={gfx} rungs={rungs} start={start} seen={seen} idle={idle} onRung={(r) => setAt({ gfx, rung: r })} />}
       <Suspense fallback={null}>
         <Whole>
           {({ Building, last }) => (

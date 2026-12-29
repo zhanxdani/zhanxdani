@@ -12,6 +12,8 @@ const PLAINLY = 2 / 3;
 const EARLY = 4.5;
 /** Readings with frames to spare that let the picture try a rung it never held, and one it may have been taken from for nothing; and calm ones that do for the latter. */
 const HIGHER = 6, AGAIN = 3, CALM = 8;
+/** A slow reading takes so many calm ones back, and the other way round: a second of the other kind now and then does not hide what the rest say. */
+const UNDO = 2;
 /** A rung tried is on trial for so many readings. */
 const TRIAL = 5;
 /** Seconds a rung stays shut after it was left: the first time, the second and so on; then for good. Held for `KEPT` seconds, it has a clean sheet again. */
@@ -26,7 +28,7 @@ const AS_FAST = 0.9;
 const EXCUSE = 20, LONGER = 3, NEAR = 0.15;
 /**
  * A device whose rate wanders about the line would be sent up and down for ever. So ways down that follow each other within
- * `CLOSE` seconds are counted, and from the fourth on the picture is left alone for a while: so many seconds, twice as long each time, up to the most.
+ * `CLOSE` seconds are counted, and from the fourth on it is not made finer again for a while: so many seconds, twice as long each time, up to the most.
  */
 const CLOSE = 90, OFTEN = 3, REST = 20, LONGEST = 320;
 /** A device that has shown more pictures a second than this has a screen of 120, and more is asked of it. (One of 90 reads as 91 now and then.) */
@@ -63,7 +65,7 @@ export function makePace(rungs: readonly Rung[], start: number, held = 0) {
   type Left = { rung: number; fps: number; trial: boolean; times: number; shut: number };
   const s = {
     rung: start, home: start, hold: held, age: 0, refresh: 0, settle: 1,
-    took: [] as number[], time: 0, long: 0, short: 0,
+    took: [] as number[], time: 0, long: 0, short: 0, away: false,
     slow: 0, best: 0, fast: 0, calm: 0, readings: 0, kept: 0, trial: false,
     way: [] as Left[],
     times: rungs.map(() => 0), shut: rungs.map(() => 0),
@@ -76,9 +78,9 @@ export function makePace(rungs: readonly Rung[], start: number, held = 0) {
   const dots = (r: number) => rungs[r].dpr ** 2;
   const near = (fps: number) => fps >= s.excuse.least * (1 - NEAR) && fps <= s.excuse.most * (1 + NEAR);
 
-  /** Frames a second by the frames of one window, the slowest tenth of them left out: a stumble is not the pace. */
+  /** Frames a second by the frames of one window, the longest of them left out: a stumble is not the pace, a judder is. */
   const reading = () => {
-    const took = s.took.sort((a, b) => a - b), n = took.length - Math.floor(took.length / 10);
+    const took = s.took.sort((a, b) => a - b), n = took.length - Math.min(1, Math.floor(took.length / 10));
     let sum = 0;
     for (let i = 0; i < n; i++) sum += took[i];
     return n / sum;
@@ -149,7 +151,8 @@ export function makePace(rungs: readonly Rung[], start: number, held = 0) {
     s.readings++;
 
     if (fps < low) {
-      s.fast = s.calm = s.kept = 0;
+      s.fast = s.kept = 0;
+      s.calm = Math.max(0, s.calm - UNDO);
       if (s.age < s.excuse.until && near(fps)) { s.slow = 0; s.way.length = 0; return null; }
       if (s.age < EARLY && !plainly && !trying) { s.slow = 0; return null; }
       s.best = s.slow ? Math.max(s.best, fps) : fps;
@@ -159,7 +162,7 @@ export function makePace(rungs: readonly Rung[], start: number, held = 0) {
     }
 
     // on a rung it holds, the way down is over; and if that is the lowest one, a lighter picture did help
-    s.slow = 0;
+    s.slow = Math.max(0, s.slow - UNDO);
     if (s.rung === 0 && s.way.length) s.excuse.span = 0;
     s.way.length = 0;
     s.calm++;
@@ -167,7 +170,11 @@ export function makePace(rungs: readonly Rung[], start: number, held = 0) {
     if (s.readings > TRIAL) s.trial = false;
     s.kept += WINDOW;
     if (s.kept >= KEPT) s.times[s.rung] = 0;
-    if (s.calm >= CALM) s.home = Math.max(s.home, s.rung);
+    if (s.calm >= CALM) {
+      s.home = Math.max(s.home, s.rung);
+      // calm again: slowness from now on is likely another one, and is not put up with for as long
+      s.excuse.until = Math.min(s.excuse.until, s.age + Math.max(EXCUSE, s.ways.rest));
+    }
     const next = s.rung + 1;
     if (next > top || s.age < s.shut[next] || s.age < s.ways.at + s.ways.rest) return null;
     // a rung it has held, or began on, is due to it as soon as it is calm; a new one has to be earned, and not while power is saved
@@ -179,9 +186,11 @@ export function makePace(rungs: readonly Rung[], start: number, held = 0) {
     /** The rate at which the browser holds the page, as far as is known; 0 for none. */
     get held() { return s.hold; },
     /** What the browser's own beat was found to be, whenever that is listened to. */
-    hold(rate: number) { s.hold = rate; },
+    hold(rate: number) { if (!rate !== !s.hold) s.fast = 0; s.hold = rate; },
     frame(dt: number, seen: boolean): number | null {
-      if (!seen) { fresh(); s.long = 0; return null; }
+      if (!seen) { fresh(); s.long = 0; s.away = true; return null; }
+      // seen anew: what was counted before it went is over, and the first reading is of the arrival
+      if (s.away) { s.away = false; s.slow = s.fast = s.calm = 0; s.settle = 1; }
       s.age += Math.min(dt, GAP);
       if (dt > GAP) {
         fresh();
@@ -191,7 +200,7 @@ export function makePace(rungs: readonly Rung[], start: number, held = 0) {
       s.long = 0;
       // frames that come much faster than the browser was thought to allow: it does not hold the page any more
       s.short = s.hold && dt < 0.75 / s.hold ? s.short + 1 : 0;
-      if (s.short >= 3) s.hold = 0;
+      if (s.short >= 3) { s.hold = 0; s.fast = 0; }
       s.took.push(dt);
       s.time += dt;
       if (s.time < WINDOW) return null;
